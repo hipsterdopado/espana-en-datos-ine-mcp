@@ -14,10 +14,13 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from . import ine
-from .recipes import RECIPES, Unresolved, route
+from .analysis import calculate
+from .models import AnalysisResult
+from .recipes import RECIPES, Unresolved, intent_from_plan, route
+from .verifier import verify_claim
 
 ROOT = Path(__file__).resolve().parents[1]
 TTL = float(os.getenv("CACHE_TTL", "900"))
@@ -46,9 +49,31 @@ app.add_middleware(CORSMiddleware,
                    allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
 
 
+@app.middleware("http")
+async def security_headers(request, call_next):
+    length = request.headers.get("content-length")
+    if length and length.isdecimal() and int(length) > 16_384:
+        return JSONResponse({"status": "request_too_large", "answer": "La solicitud es demasiado grande."},
+                            status_code=413)
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    return response
+
+
 class Question(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     question: str = Field(min_length=3, max_length=400)
+    context: dict | None = None
+    reset_context: bool = False
+    plan_override: dict | None = None
+
+
+class ClaimRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    claim: str = Field(min_length=3, max_length=800)
 
 
 @app.get("/health")
@@ -69,7 +94,7 @@ def examples():
 
 async def classify(question):
     key, model = os.getenv("GEMINI_API_KEY"), os.getenv("LLM_MODEL")
-    if os.getenv("LLM_PROVIDER", "gemini") != "gemini" or not key or not model:
+    if os.getenv("LLM_PROVIDER", "none") != "gemini" or not key or not model:
         return None, []
     if not re.fullmatch(r"[a-zA-Z0-9._-]+", model):
         return None, ["Modelo Gemini sin configurar correctamente."]
@@ -101,39 +126,7 @@ def number(value):
 
 
 def calculations(rows, intent):
-    result = []
-    for territory in intent.territories:
-        group = [r for r in rows if r["territory"] == territory]
-        if len(group) < 2:
-            continue
-        first, last = group[0], group[-1]
-        a, b = Decimal(str(first["value"])), Decimal(str(last["value"]))
-        difference = b - a
-        unit = "p. p." if last["unit"] == "%" else last["unit"]
-        ids = [first["id"], last["id"]]
-        result.append({"kind": "difference", "label": f"Cambio del primer al último dato · {territory}",
-                       "value": float(difference), "unit": unit, "inputs": ids})
-        if a > 0 and last["unit"] != "%":
-            result.append({"kind": "relative_change", "label": f"Cambio relativo · {territory}",
-                           "value": float(round(difference / a * 100, 4)), "unit": "%", "inputs": ids})
-        mean = sum(Decimal(str(row["value"])) for row in group) / len(group)
-        result.append({"kind": "mean", "label": f"Media aritmética de las observaciones · {territory}",
-                       "value": float(round(mean, 4)), "unit": last["unit"],
-                       "inputs": [row["id"] for row in group]})
-    period_sets = [{row["period"] for row in rows if row["territory"] == territory}
-                   for territory in intent.territories]
-    common = set.intersection(*period_sets)
-    if len(period_sets) > 1 and common:
-        latest = [r for r in rows if r["period"] == max(common)]
-        ordered = sorted(latest, key=lambda row: -row["value"])
-        high, low = ordered[0], ordered[-1]
-        result.append({"kind": "ranking", "label": "Orden territorial en el último periodo común",
-                       "period": high["period"], "inputs": [row["id"] for row in ordered]})
-        gap = Decimal(str(high["value"])) - Decimal(str(low["value"]))
-        result.append({"kind": "territorial_gap", "label": f'Diferencia · {high["territory"]} / {low["territory"]}',
-                       "value": float(gap), "unit": "p. p." if high["unit"] == "%" else high["unit"],
-                       "inputs": [high["id"], low["id"]]})
-    return result
+    return calculate(rows, intent)
 
 
 def build_result(intent, rows, source, trace):
@@ -151,18 +144,21 @@ def build_result(intent, rows, source, trace):
     answer = " · ".join(lines) + "."
     if primary:
         answer += f' {primary["label"]}: {number(primary["value"])} {primary["unit"]}'.rstrip(".") + "."
-    warnings = []
+    warnings = list(intent.resolved.compatibility) if intent.resolved else []
     if intent.open_range and any(max(p)[:4] != str(intent.years[-1]) for p in periods):
         warnings.append("Alguna serie aún no tiene observaciones para el año actual. Se muestra hasta el último dato publicado.")
     if len(periods) > 1 and any(p != periods[0] for p in periods):
         warnings.append("Las series cubren periodos distintos. Las comparaciones territoriales usan únicamente fechas comunes.")
-    return {"status": "ok", "answer": answer, "interpretation": intent.interpretation,
-            "answer_inputs": [r["id"] for r in latest] + (primary["inputs"] if primary else []),
-            "series": [{"name": t, "points": [r for r in rows if r["territory"] == t]}
-                       for t in intent.territories],
-            "table": rows, "chart": {"type": "line" if any(len(p) > 1 for p in periods) else "bar",
-                                    "title": intent.recipe.indicator},
-            "source": source, "calculations": metrics, "warnings": warnings, "trace": trace}
+    return AnalysisResult(
+        status="ok", answer=answer, interpretation=intent.interpretation,
+        answer_inputs=[r["id"] for r in latest] + (primary["inputs"] if primary else []),
+        series=[{"name": t, "points": [r for r in rows if r["territory"] == t]}
+                for t in intent.territories],
+        table=rows, chart={"type": "line" if any(len(p) > 1 for p in periods) else "bar",
+                           "title": intent.recipe.indicator},
+        source=source, calculations=metrics, warnings=warnings, trace=trace,
+        plan=intent.resolved.plan.model_dump(mode="json") if intent.resolved else None,
+    ).model_dump()
 
 
 @app.post("/api/query")
@@ -179,36 +175,66 @@ async def query(body: Question, request: Request):
         return JSONResponse({"status": "rate_limited", "answer": "Hay demasiadas consultas. Inténtalo en un minuto."},
                             status_code=429, headers={"Retry-After": "60"})
     visits.append(now)
-    trace, warnings = [], []
+    trace, warnings, previous = [], [], None
     try:
         try:
-            intent = route(body.question)
+            from .models import QueryPlan
+            previous = None if body.reset_context or not body.context else QueryPlan.model_validate(body.context)
+            intent = (intent_from_plan(QueryPlan.model_validate(body.plan_override))
+                      if body.plan_override else route(body.question, previous_plan=previous))
         except Unresolved as exc:
             if exc.status != "ambiguous":
                 raise
             hint, warnings = await classify(body.question)
-            intent = route(body.question, hint)
-        if intent in CACHE:
-            expiry, payload = CACHE[intent]
+            intent = route(body.question, hint, previous)
+        if intent.resolved is None:
+            raise Unresolved("ine_error", "La consulta no tiene un plan validado.")
+        cache_key = intent.resolved.cache_key
+        if cache_key in CACHE:
+            expiry, payload = CACHE[cache_key]
             if expiry > now:
-                CACHE.move_to_end(intent)
+                CACHE.move_to_end(cache_key)
                 payload = copy.deepcopy(payload)
                 payload["source"]["cached"] = True
                 return payload
-            del CACHE[intent]
+            del CACHE[cache_key]
         if SLOTS.locked():
             raise Unresolved("busy", "El servicio está atendiendo otras consultas. Inténtalo en unos segundos.")
         async with SLOTS:
             rows, source = await ine.query(intent, trace)
         result = build_result(intent, rows, source, trace)
-        CACHE[intent] = (time.monotonic() + TTL, result)
+        CACHE[cache_key] = (time.monotonic() + TTL, result)
         if len(CACHE) > 128:
             CACHE.popitem(last=False)
         return result
     except Unresolved as exc:
         return {"status": exc.status, "answer": str(exc), "interpretation": "", "series": [],
                 "table": [], "chart": None, "source": None, "calculations": [],
-                "trace": trace, "warnings": warnings}
+                "trace": trace, "warnings": warnings,
+                "plan": previous.model_dump(mode="json") if previous is not None else None}
+    except ValidationError:
+        return {"status": "ambiguous", "answer": "El plan editado contiene valores incompatibles.",
+                "interpretation": "", "series": [], "table": [], "chart": None,
+                "source": None, "calculations": [], "trace": trace, "warnings": warnings,
+                "plan": previous.model_dump(mode="json") if previous is not None else None}
+
+
+@app.post("/api/verify")
+async def verify(body: ClaimRequest):
+    trace = []
+    try:
+        intent = route(body.claim)
+        if SLOTS.locked():
+            raise Unresolved("busy", "El servicio está atendiendo otras consultas.")
+        async with SLOTS:
+            rows, source = await ine.query(intent, trace)
+        result = build_result(intent, rows, source, trace)
+        verdict = verify_claim(body.claim, result)
+        return {**verdict.model_dump(mode="json"), "status": "ok", "result": result}
+    except Unresolved as exc:
+        verdict = {"claim": body.claim, "verdict": "no_verificable", "explanation": str(exc),
+                   "observation_ids": [], "calculation_ids": []}
+        return {**verdict, "status": exc.status, "result": None}
 
 
 if os.getenv("SERVE_FRONTEND", "1") == "1":

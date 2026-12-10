@@ -20,6 +20,10 @@ const saved = new Map();
 let current;
 let chart;
 let requestVersion = 0;
+let mode = "query";
+let currentPlan = null;
+let planOverride = null;
+const planHistory = [];
 const submit = el("query").querySelector("button");
 
 function node(tag, value) {
@@ -73,6 +77,7 @@ function draw(result) {
 
 function show(result, focus = false) {
   current = result;
+  if (mode !== "verify") el("verification").hidden = true;
   const source = result.source;
   el("result").hidden = false;
   el("evidence").hidden = !source;
@@ -80,7 +85,7 @@ function show(result, focus = false) {
   el("retrieved").textContent = source ? dates.format(new Date(source.retrieved_at)) + " (Madrid)" : "";
   el("indicator").textContent = result.chart?.title ?? messages[result.status] ?? "Consulta";
   el("interpretation").hidden = !result.interpretation;
-  el("interpretation").textContent = result.interpretation ?? "";
+  el("interpretation").value = result.interpretation ?? "";
   el("answer").textContent = result.answer;
   el("action-status").textContent = "";
   el("warnings").hidden = !result.warnings?.length;
@@ -109,13 +114,46 @@ function show(result, focus = false) {
     el("chart").setAttribute("aria-label", result.chart.title + ". Los valores están disponibles en la tabla de datos.");
     draw(result);
   }
+  if (result.plan) rememberPlan(result.plan);
+  populatePlan();
   if (focus) el("indicator").focus();
+}
+
+function rememberPlan(plan) {
+  if (currentPlan && JSON.stringify(currentPlan) !== JSON.stringify(plan)) planHistory.push(currentPlan);
+  currentPlan = plan;
+  localStorage.setItem("espana-en-datos-plan", JSON.stringify(plan));
+}
+
+function populatePlan() {
+  el("plan-editor").hidden = !currentPlan;
+  el("previous").disabled = !planHistory.length;
+  if (!currentPlan) return;
+  el("plan-territories").value = currentPlan.territories.join(", ");
+  el("plan-level").value = currentPlan.territorial_level;
+  el("plan-years").value = currentPlan.period.years.join(", ");
+  el("plan-analysis").value = currentPlan.ranking ? "ranking" :
+    currentPlan.analyses.includes("base_100") ? "base_100" : "series";
+}
+
+function showVerification(payload) {
+  if (payload.result) show(payload.result, true);
+  else show({ status: payload.status, answer: payload.explanation, warnings: [], trace: [] }, true);
+  const box = el("verification");
+  box.hidden = false;
+  box.textContent = `${payload.verdict.replaceAll("_", " ")} · ${payload.explanation}`;
 }
 
 const resize = new ResizeObserver(() => {
   if (chart && !el("evidence").hidden) chart.resize();
 });
 resize.observe(el("chart"));
+
+try {
+  currentPlan = JSON.parse(localStorage.getItem("espana-en-datos-plan"));
+} catch {
+  currentPlan = null;
+}
 
 function highlight(id) {
   document.querySelectorAll(".pills button").forEach((btn) => btn.setAttribute("aria-pressed", String(btn.dataset.id === id)));
@@ -133,6 +171,7 @@ for (const [id, label, question] of choices) {
       requestVersion++;
       el("pending").hidden = true;
       submit.disabled = false;
+      currentPlan = null;
       show(saved.get(id), true);
     } else {
       el("query").requestSubmit();
@@ -140,6 +179,16 @@ for (const [id, label, question] of choices) {
   });
   el("examples").append(button);
 }
+
+document.querySelectorAll("#modes button").forEach((button) => button.addEventListener("click", () => {
+  mode = button.dataset.mode;
+  document.querySelectorAll("#modes button").forEach((item) =>
+    item.setAttribute("aria-selected", String(item === button)));
+  el("question").placeholder = mode === "verify" ? "Ej. La tasa de paro fue del 12 % en España en 2025" :
+    mode === "compare" ? "Ej. Compara el paro juvenil de España y Andalucía en 2025" :
+    "Ej. ¿Cómo ha evolucionado la inflación en España?";
+  submit.firstChild.textContent = mode === "verify" ? "Verificar " : mode === "compare" ? "Comparar " : "Consultar ";
+}));
 
 el("query").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -154,13 +203,18 @@ el("query").addEventListener("submit", async (event) => {
   el("pending").textContent = "Consultando el INE… Puedes seguir leyendo los ejemplos.";
   submit.disabled = true;
   try {
-    const response = await fetch(API_BASE + "/api/query", {
+    const verifying = mode === "verify";
+    const payload = verifying ? { claim: question } : {
+      question, context: currentPlan, plan_override: planOverride,
+    };
+    planOverride = null;
+    const response = await fetch(API_BASE + (verifying ? "/api/verify" : "/api/query"), {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question }), signal: AbortSignal.timeout(105000),
+      body: JSON.stringify(payload), signal: AbortSignal.timeout(105000),
     });
     if (!response.ok && response.status !== 429) throw new Error("api");
     const result = await response.json();
-    if (version === requestVersion) show(result, true);
+    if (version === requestVersion) verifying ? showVerification(result) : show(result, true);
   } catch {
     if (version === requestVersion) show({ status: "network",
       answer: "El backend todavía no responde. Puedes consultar los ejemplos guardados." }, true);
@@ -187,6 +241,48 @@ el("csv").addEventListener("click", () => {
 
 el("png").addEventListener("click", () => {
   download(chart.getDataURL({ type: "png", pixelRatio: 2, backgroundColor: "#fff" }), "espana-en-datos.png");
+});
+
+el("print").addEventListener("click", () => window.print());
+
+el("linkedin").addEventListener("click", async () => {
+  if (!current?.source) return;
+  const content = `${current.answer}\n\nConsulta verificada con España en datos. ` +
+    `Fuente: INE, ${current.source.table}. Periodo: ${current.source.period}.\n${current.source.url}`;
+  try {
+    await navigator.clipboard.writeText(content);
+    el("action-status").textContent = "Borrador de LinkedIn copiado para revisión.";
+  } catch {
+    el("action-status").textContent = "No se pudo copiar el borrador.";
+  }
+});
+
+el("apply-plan").addEventListener("click", () => {
+  if (!currentPlan) return;
+  const territories = el("plan-territories").value.split(",").map((value) => value.trim()).filter(Boolean);
+  const years = el("plan-years").value.split(",").map((value) => Number(value.trim())).filter(Number.isInteger);
+  const analysis = el("plan-analysis").value;
+  const analyses = [...new Set([...currentPlan.analyses.filter((item) => !["ranking", "base_100"].includes(item)), analysis])];
+  planOverride = { ...currentPlan, territories, territorial_level: el("plan-level").value,
+    ranking: analysis === "ranking", comparison: territories.length > 1 || currentPlan.comparison,
+    analyses, period: { ...currentPlan.period, years } };
+  el("query").requestSubmit();
+});
+
+el("previous").addEventListener("click", () => {
+  if (!planHistory.length) return;
+  planOverride = planHistory.pop();
+  el("query").requestSubmit();
+});
+
+el("reset").addEventListener("click", () => {
+  currentPlan = null;
+  planHistory.length = 0;
+  localStorage.removeItem("espana-en-datos-plan");
+  el("question").value = "";
+  el("result").hidden = true;
+  populatePlan();
+  el("question").focus();
 });
 
 el("copy").addEventListener("click", async () => {

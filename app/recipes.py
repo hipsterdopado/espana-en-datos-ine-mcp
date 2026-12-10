@@ -3,6 +3,8 @@ import unicodedata
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from .models import Breakdown, PeriodSelection, QueryPlan, ResolvedQuery
+
 
 def normalize(text):
     return "".join(c for c in unicodedata.normalize("NFD", text.casefold())
@@ -65,6 +67,7 @@ class Intent:
     years: tuple[int, ...]
     count: int
     open_range: bool = False
+    resolved: ResolvedQuery | None = None
 
     @property
     def interpretation(self):
@@ -72,24 +75,60 @@ class Intent:
         if self.open_range:
             period = f"desde {self.years[0]} hasta {self.years[-1]}"
         area = ", ".join(self.territories)
-        return f"{self.recipe.indicator} · {area} (ámbito estatal o autonómico) · {period}"
+        if self.resolved is None:
+            return f"{self.recipe.indicator} · {area} (ámbito estatal o autonómico) · {period}"
+        level = {"national": "estatal", "regional": "autonómico", "province": "provincial"}[
+            self.resolved.plan.territorial_level
+        ]
+        breakdown = " · ".join(item.value for item in self.resolved.plan.breakdowns)
+        detail = f" · {breakdown}" if breakdown else ""
+        return (f"{self.recipe.indicator}{detail} · {area} (ámbito {level}) · {period} · "
+                f"frecuencia {self.resolved.frequency.lower()}")
 
 
-def route(question, hint=None):
+def route(question, hint=None, previous_plan=None):
     q = normalize(question)
     if re.search(r"\b(inventa|finge|falsea|fabrica|simula|alucina)\b", q):
         raise Unresolved("unsupported", "Solo se muestran observaciones recuperadas del INE.")
     matches = [r for r in RECIPES if re.search(rf"\b(?:{normalize(r.words)})\b", q)]
+    if not matches and previous_plan is not None:
+        if re.search(r"\b(mujeres?|hombres?|sexo|edad)\b", q):
+            raise Unresolved("unsupported", "Ese cambio de desglose no está verificado; se conserva el plan anterior.")
+        recipe = next(r for r in RECIPES if r.key == previous_plan.indicator)
+        territory_names = "|".join(re.escape(alias) for alias in sorted(REGIONS, key=len, reverse=True))
+        found = tuple(dict.fromkeys(REGIONS[m.group()] for m in re.finditer(rf"\b(?:{territory_names})\b", q)))
+        territories = previous_plan.territories
+        if found:
+            territories = tuple(dict.fromkeys((*territories, *found))) if re.search(r"\b(con|tambien|ademas|frente a)\b", q) else found
+        analyses = list(previous_plan.analyses)
+        if re.search(r"\b(ranking|clasificacion|ordena)\b", q) and "ranking" not in analyses:
+            analyses.append("ranking")
+        if re.search(r"\b(base 100|indice 100)\b", q) and "base_100" not in analyses:
+            analyses.append("base_100")
+        years = tuple(sorted(set(map(int, re.findall(r"\b\d{4}\b", q))))) or previous_plan.period.years
+        level = "national" if territories == ("España",) else previous_plan.territorial_level
+        plan = previous_plan.model_copy(update={
+            "territories": territories,
+            "territorial_level": level,
+            "comparison": previous_plan.comparison or len(territories) > 1,
+            "ranking": "ranking" in analyses,
+            "analyses": tuple(analyses),
+            "period": previous_plan.period.model_copy(update={"years": years}),
+        })
+        from .capabilities import resolve_plan
+        resolved = resolve_plan(plan)
+        return Intent(recipe, plan.territories, plan.period.years, plan.period.count,
+                      plan.period.open_range, resolved)
     if not matches and hint:
         matches = [r for r in RECIPES if r.key == hint]
     if len(matches) != 1:
         raise Unresolved("ambiguous", "Indica un indicador: inflación, tasa de paro, población, precio de vivienda o salario medio anual.")
     if matches[0].key == "epa" and not re.search(r"\b(epa|paro|desempleo)\b", q):
         raise Unresolved("unsupported", "La receta EPA cubre la tasa de paro. Pregunta por ese indicador.")
-    if re.search(r"\b(municipio|provincia|barrio|ciudad|alquiler|mediana|mediano|pib|net[oa]|"
-                 r"mensual|jovenes|mujeres|hombres|trimestre|trimestres|enero|febrero|marzo|abril|"
-                 r"mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\b", q):
-        raise Unresolved("unsupported", "La cobertura actual usa indicadores totales, comunidades autónomas y años completos.")
+    if re.search(r"\b(municipio|barrio|ciudad|alquiler|mediana|mediano|pib|net[oa]|"
+                 r"enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|"
+                 r"noviembre|diciembre)\b", q):
+        raise Unresolved("unsupported", "La combinación solicitada no forma parte de las capacidades verificadas.")
     if re.search(r"\b(predic\w*|pronostic\w*|proyeccion\w*|prevision\w*|forecast|"
                  r"sera|seran|habra|pasara|subira|bajara|crecera|caera|manana|ano que viene|futuro)\b", q):
         raise Unresolved("unsupported", "Solo se consultan observaciones publicadas por el INE.")
@@ -103,7 +142,10 @@ def route(question, hint=None):
                        r"encuesta de poblacion activa)\b", " indicador ", q)
     area_text = re.sub(territory_pattern, " territorio ", area_text)
     allowed_complements = {"territorio", "total", "conjunto", "general", "media", "promedio",
-                           "serie", "inflacion", "poblacion", "paro", "desempleo", "ipc", "ipv", "indicador", "que", "cuanto", "funcion", "comparacion"}
+                           "serie", "inflacion", "poblacion", "paro", "desempleo", "ipc", "ipv",
+                           "indicador", "que", "cuanto", "funcion", "comparacion", "alimentos",
+                           "bebidas", "mujeres", "hombres", "menores", "jovenes", "nueva",
+                           "provincia", "edad", "anos"}
     markers = re.findall(r"\b(?:en|de|para|con|frente a)\s+(?:(?:el|la|los|las)\s+)?"
                          r"([a-z][a-z-]*)", area_text)
     unknown_comparison = re.search(r"\bterritorio\s+(?:y|frente a|con|vs)\s+([a-z][a-z-]*)", area_text)
@@ -111,6 +153,9 @@ def route(question, hint=None):
             or (unknown_comparison and unknown_comparison[1] not in allowed_complements)):
         raise Unresolved("ambiguous", "Indica España o el nombre de una comunidad autónoma.")
     territories = territories or ("España",)
+    level = "province" if re.search(r"\bprovincias?\b", q) else (
+        "national" if territories == ("España",) else "regional"
+    )
     years = tuple(sorted(set(map(int, re.findall(r"\b\d{4}\b", q)))))
     current_year = datetime.now(UTC).year
     if years and years[-1] > current_year:
@@ -129,4 +174,76 @@ def route(question, hint=None):
     if re.search(r"\b(compara|comparacion|diferencia)\b", q) and len(territories) == 1 and len(years) == 1:
         raise Unresolved("ambiguous", "Indica otro año o territorio para comparar.")
     trend = re.search(r"evoluci|evolucio|histor|tendencia|compara|cambio|variacion", q)
-    return Intent(matches[0], territories, years, 6 if trend else 1, open_range)
+    breakdowns = []
+    key = matches[0].key
+    if key == "ipc" and re.search(r"\balimentos?\b|bebidas no alcoholicas", q):
+        breakdowns.append(Breakdown(dimension="Grupos ECOICOP ver.2",
+                                    value="Alimentos y bebidas no alcohólicas"))
+    if key == "epa":
+        if re.search(r"\b(menores? de 25|paro juvenil|jovenes?)\b", q):
+            breakdowns.append(Breakdown(dimension="Edad", value="Menores de 25 años"))
+        if re.search(r"\bmujeres?\b", q) and re.search(r"\b20\s*(?:a|-)\s*24\b", q):
+            breakdowns = [Breakdown(dimension="Sexo", value="Mujeres"),
+                          Breakdown(dimension="Edad", value="De 20 a 24 años")]
+        elif re.search(r"\b(mujeres?|hombres?)\b", q):
+            raise Unresolved("unsupported", "Ese cruce de sexo y edad no está verificado para la tasa de paro.")
+    if key == "population":
+        if re.search(r"\bmujeres?\b", q) and re.search(r"\b25 anos?\b", q):
+            breakdowns = [Breakdown(dimension="Edad simple", value="25 años"),
+                          Breakdown(dimension="Sexo", value="Mujeres")]
+        elif re.search(r"\b(mujeres?|hombres?|\d+ anos?)\b", q):
+            raise Unresolved("unsupported", "Esa combinación de sexo y edad simple no está verificada.")
+    if key == "housing":
+        if re.search(r"\bviviendas? nuevas?\b|\bnueva\b", q):
+            breakdowns.append(Breakdown(dimension="General, vivienda nueva y de segunda mano",
+                                        value="Vivienda nueva"))
+        elif re.search(r"\bsegunda mano\b", q):
+            raise Unresolved("unsupported", "La vivienda de segunda mano necesita un contrato de extracción.")
+    if key == "wages":
+        if re.search(r"\bmujeres?\b", q):
+            breakdowns.append(Breakdown(dimension="Sexo", value="Mujeres"))
+        elif re.search(r"\bhombres?\b", q):
+            raise Unresolved("unsupported", "El salario de hombres aún no tiene un contrato reproducible.")
+    requested_frequency = None
+    if re.search(r"\b(mensual|mensuales|cada mes)\b", q):
+        requested_frequency = "Mensual"
+    elif re.search(r"\b(trimestral|trimestrales|cada trimestre)\b", q):
+        requested_frequency = "Trimestral"
+    elif re.search(r"\b(anual|anuales|cada ano)\b", q) and "variacion anual" not in q:
+        requested_frequency = "Anual"
+    comparison = bool(re.search(r"\b(compara|comparacion|diferencia|frente a|vs)\b", q)
+                      or len(territories) > 1 or len(years) > 1)
+    ranking = bool(re.search(r"\b(ranking|clasificacion|orden(?:a|ar)?|de mayor a menor)\b", q))
+    if ranking and len(territories) < 2:
+        raise Unresolved("ambiguous", "Indica al menos dos territorios para construir el ranking.")
+    analyses = ["latest", "series"]
+    if trend:
+        analyses.extend(["percentage_points" if matches[0].unit == "%" else "absolute_change",
+                         "percentage_change", "mean", "minimum", "maximum"])
+    if ranking:
+        analyses.append("ranking")
+    if re.search(r"\b(base 100|indice 100)\b", q):
+        analyses.append("base_100")
+    plan = QueryPlan(
+        indicator=key,
+        territories=territories,
+        territorial_level=level,
+        breakdowns=tuple(breakdowns),
+        period=PeriodSelection(years=years, count=6 if trend else 1,
+                               open_range=open_range, frequency=requested_frequency),
+        comparison=comparison,
+        ranking=ranking,
+        analyses=tuple(dict.fromkeys(analyses)),
+    )
+    from .capabilities import resolve_plan
+    resolved = resolve_plan(plan)
+    return Intent(matches[0], territories, years, plan.period.count, open_range, resolved)
+
+
+def intent_from_plan(plan):
+    from .capabilities import resolve_plan
+
+    resolved = resolve_plan(plan)
+    recipe = next(item for item in RECIPES if item.key == plan.indicator)
+    return Intent(recipe, plan.territories, plan.period.years, plan.period.count,
+                  plan.period.open_range, resolved)

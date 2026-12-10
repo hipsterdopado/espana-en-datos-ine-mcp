@@ -83,12 +83,16 @@ def test_questions(case):
         if kind == "ranking":
             assert values == sorted(values, reverse=True)
             continue
-        if kind == "difference":
+        if kind in {"latest", "minimum", "maximum"}:
+            expected = values[0]
+        elif kind == "difference":
             expected = values[-1] - values[0]
         elif kind == "territorial_gap":
             expected = values[0] - values[-1]
         elif kind == "relative_change":
             expected = round((values[-1] - values[0]) / values[0] * 100, 4)
+        elif kind == "base_100":
+            expected = round(values[-1] / values[0] * 100, 4)
         else:
             assert kind == "mean"
             expected = round(sum(values) / len(values), 4)
@@ -144,7 +148,8 @@ def test_cache_preserves_original_provenance(monkeypatch):
     main.CACHE.clear()
     main.VISITS.clear()
     question = "¿Cuál fue la tasa de paro en España en 2024?"
-    first, second = [response.json() for response in requests(question, question)]
+    first, second = [response.json() for response in requests(
+        question, "Tasa de paro de España en 2024")]
     assert first["source"]["cached"] is False
     assert second["source"]["cached"] is True
     assert first["source"]["retrieved_at"] == second["source"]["retrieved_at"]

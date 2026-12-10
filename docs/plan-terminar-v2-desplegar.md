@@ -1,10 +1,12 @@
-# España en datos V2 — plan para terminar y desplegar
+# España en datos V2 — implementación terminada, despliegue pendiente
+
+Estado a 11 de diciembre de 2026: Sprints 1–4 implementados, **337/337** pruebas reproducibles, capturas y documentación actualizadas. No se ha desplegado ni creado ningún recurso externo. El bloque de despliegue se conserva como procedimiento pendiente de aprobación explícita y confirmación de coste cero.
 
 ## Punto de partida
 
 - Código base: `espana-en-datos-v2-fases-0-1-corregido.zip`.
-- Fases 0 y 1 cerradas: línea base, matriz de capacidades, registro `evals/capabilities.json`, evidencia oficial y 13 contratos de descubrimiento.
-- Suite reproducible: **87/87** tras corregir la regresión «¿Qué pasará con el IPC mañana?».
+- Fases 0 y 1 cerradas: línea base, matriz de capacidades, registro `app/capabilities.json`, evidencia oficial en `evals/` y 13 contratos de descubrimiento.
+- Sprints 1–4 implementados: planificación, análisis, conversación, verificador, informes, evaluación y endurecimiento. Suite reproducible: **337/337**.
 - La interfaz pública sigue siendo el MVP de cinco indicadores totales.
 - Todavía no hay despliegue. No publicar ni crear recursos externos sin aprobación explícita de Fran.
 
