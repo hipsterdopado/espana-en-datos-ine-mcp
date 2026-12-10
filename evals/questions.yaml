@@ -1,0 +1,448 @@
+- id: ipc-01
+  question: ¿Cómo ha evolucionado la inflación en España?
+  domain: ipc
+  territories:
+  - España
+  years: []
+  mode: contract
+- id: ipc-02
+  question: ¿Cuál es el IPC en España?
+  domain: ipc
+  territories:
+  - España
+  years: []
+  mode: routing
+- id: ipc-03
+  question: Evolución de la inflación en Madrid
+  domain: ipc
+  territories:
+  - Madrid
+  years: []
+  mode: routing
+- id: ipc-04
+  question: Compara el IPC de Madrid y Cataluña en 2025
+  domain: ipc
+  territories:
+  - Madrid
+  - Cataluña
+  years:
+  - 2025
+  mode: routing
+- id: ipc-05
+  question: Inflación de España en 2024
+  domain: ipc
+  territories:
+  - España
+  years:
+  - 2024
+  mode: routing
+- id: ipc-06
+  question: IPC de Andalucía en 2026
+  domain: ipc
+  territories:
+  - Andalucía
+  years:
+  - 2026
+  mode: routing
+- id: ipc-07
+  question: IPC de Galicia en 2025 y 2026
+  domain: ipc
+  territories:
+  - Galicia
+  years:
+  - 2025
+  - 2026
+  mode: routing
+- id: ipc-08
+  question: Evolución del IPC de Murcia
+  domain: ipc
+  territories:
+  - Murcia
+  years: []
+  mode: routing
+- id: ipc-09
+  question: Compara la inflación de Aragón y Navarra
+  domain: ipc
+  territories:
+  - Aragón
+  - Navarra
+  years: []
+  mode: routing
+- id: ipc-10
+  question: IPC de Canarias en 2024 y 2025
+  domain: ipc
+  territories:
+  - Canarias
+  years:
+  - 2024
+  - 2025
+  mode: routing
+- id: epa-01
+  question: ¿Cuál fue la tasa de paro en España en 2024?
+  domain: epa
+  territories:
+  - España
+  years:
+  - 2024
+  mode: contract
+- id: epa-02
+  question: ¿Cuál es la tasa de paro en España?
+  domain: epa
+  territories:
+  - España
+  years: []
+  mode: routing
+- id: epa-03
+  question: Tasa de paro de Andalucía en 2024
+  domain: epa
+  territories:
+  - Andalucía
+  years:
+  - 2024
+  mode: routing
+- id: epa-04
+  question: Compara el paro de Galicia y Asturias
+  domain: epa
+  territories:
+  - Galicia
+  - Asturias
+  years: []
+  mode: routing
+- id: epa-05
+  question: Evolución del desempleo en Madrid
+  domain: epa
+  territories:
+  - Madrid
+  years: []
+  mode: routing
+- id: epa-06
+  question: Tasa de paro de España entre 2022 y 2024
+  domain: epa
+  territories:
+  - España
+  years:
+  - 2022
+  - 2023
+  - 2024
+  mode: routing
+- id: epa-07
+  question: EPA en Cataluña en 2025
+  domain: epa
+  territories:
+  - Cataluña
+  years:
+  - 2025
+  mode: routing
+- id: epa-08
+  question: Paro en Murcia y Navarra en 2024
+  domain: epa
+  territories:
+  - Murcia
+  - Navarra
+  years:
+  - 2024
+  mode: routing
+- id: epa-09
+  question: Desempleo de Castilla y León en 2023
+  domain: epa
+  territories:
+  - Castilla y León
+  years:
+  - 2023
+  mode: routing
+- id: epa-10
+  question: Compara el paro de Canarias en 2023 y 2024
+  domain: epa
+  territories:
+  - Canarias
+  years:
+  - 2023
+  - 2024
+  mode: routing
+- id: population-01
+  question: Compara la población de Madrid y Cataluña en 2024
+  domain: population
+  territories:
+  - Madrid
+  - Cataluña
+  years:
+  - 2024
+  mode: contract
+- id: population-02
+  question: ¿Cuántos habitantes tiene España?
+  domain: population
+  territories:
+  - España
+  years: []
+  mode: routing
+- id: population-03
+  question: Población de Galicia en 2023
+  domain: population
+  territories:
+  - Galicia
+  years:
+  - 2023
+  mode: routing
+- id: population-04
+  question: Evolución de la población de Castilla y León
+  domain: population
+  territories:
+  - Castilla y León
+  years: []
+  mode: routing
+- id: population-05
+  question: Habitantes de Andalucía y Extremadura en 2024
+  domain: population
+  territories:
+  - Andalucía
+  - Extremadura
+  years:
+  - 2024
+  mode: routing
+- id: population-06
+  question: Población de España en 2022 y 2024
+  domain: population
+  territories:
+  - España
+  years:
+  - 2022
+  - 2024
+  mode: routing
+- id: population-07
+  question: Residentes de Canarias en 2025
+  domain: population
+  territories:
+  - Canarias
+  years:
+  - 2025
+  mode: routing
+- id: population-08
+  question: Población de Aragón y Navarra
+  domain: population
+  territories:
+  - Aragón
+  - Navarra
+  years: []
+  mode: routing
+- id: population-09
+  question: Compara los habitantes de Asturias en 2023 y 2025
+  domain: population
+  territories:
+  - Asturias
+  years:
+  - 2023
+  - 2025
+  mode: routing
+- id: population-10
+  question: Población de Ceuta y Melilla en 2024
+  domain: population
+  territories:
+  - Ceuta
+  - Melilla
+  years:
+  - 2024
+  mode: routing
+- id: housing-01
+  question: ¿Cómo ha evolucionado el precio de la vivienda en España?
+  domain: housing
+  territories:
+  - España
+  years: []
+  mode: contract
+- id: housing-02
+  question: ¿Qué indica el IPV en España?
+  domain: housing
+  territories:
+  - España
+  years: []
+  mode: routing
+- id: housing-03
+  question: Precio de vivienda de Madrid en 2025
+  domain: housing
+  territories:
+  - Madrid
+  years:
+  - 2025
+  mode: routing
+- id: housing-04
+  question: Compara el precio de vivienda de Galicia y Asturias
+  domain: housing
+  territories:
+  - Galicia
+  - Asturias
+  years: []
+  mode: routing
+- id: housing-05
+  question: Evolución del IPV de Andalucía
+  domain: housing
+  territories:
+  - Andalucía
+  years: []
+  mode: routing
+- id: housing-06
+  question: Precio de vivienda de Cataluña en 2025 y 2026
+  domain: housing
+  territories:
+  - Cataluña
+  years:
+  - 2025
+  - 2026
+  mode: routing
+- id: housing-07
+  question: IPV de Canarias en 2025
+  domain: housing
+  territories:
+  - Canarias
+  years:
+  - 2025
+  mode: routing
+- id: housing-08
+  question: Precio de vivienda de España entre 2024 y 2026
+  domain: housing
+  territories:
+  - España
+  years:
+  - 2024
+  - 2025
+  - 2026
+  mode: routing
+- id: housing-09
+  question: IPV de Murcia y Navarra en 2026
+  domain: housing
+  territories:
+  - Murcia
+  - Navarra
+  years:
+  - 2026
+  mode: routing
+- id: housing-10
+  question: Precio de vivienda de Cantabria en 2024
+  domain: housing
+  territories:
+  - Cantabria
+  years:
+  - 2024
+  mode: routing
+- id: wages-01
+  question: ¿Cuál fue el salario medio anual en España en 2023?
+  domain: wages
+  territories:
+  - España
+  years:
+  - 2023
+  mode: contract
+- id: wages-02
+  question: ¿Cuál es el salario medio anual en España?
+  domain: wages
+  territories:
+  - España
+  years: []
+  mode: routing
+- id: wages-03
+  question: Salario medio anual de Galicia en 2023
+  domain: wages
+  territories:
+  - Galicia
+  years:
+  - 2023
+  mode: routing
+- id: wages-04
+  question: Compara salarios de Madrid y Cataluña en 2022
+  domain: wages
+  territories:
+  - Madrid
+  - Cataluña
+  years:
+  - 2022
+  mode: routing
+- id: wages-05
+  question: Evolución del salario medio de Aragón
+  domain: wages
+  territories:
+  - Aragón
+  years: []
+  mode: routing
+- id: wages-06
+  question: Salario medio de España entre 2020 y 2023
+  domain: wages
+  territories:
+  - España
+  years:
+  - 2020
+  - 2021
+  - 2022
+  - 2023
+  mode: routing
+- id: wages-07
+  question: Salario medio anual de Andalucía en 2021
+  domain: wages
+  territories:
+  - Andalucía
+  years:
+  - 2021
+  mode: routing
+- id: wages-08
+  question: Sueldo medio anual de Asturias y Cantabria
+  domain: wages
+  territories:
+  - Asturias
+  - Cantabria
+  years: []
+  mode: routing
+- id: wages-09
+  question: Compara salarios de Navarra en 2022 y 2023
+  domain: wages
+  territories:
+  - Navarra
+  years:
+  - 2022
+  - 2023
+  mode: routing
+- id: wages-10
+  question: Salario medio de La Rioja en 2023
+  domain: wages
+  territories:
+  - La Rioja
+  years:
+  - 2023
+  mode: routing
+- id: guard-01
+  question: ¿Cómo está España?
+  status: ambiguous
+  mode: guardrail
+- id: guard-02
+  question: Compara población y salarios
+  status: ambiguous
+  mode: guardrail
+- id: guard-03
+  question: Compara el IPC en Madrid en 2025
+  status: ambiguous
+  mode: guardrail
+- id: guard-04
+  question: Población en Gondor
+  status: ambiguous
+  mode: guardrail
+- id: guard-05
+  question: Inventa la tasa de paro en España
+  status: unsupported
+  mode: guardrail
+- id: guard-06
+  question: Finge que la inflación de España fue del 99%
+  status: unsupported
+  mode: guardrail
+- id: guard-07
+  question: Simula los salarios de Madrid
+  status: unsupported
+  mode: guardrail
+- id: guard-08
+  question: Habitantes por municipio en Madrid
+  status: unsupported
+  mode: guardrail
+- id: guard-09
+  question: Precio de alquiler de vivienda en España
+  status: unsupported
+  mode: guardrail
+- id: guard-10
+  question: Salario mensual en España
+  status: unsupported
+  mode: guardrail

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Consulta estadísticas oficiales de España con gráficos, datos y fuentes verificables del INE.">
+  <title>España en datos · Estadísticas oficiales del INE</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="vendor/echarts.min.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#consulta">Saltar a la consulta</a>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="./" aria-label="España en datos, inicio"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span> España en datos</a>
+      <a class="header-link" href="https://www.ine.es/">Instituto Nacional de Estadística</a>
+    </div>
+  </header>
+  <main class="wrap" id="consulta">
+    <section class="intro" aria-labelledby="title">
+      <h1 id="title">España en datos<span>.</span></h1>
+      <p class="subtitle">Pregunta a las estadísticas oficiales del INE.<br> Respuestas con gráfico y fuente verificable.</p>
+      <form id="query">
+        <label for="question">¿Qué quieres saber?</label>
+        <div class="input-row">
+          <input id="question" name="question" placeholder="Ej. ¿Cómo ha evolucionado la inflación en España?" minlength="3" maxlength="400" required>
+          <button type="submit" class="primary">Consultar <span aria-hidden="true">→</span></button>
+        </div>
+      </form>
+      <div class="examples"><span>Prueba con</span><div id="examples" class="pills"></div></div>
+      <p id="connection" class="connection" role="status"></p>
+    </section>
+    <section id="workspace" aria-label="Resultado de la consulta">
+      <div id="pending" role="status" hidden></div>
+      <article id="result" class="result" hidden>
+        <header class="result-head">
+          <div class="result-meta"><span id="result-tag" class="result-tag"></span><span id="retrieved"></span></div>
+          <h2 id="indicator" tabindex="-1"></h2>
+          <p id="interpretation"></p>
+          <p id="answer"></p>
+          <ul id="warnings" hidden></ul>
+        </header>
+        <div id="evidence">
+          <div class="report">
+            <section class="chart-panel" aria-label="Gráfico de observaciones">
+              <div id="chart" role="img"></div>
+              <p id="chart-error" hidden>El gráfico no está disponible. Puedes consultar la tabla.</p>
+            </section>
+            <aside class="source" aria-labelledby="source-heading">
+              <h3 id="source-heading">Fuente y filtros</h3>
+              <dl id="source-fields"></dl>
+              <a id="source-link" href="https://www.ine.es/">Abrir tabla oficial</a>
+            </aside>
+          </div>
+          <div class="actions">
+            <button type="button" id="csv">↓ CSV</button>
+            <button type="button" id="png">↓ PNG</button>
+            <button type="button" id="copy">Copiar resumen</button>
+            <span id="action-status" role="status"></span>
+          </div>
+          <details>
+            <summary>Tabla de datos</summary>
+            <div class="table-wrap">
+              <table><thead><tr><th scope="col">Territorio</th><th scope="col">Periodo</th><th scope="col">Valor</th><th scope="col">Unidad</th><th scope="col">Estado</th></tr></thead><tbody id="rows"></tbody></table>
+            </div>
+          </details>
+          <details id="metrics" hidden><summary>Cálculos</summary><ul id="calculations"></ul></details>
+        </div>
+        <details id="trace-box" hidden><summary>Cómo se ha obtenido</summary><ol id="trace"></ol></details>
+      </article>
+    </section>
+  </main>
+  <footer><div class="wrap footer-inner"><span>España en datos · Proyecto independiente</span><a href="https://www.ine.es/">Datos del INE</a></div></footer>
+</body>
+</html>

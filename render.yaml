@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: espana-en-datos
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: SERVE_FRONTEND
+        value: "0"
+      - key: CORS_ORIGINS
+        sync: false
+      - key: LLM_PROVIDER
+        value: none
+      - key: CACHE_TTL
+        value: "900"
+      - key: RATE_PER_MINUTE
+        value: "12"
+      - key: CONCURRENT_QUERIES
+        value: "3"
+      - key: QUERY_TIMEOUT
+        value: "70"
