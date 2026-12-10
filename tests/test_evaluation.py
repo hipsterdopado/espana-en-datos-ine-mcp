@@ -144,7 +144,8 @@ def test_cache_preserves_original_provenance(monkeypatch):
     main.CACHE.clear()
     main.VISITS.clear()
     question = "¿Cuál fue la tasa de paro en España en 2024?"
-    first, second = [response.json() for response in requests(question, question)]
+    first, second = [response.json() for response in requests(
+        question, "Tasa de paro de España en 2024")]
     assert first["source"]["cached"] is False
     assert second["source"]["cached"] is True
     assert first["source"]["retrieved_at"] == second["source"]["retrieved_at"]

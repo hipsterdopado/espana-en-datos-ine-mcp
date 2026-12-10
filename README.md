@@ -68,6 +68,12 @@ flowchart LR
 
 El orden del protocolo es operación → catálogo de tablas → dimensiones → valores → observaciones. La extracción usa pares `FK_Variable:Id` obtenidos de los valores del MCP. El backend comprueba la tabla, la operación, el dominio oficial, las categorías y la unidad antes de construir el resultado. La comparación territorial usa periodos en común. La API ofrece `GET /health`, `GET /api/examples`, `GET /api/domains` y `POST /api/query`.
 
+### Planificador y registro V2
+
+Cada consulta se convierte primero en un `QueryPlan` estricto y después en un `ResolvedQuery` validado contra [`app/capabilities.json`](app/capabilities.json). El registro decide operación, tabla, nivel territorial, desglose, frecuencia, unidad y compatibilidad antes de abrir el proceso MCP. Los identificadores `FK_Variable:Id` nunca proceden del texto ni de un LLM: se forman con la respuesta de valores del MCP y se verifican de nuevo en la extracción.
+
+Además de los cinco indicadores totales, el planificador admite únicamente los cruces con contrato reproducible: IPC de alimentos en Madrid; paro de menores de 25 años en España y Andalucía; paro de mujeres de 20 a 24 años en Andalucía; mujeres de 25 años residentes en Madrid; población e IPC de la provincia de Madrid; vivienda nueva nacional; y salario medio de mujeres en Galicia. Los demás territorios o desgloses no se sustituyen por España: se rechazan con un límite explícito. Los periodos mensuales, trimestrales y anuales se validan sin convertir su frecuencia.
+
 ## Evaluación
 
 ```sh
@@ -75,7 +81,7 @@ python -m pytest -q
 python -m evals.live
 ```
 
-**87/87** pruebas reproducibles aprobadas en esta copia. La línea base original tenía 65. Incluyen 60 preguntas, de las cuales cinco recorren el contrato completo con grabaciones oficiales, y 26 comprobaciones adicionales de API, formato, regresión y contratos de descubrimiento. **11/11** comprobaciones en vivo aprobadas, incluidas las cinco recetas de ejemplo, las variantes nacionales y autonómicas y un periodo sin observaciones. El informe indica qué comprueba cada ejecución. [Informe](docs/evaluacion.md)
+**114/114** pruebas reproducibles aprobadas en esta copia. Conservan las 87 de la línea base o su equivalente y añaden 27 contratos del planificador, modelos, validación previa y ejecución MCP de todas las capacidades candidatas. **11/11** comprobaciones en vivo de la línea base siguen documentadas, incluidas las cinco recetas de ejemplo, variantes nacionales y autonómicas y un periodo sin observaciones. El informe indica qué comprueba cada ejecución. [Informe](docs/evaluacion.md)
 
 ## Publicar gratis
 

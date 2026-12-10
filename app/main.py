@@ -17,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import ine
+from .models import AnalysisResult
 from .recipes import RECIPES, Unresolved, route
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -69,7 +70,7 @@ def examples():
 
 async def classify(question):
     key, model = os.getenv("GEMINI_API_KEY"), os.getenv("LLM_MODEL")
-    if os.getenv("LLM_PROVIDER", "gemini") != "gemini" or not key or not model:
+    if os.getenv("LLM_PROVIDER", "none") != "gemini" or not key or not model:
         return None, []
     if not re.fullmatch(r"[a-zA-Z0-9._-]+", model):
         return None, ["Modelo Gemini sin configurar correctamente."]
@@ -156,13 +157,15 @@ def build_result(intent, rows, source, trace):
         warnings.append("Alguna serie aún no tiene observaciones para el año actual. Se muestra hasta el último dato publicado.")
     if len(periods) > 1 and any(p != periods[0] for p in periods):
         warnings.append("Las series cubren periodos distintos. Las comparaciones territoriales usan únicamente fechas comunes.")
-    return {"status": "ok", "answer": answer, "interpretation": intent.interpretation,
-            "answer_inputs": [r["id"] for r in latest] + (primary["inputs"] if primary else []),
-            "series": [{"name": t, "points": [r for r in rows if r["territory"] == t]}
-                       for t in intent.territories],
-            "table": rows, "chart": {"type": "line" if any(len(p) > 1 for p in periods) else "bar",
-                                    "title": intent.recipe.indicator},
-            "source": source, "calculations": metrics, "warnings": warnings, "trace": trace}
+    return AnalysisResult(
+        status="ok", answer=answer, interpretation=intent.interpretation,
+        answer_inputs=[r["id"] for r in latest] + (primary["inputs"] if primary else []),
+        series=[{"name": t, "points": [r for r in rows if r["territory"] == t]}
+                for t in intent.territories],
+        table=rows, chart={"type": "line" if any(len(p) > 1 for p in periods) else "bar",
+                           "title": intent.recipe.indicator},
+        source=source, calculations=metrics, warnings=warnings, trace=trace,
+    ).model_dump()
 
 
 @app.post("/api/query")
@@ -188,20 +191,23 @@ async def query(body: Question, request: Request):
                 raise
             hint, warnings = await classify(body.question)
             intent = route(body.question, hint)
-        if intent in CACHE:
-            expiry, payload = CACHE[intent]
+        if intent.resolved is None:
+            raise Unresolved("ine_error", "La consulta no tiene un plan validado.")
+        cache_key = intent.resolved.cache_key
+        if cache_key in CACHE:
+            expiry, payload = CACHE[cache_key]
             if expiry > now:
-                CACHE.move_to_end(intent)
+                CACHE.move_to_end(cache_key)
                 payload = copy.deepcopy(payload)
                 payload["source"]["cached"] = True
                 return payload
-            del CACHE[intent]
+            del CACHE[cache_key]
         if SLOTS.locked():
             raise Unresolved("busy", "El servicio está atendiendo otras consultas. Inténtalo en unos segundos.")
         async with SLOTS:
             rows, source = await ine.query(intent, trace)
         result = build_result(intent, rows, source, trace)
-        CACHE[intent] = (time.monotonic() + TTL, result)
+        CACHE[cache_key] = (time.monotonic() + TTL, result)
         if len(CACHE) > 128:
             CACHE.popitem(last=False)
         return result

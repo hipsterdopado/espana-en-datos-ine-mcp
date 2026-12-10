@@ -81,22 +81,20 @@ def exact(items, aliases):
 
 
 def select_table(tables, intent):
-    regional = any(territory != "España" for territory in intent.territories)
-    table_ids = {
-        "ipc": ("79181", "79182"),
-        "epa": ("72986", "72988"),
-        "population": ("59583", "59238"),
-        "housing": ("80270", "80270"),
-        "wages": ("28191", "28191"),
-    }
-    expected = table_ids[intent.recipe.key][int(regional)]
+    if intent.resolved is None:
+        raise Unresolved("ine_error", "La consulta no se validó contra el registro de capacidades.")
+    expected = intent.resolved.table
     table = next((item for item in tables if str(item.get("Id")) == expected), None)
     if table is None:
         raise Unresolved("no_data", "El catálogo del INE no devolvió la tabla curada para este indicador.")
+    if table.get("Periodicidad") is not None and table["Periodicidad"] != intent.resolved.frequency:
+        raise Unresolved("ine_error", "La frecuencia de la tabla no coincide con el registro verificado.")
     return table
 
 
 def aliases_for(group, territory, recipe):
+    if "provincia" in group:
+        return [territory, f"{territory}, Provincia de"]
     if re.search(r"comunidades|autonom|territori|geograf|nacional y|total nacional|ccaa", group):
         if territory == "España":
             return ["Total Nacional", "Nacional", "España", "Total"]
@@ -117,7 +115,7 @@ def aliases_for(group, territory, recipe):
 
 
 def resolve_filter(values, aliases):
-    cleaned = [{**value, "Nombre": re.sub(r"^\d+\s*[.-]?\s*", "", value.get("Nombre", ""))}
+    cleaned = [{**value, "Nombre": re.sub(r"^\d+\s*[.-]\s*", "", value.get("Nombre", ""))}
                for value in values]
     value = exact(cleaned, aliases)
     if value is None and len(cleaned) == 1:
@@ -139,12 +137,14 @@ def observations(segments, intent, filters):
         if len(series) != 1:
             raise Unresolved("no_data", "La selección no identifica una única serie comparable por territorio.")
         item = series[0]
-        expected_units = {"%": {"tasas", "porcentaje", "tanto por ciento"},
-                          "personas": {"personas"}, "€": {"euros"}}
+        if intent.resolved is None:
+            raise Unresolved("ine_error", "La consulta no tiene un plan resuelto.")
+        expected_units = {"Tasas": {"tasas", "porcentaje", "tanto por ciento"},
+                          "Personas": {"personas"}, "Euros": {"euros"}}
         unit = name(item.get("Unidad") or {})
         scale = (item.get("Escala") or {}).get("Factor")
         label = name(item)
-        if unit not in expected_units[intent.recipe.unit] or scale not in (None, "1E0"):
+        if unit not in expected_units[intent.resolved.registry_unit] or scale not in (None, "1E0"):
             raise Unresolved("ine_error", "La unidad o la escala del INE no coincide con el indicador.")
         if any(normalize(value) not in label for value in filters[territory]):
             raise Unresolved("ine_error", "La serie devuelta por el INE no coincide con las categorías elegidas.")
@@ -162,11 +162,24 @@ def observations(segments, intent, filters):
                 if not re.fullmatch(r"\d{4}", year) or intent.recipe.key != "wages":
                     continue
                 date = year
+            month = 1 if len(date) == 4 else int(date[5:7])
+            period_code = str((point.get("Periodo") or {}).get("Nombre", ""))
+            frequency = intent.resolved.frequency
+            valid_period = (
+                frequency == "Mensual" and len(date) > 4
+                and (not period_code or period_code == f"M{month:02}")
+                or frequency == "Trimestral" and len(date) > 4 and month in (1, 4, 7, 10)
+                and (not period_code or period_code == f"T{(month - 1) // 3 + 1}"
+                     or period_code.startswith("1 de "))
+                or frequency == "Anual" and month == 1
+            )
+            if not valid_period:
+                raise Unresolved("ine_error", "El periodo devuelto no coincide con la frecuencia verificada.")
             if intent.years and int(date[:4]) not in intent.years:
                 continue
             status = point.get("TipoDato", {}).get("Nombre") or point.get("Estatus")
             row = Observation(id=f"o{len(rows)+1}", territory=territory, period=date,
-                              value=value, unit=intent.recipe.unit,
+                              value=value, unit=intent.resolved.output_unit,
                               status=status if isinstance(status, str) else None)
             rows.append(row.model_dump())
     for territory in intent.territories:
@@ -200,6 +213,8 @@ async def fetch(client, intent, trace):
             entry["duration_ms"] = round((time.monotonic() - started) * 1000)
 
     recipe = intent.recipe
+    if intent.resolved is None or intent.resolved.operation != recipe.code:
+        raise Unresolved("ine_error", "El indicador no coincide con el plan validado.")
     found = await call(0, {"queries": [recipe.operation, recipe.code]}, recipe.operation)
     op = next((o for o in found["operations"] if o.get("Codigo") == recipe.code), None)
     if op is None:
@@ -220,15 +235,25 @@ async def fetch(client, intent, trace):
     values = checked(found["results"])
     if {str(g["group_id"]) for g in values} != set(groups_by_id):
         raise Unresolved("ine_error", "El INE no devolvió todas las dimensiones.")
-    has_geo = any(re.search(r"comunidades|autonom|territori|geograf|nacional y|total nacional|ccaa", g)
-                  for g in groups_by_id.values())
+    geo_pattern = r"comunidades|autonom|territori|geograf|nacional y|total nacional|ccaa|provincias"
+    has_geo = any(re.search(geo_pattern, g) for g in groups_by_id.values())
     if not has_geo and intent.territories != ("España",):
         raise Unresolved("no_data", "La tabla no tiene una dimensión territorial compatible.")
+    configured = {normalize(item.dimension): item.value for item in intent.resolved.filters}
     filters = {}
     requests = []
     for territory in intent.territories:
-        selected = [resolve_filter(g["selected_values"], aliases_for(
-            groups_by_id[str(g["group_id"])], territory, recipe.key)) for g in values]
+        selected = []
+        for group in values:
+            group_name = groups_by_id[str(group["group_id"])]
+            if re.search(geo_pattern, group_name):
+                aliases = aliases_for(group_name, territory, recipe.key)
+            else:
+                expected = configured.get(group_name)
+                if expected is None:
+                    raise Unresolved("ine_error", "El registro no define todas las dimensiones de la tabla.")
+                aliases = [expected]
+            selected.append(resolve_filter(group["selected_values"], aliases))
         filters[territory] = [label for _, label in selected]
         period = {"nult": intent.count}
         if intent.years:
@@ -258,6 +283,8 @@ async def fetch(client, intent, trace):
         "table": source["table"]["name"], "table_id": table_id, "url": source["table"]["url"],
         "filters": filters, "filter_ids": {territory: request["tv"] for territory, request in
                                             zip(intent.territories, requests, strict=True)},
+        "capability_ids": list(intent.resolved.capability_ids),
+        "frequency": intent.resolved.frequency,
         "period": f'{rows[0]["period"]} a {rows[-1]["period"]}',
         "retrieved_at": datetime.now(UTC).isoformat(), "cached": False,
     }

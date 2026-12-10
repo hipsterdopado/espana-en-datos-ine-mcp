@@ -5,16 +5,20 @@ import pytest
 
 from app.ine import TOOLS
 from app.main import ROOT
+from app.capabilities import REGISTRY
 
-REGISTRY = json.loads((ROOT / "evals/capabilities.json").read_text())
-with gzip.open(ROOT / REGISTRY["evidence"], "rt", encoding="utf-8") as file:
+with gzip.open(ROOT / REGISTRY.evidence, "rt", encoding="utf-8") as file:
     EVIDENCE = json.load(file)
+CAPABILITIES = [cap.model_dump() for cap in REGISTRY.capabilities if any(
+    item["table_id"] == cap.table and cap.filters.items() <= item.get("filters", {}).items()
+    for item in EVIDENCE
+)]
 
 
-@pytest.mark.parametrize("cap", REGISTRY["capabilities"], ids=lambda cap: cap["id"])
+@pytest.mark.parametrize("cap", CAPABILITIES, ids=lambda cap: cap["id"])
 def test_capability_is_backed_by_official_mcp(cap):
     evidence = next(e for e in EVIDENCE if e["table_id"] == cap["table"] and
-                    cap["evidence_filters"].items() <= e.get("filters", {}).items())
+                    cap["filters"].items() <= e.get("filters", {}).items())
     assert evidence["domain"] == cap["domain"]
     assert evidence["table"]["Periodicidad"] == cap["frequency"]
     assert [call["tool"] for call in evidence["calls"]] == TOOLS

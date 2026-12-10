@@ -8,7 +8,7 @@ from app.recipes import Unresolved, route
 @pytest.mark.parametrize("question", [
     "Población de Barcelona en 2024",
     "Tasa de paro de Andalucía y Sevilla en 2024",
-    "Población de la provincia de Madrid en 2024",
+    "Población de la provincia de Barcelona en 2024",
     "IPC de Gondor en 2024",
     "Predice el paro de España",
     "¿Qué pasará con el IPC mañana?",

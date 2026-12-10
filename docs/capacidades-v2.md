@@ -31,7 +31,7 @@ Fases 0 y 1, con consultas al MCP oficial el 10 de diciembre de 2026. **Candidat
 
 ## Evidencia y reproducción
 
-El registro versionado contiene identificadores internos, etiquetas exactas, unidad, frecuencia, nivel, sinónimos y controles de compatibilidad. La grabación guarda las cinco llamadas con parámetros y respuestas, la fecha, los pares `FK_Variable:Id`, la URL y las observaciones por caso. Las dimensiones que solo aparecieron en el catálogo pueden inspeccionarse en la cuarta respuesta. [Registro](../evals/capabilities.json) · [Grabación oficial](../evals/capabilities-evidence.json.gz)
+El registro de aplicación versionado contiene tablas, etiquetas exactas, unidad, frecuencia, nivel, sinónimos, territorios probados y controles de compatibilidad. La grabación de evaluación conserva las cinco llamadas con parámetros y respuestas, la fecha, los pares `FK_Variable:Id`, la URL y las observaciones por caso. Los identificadores de extracción se construyen exclusivamente con los valores devueltos en la cuarta llamada; no se guardan ni se inventan en el plan. [Registro](../app/capabilities.json) · [Grabación oficial](../evals/capabilities-evidence.json.gz)
 
 Los **13 casos** devolvieron una serie cada uno, con **5–6 observaciones** de los últimos seis periodos solicitados. El recorrido completo tardó entre **3,2 y 35,5 segundos** en esta ejecución, con los mayores tiempos en consultas EPA. La muestra EPA llega a 2025 y la de salarios a 2024. Las demás fechas y estados precisos están en la grabación. Estos tiempos describen la ejecución observada, con tres consultas concurrentes.
 

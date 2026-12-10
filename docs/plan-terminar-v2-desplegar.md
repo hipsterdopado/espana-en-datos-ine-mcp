@@ -3,8 +3,8 @@
 ## Punto de partida
 
 - Código base: `espana-en-datos-v2-fases-0-1-corregido.zip`.
-- Fases 0 y 1 cerradas: línea base, matriz de capacidades, registro `evals/capabilities.json`, evidencia oficial y 13 contratos de descubrimiento.
-- Suite reproducible: **87/87** tras corregir la regresión «¿Qué pasará con el IPC mañana?».
+- Fases 0 y 1 cerradas: línea base, matriz de capacidades, registro `app/capabilities.json`, evidencia oficial en `evals/` y 13 contratos de descubrimiento.
+- Sprint 1 implementado en código: modelos, planificación determinista, validación previa y ejecución por registro. Suite reproducible: **114/114**.
 - La interfaz pública sigue siendo el MVP de cinco indicadores totales.
 - Todavía no hay despliegue. No publicar ni crear recursos externos sin aprobación explícita de Fran.
 
