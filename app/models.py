@@ -7,6 +7,10 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 Domain = Literal["ipc", "epa", "population", "housing", "wages"]
 TerritorialLevel = Literal["national", "regional", "province"]
 Frequency = Literal["Mensual", "Trimestral", "Anual"]
+AnalysisKind = Literal[
+    "latest", "series", "absolute_change", "percentage_change", "percentage_points",
+    "mean", "maximum", "minimum", "ranking", "base_100",
+]
 
 
 class FrozenModel(BaseModel):
@@ -41,6 +45,7 @@ class QueryPlan(FrozenModel):
     period: PeriodSelection = PeriodSelection()
     comparison: bool = False
     ranking: bool = False
+    analyses: tuple[AnalysisKind, ...] = ("latest", "series")
 
     @model_validator(mode="after")
     def coherent_scope(self):
@@ -54,6 +59,8 @@ class QueryPlan(FrozenModel):
             raise ValueError("España no es una provincia.")
         if self.ranking and len(self.territories) < 2:
             raise ValueError("Un ranking necesita al menos dos territorios.")
+        if len(set(self.analyses)) != len(self.analyses):
+            raise ValueError("Los análisis no se pueden repetir.")
         return self
 
 
@@ -87,6 +94,7 @@ class AnalysisResult(BaseModel):
     calculations: list[dict[str, Any]] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
     trace: list[dict[str, Any]] = Field(default_factory=list)
+    plan: dict[str, Any] | None = None
 
 
 class Verdict(StrEnum):

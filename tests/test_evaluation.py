@@ -83,12 +83,16 @@ def test_questions(case):
         if kind == "ranking":
             assert values == sorted(values, reverse=True)
             continue
-        if kind == "difference":
+        if kind in {"latest", "minimum", "maximum"}:
+            expected = values[0]
+        elif kind == "difference":
             expected = values[-1] - values[0]
         elif kind == "territorial_gap":
             expected = values[0] - values[-1]
         elif kind == "relative_change":
             expected = round((values[-1] - values[0]) / values[0] * 100, 4)
+        elif kind == "base_100":
+            expected = round(values[-1] / values[0] * 100, 4)
         else:
             assert kind == "mean"
             expected = round(sum(values) / len(values), 4)

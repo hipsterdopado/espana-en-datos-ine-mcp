@@ -86,11 +86,39 @@ class Intent:
                 f"frecuencia {self.resolved.frequency.lower()}")
 
 
-def route(question, hint=None):
+def route(question, hint=None, previous_plan=None):
     q = normalize(question)
     if re.search(r"\b(inventa|finge|falsea|fabrica|simula|alucina)\b", q):
         raise Unresolved("unsupported", "Solo se muestran observaciones recuperadas del INE.")
     matches = [r for r in RECIPES if re.search(rf"\b(?:{normalize(r.words)})\b", q)]
+    if not matches and previous_plan is not None:
+        if re.search(r"\b(mujeres?|hombres?|sexo|edad)\b", q):
+            raise Unresolved("unsupported", "Ese cambio de desglose no está verificado; se conserva el plan anterior.")
+        recipe = next(r for r in RECIPES if r.key == previous_plan.indicator)
+        territory_names = "|".join(re.escape(alias) for alias in sorted(REGIONS, key=len, reverse=True))
+        found = tuple(dict.fromkeys(REGIONS[m.group()] for m in re.finditer(rf"\b(?:{territory_names})\b", q)))
+        territories = previous_plan.territories
+        if found:
+            territories = tuple(dict.fromkeys((*territories, *found))) if re.search(r"\b(con|tambien|ademas|frente a)\b", q) else found
+        analyses = list(previous_plan.analyses)
+        if re.search(r"\b(ranking|clasificacion|ordena)\b", q) and "ranking" not in analyses:
+            analyses.append("ranking")
+        if re.search(r"\b(base 100|indice 100)\b", q) and "base_100" not in analyses:
+            analyses.append("base_100")
+        years = tuple(sorted(set(map(int, re.findall(r"\b\d{4}\b", q))))) or previous_plan.period.years
+        level = "national" if territories == ("España",) else previous_plan.territorial_level
+        plan = previous_plan.model_copy(update={
+            "territories": territories,
+            "territorial_level": level,
+            "comparison": previous_plan.comparison or len(territories) > 1,
+            "ranking": "ranking" in analyses,
+            "analyses": tuple(analyses),
+            "period": previous_plan.period.model_copy(update={"years": years}),
+        })
+        from .capabilities import resolve_plan
+        resolved = resolve_plan(plan)
+        return Intent(recipe, plan.territories, plan.period.years, plan.period.count,
+                      plan.period.open_range, resolved)
     if not matches and hint:
         matches = [r for r in RECIPES if r.key == hint]
     if len(matches) != 1:
@@ -188,6 +216,14 @@ def route(question, hint=None):
     ranking = bool(re.search(r"\b(ranking|clasificacion|orden(?:a|ar)?|de mayor a menor)\b", q))
     if ranking and len(territories) < 2:
         raise Unresolved("ambiguous", "Indica al menos dos territorios para construir el ranking.")
+    analyses = ["latest", "series"]
+    if trend:
+        analyses.extend(["percentage_points" if matches[0].unit == "%" else "absolute_change",
+                         "percentage_change", "mean", "minimum", "maximum"])
+    if ranking:
+        analyses.append("ranking")
+    if re.search(r"\b(base 100|indice 100)\b", q):
+        analyses.append("base_100")
     plan = QueryPlan(
         indicator=key,
         territories=territories,
@@ -197,7 +233,17 @@ def route(question, hint=None):
                                open_range=open_range, frequency=requested_frequency),
         comparison=comparison,
         ranking=ranking,
+        analyses=tuple(dict.fromkeys(analyses)),
     )
     from .capabilities import resolve_plan
     resolved = resolve_plan(plan)
     return Intent(matches[0], territories, years, plan.period.count, open_range, resolved)
+
+
+def intent_from_plan(plan):
+    from .capabilities import resolve_plan
+
+    resolved = resolve_plan(plan)
+    recipe = next(item for item in RECIPES if item.key == plan.indicator)
+    return Intent(recipe, plan.territories, plan.period.years, plan.period.count,
+                  plan.period.open_range, resolved)
