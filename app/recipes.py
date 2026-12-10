@@ -91,7 +91,7 @@ def route(question, hint=None):
                  r"mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\b", q):
         raise Unresolved("unsupported", "La cobertura actual usa indicadores totales, comunidades autónomas y años completos.")
     if re.search(r"\b(predic\w*|pronostic\w*|proyeccion\w*|prevision\w*|forecast|"
-                 r"sera|seran|habra|subira|bajara|futuro)\b", q):
+                 r"sera|seran|habra|pasara|subira|bajara|crecera|caera|manana|ano que viene|futuro)\b", q):
         raise Unresolved("unsupported", "Solo se consultan observaciones publicadas por el INE.")
     territory_names = "|".join(re.escape(alias) for alias in sorted(REGIONS, key=len, reverse=True))
     territory_pattern = rf"\b(?:{territory_names})\b"
