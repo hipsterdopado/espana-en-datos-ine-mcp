@@ -5,10 +5,10 @@
 | Tiempo | Pantalla | Locución |
 | --- | --- | --- |
 | 0–12 s | Abrir la portada y mostrar el buscador. | «Cuando una respuesta dice que el paro o la población cambiaron, quiero saber de qué tabla salió el dato. Construí España en datos para consultar las estadísticas oficiales del INE y ver su procedencia junto a la respuesta.» |
-| 12–27 s | Pulsar Población y mostrar el ejemplo de Madrid y Cataluña. | «Este ejemplo compara la población residente de Madrid y Cataluña en 2024. Puedo ver la evolución, la tabla de observaciones y qué filtros se aplicaron.» |
+| 12–27 s | Mostrar Comparar y el seguimiento «Ahora compáralo con Cataluña». | «El plan validado conserva indicador, definición y periodo. Puedo editarlo o volver al anterior sin que un cambio imposible borre el contexto.» |
 | 27–42 s | Abrir la tabla oficial. Volver y desplegar «Cómo se ha obtenido». | «Cada consulta pasa por cinco herramientas del MCP oficial del INE. Primero selecciona la operación y la tabla. Después lee las dimensiones, obtiene los valores válidos y solicita las observaciones.» |
-| 42–56 s | Abrir Cálculos, descargar el PNG y copiar el resumen. | «Python calcula las diferencias sobre periodos comparables. Desde el resultado puedo descargar los datos o el gráfico y copiar un resumen que conserva la fuente.» |
-| 56–75 s | Mostrar el informe y volver a la portada. | «La evaluación combina preguntas de interpretación, respuestas grabadas del INE y consultas en vivo. También prueba qué ocurre cuando falta información. Los ejemplos guardados siguen disponibles mientras arranca el backend.» |
+| 42–56 s | Verificar una afirmación y abrir Cálculos. | «Python distingue porcentajes de puntos porcentuales y enlaza cada veredicto con observaciones o cálculos identificados.» |
+| 56–75 s | Mostrar impresión/PDF, borrador de LinkedIn y evaluación. | «La batería reproducible supera 300 pruebas. El informe conserva pregunta, interpretación, cifras, advertencias, fecha y fuente.» |
 
 ## Publicación 1 · El problema
 
@@ -30,6 +30,6 @@ El frontend es estático y trae ejemplos fechados. La demo recomendada funciona 
 
 ¿Qué pasa si pido el IPC de España en un año para el que la tabla carece de observaciones? La consulta devuelve «Sin datos».
 
-Probé **España en datos** con 60 preguntas sobre cinco dominios. Cinco recorren el contrato completo con respuestas grabadas del MCP. El resto comprueba decisiones de interpretación, aclaraciones y peticiones fuera de cobertura. Añadí 11 comprobaciones en vivo, entre ellas la del periodo sin datos.
+Probé **España en datos** con **337 pruebas reproducibles**, incluida una matriz V2 de 213 consultas y guardas. Los contratos grabados recorren las cinco herramientas del MCP y las comprobaciones separan planificación, cálculos, conversación, verificación, seguridad e interfaz. Las 11 comprobaciones en vivo de la línea base permanecen documentadas.
 
 El repositorio incluye las preguntas, las respuestas de contrato y los comandos para repetir la evaluación. Ese es el punto que quería enseñar con el proyecto: el origen y los límites de una cifra pueden comprobarse.

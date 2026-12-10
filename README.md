@@ -1,4 +1,4 @@
-# España en datos · V2, fases 0 y 1
+# España en datos · V2 completa, pendiente de despliegue
 
 [Capacidades verificadas y límites](docs/capacidades-v2.md) · [Línea base y regresiones](docs/linea-base-v2.md) · [Plan para terminar la V2 y desplegar](docs/plan-terminar-v2-desplegar.md)
 
@@ -66,13 +66,19 @@ flowchart LR
     A -->|Respuesta, datos y traza| U
 ```
 
-El orden del protocolo es operación → catálogo de tablas → dimensiones → valores → observaciones. La extracción usa pares `FK_Variable:Id` obtenidos de los valores del MCP. El backend comprueba la tabla, la operación, el dominio oficial, las categorías y la unidad antes de construir el resultado. La comparación territorial usa periodos en común. La API ofrece `GET /health`, `GET /api/examples`, `GET /api/domains` y `POST /api/query`.
+El orden del protocolo es operación → catálogo de tablas → dimensiones → valores → observaciones. La extracción usa pares `FK_Variable:Id` obtenidos de los valores del MCP. El backend comprueba la tabla, la operación, el dominio oficial, las categorías y la unidad antes de construir el resultado. La comparación territorial usa periodos en común. La API ofrece `GET /health`, `GET /api/examples`, `GET /api/domains`, `POST /api/query` y `POST /api/verify`.
 
 ### Planificador y registro V2
 
 Cada consulta se convierte primero en un `QueryPlan` estricto y después en un `ResolvedQuery` validado contra [`app/capabilities.json`](app/capabilities.json). El registro decide operación, tabla, nivel territorial, desglose, frecuencia, unidad y compatibilidad antes de abrir el proceso MCP. Los identificadores `FK_Variable:Id` nunca proceden del texto ni de un LLM: se forman con la respuesta de valores del MCP y se verifican de nuevo en la extracción.
 
-Además de los cinco indicadores totales, el planificador admite únicamente los cruces con contrato reproducible: IPC de alimentos en Madrid; paro de menores de 25 años en España y Andalucía; paro de mujeres de 20 a 24 años en Andalucía; mujeres de 25 años residentes en Madrid; población e IPC de la provincia de Madrid; vivienda nueva nacional; y salario medio de mujeres en Galicia. Los demás territorios o desgloses no se sustituyen por España: se rechazan con un límite explícito. Los periodos mensuales, trimestrales y anuales se validan sin convertir su frecuencia.
+Además de los cinco indicadores totales, el planificador admite únicamente los cruces registrados: IPC de alimentos en Madrid; paro de menores de 25 años con la misma tabla nacional-autonómica; paro de mujeres de 20 a 24 años en Andalucía; mujeres de 25 años residentes en Madrid; población e IPC de la provincia de Madrid; vivienda nueva nacional; y salario medio de mujeres en Galicia. Los demás territorios o desgloses no se sustituyen por España: se rechazan con un límite explícito. Los periodos mensuales, trimestrales y anuales se validan sin convertir su frecuencia.
+
+### Análisis, conversación y verificación
+
+El motor calcula último valor, serie, variación absoluta o porcentual, puntos porcentuales, media, mínimo, máximo, ranking e índice base 100. Las comparaciones usan periodos comunes y cada cálculo conserva los identificadores de sus observaciones. El cliente guarda un historial breve de planes validados para seguimientos como «Ahora compáralo con Cataluña», permite editar territorio, nivel, periodo y análisis, volver al plan anterior o reiniciar.
+
+El modo **Verificar afirmación** devuelve `correcta`, `incorrecta`, `imprecisa` o `no_verificable`. La tolerancia es el máximo entre 0,05 unidades y el 0,5 % del valor de referencia; porcentajes y puntos porcentuales se tratan como unidades distintas. CSV, PNG, impresión/PDF y el borrador de LinkedIn se construyen exclusivamente con observaciones, cálculos y fuentes validados.
 
 ## Evaluación
 
@@ -81,7 +87,7 @@ python -m pytest -q
 python -m evals.live
 ```
 
-**114/114** pruebas reproducibles aprobadas en esta copia. Conservan las 87 de la línea base o su equivalente y añaden 27 contratos del planificador, modelos, validación previa y ejecución MCP de todas las capacidades candidatas. **11/11** comprobaciones en vivo de la línea base siguen documentadas, incluidas las cinco recetas de ejemplo, variantes nacionales y autonómicas y un periodo sin observaciones. El informe indica qué comprueba cada ejecución. [Informe](docs/evaluacion.md)
+**337/337** pruebas reproducibles aprobadas. Incluyen **213 casos** en la matriz V2 de planificación y guardas, contratos oficiales grabados, análisis, seguimientos, verificador, seguridad y estructura accesible del frontend. **11/11** comprobaciones en vivo de la línea base siguen documentadas; no se repitieron en esta entrega porque el binario `ine-mcp` no está instalado en el entorno. [Informe](docs/evaluacion.md)
 
 ## Publicar gratis
 
@@ -91,6 +97,8 @@ La configuración está lista para **Cloudflare Pages + Render Free**. La public
 
 - El servicio gratuito de Render puede detenerse tras 15 minutos sin tráfico y tardar alrededor de un minuto en arrancar. La interfaz y las instantáneas se sirven desde Pages. [Render Free](https://render.com/docs/free)
 - El selector cubre los indicadores de la tabla anterior, España y comunidades autónomas, con años completos. Las respuestas declaran el indicador y la interpretación. Un cambio de catálogo o etiquetas del INE puede dejar temporalmente una receta sin datos.
+- Los municipios, predicciones, causalidad y desgloses no presentes en el registro quedan fuera. Las comparaciones de dos indicadores distintos se rechazan mientras no exista un contrato explícito de compatibilidad; no se mezclan unidades.
+- El contexto conversacional permanece en el navegador y no se guarda en una base de datos. Un seguimiento imposible conserva el último plan válido.
 - Una ventana de fechas puede incluir periodos provisionales o incompletos. La tabla muestra el estado publicado por el INE cuando está disponible. Las medias son aritméticas sobre las observaciones recuperadas.
 - La clasificación opcional está sujeta al acceso y a la cuota de Gemini. El modo recomendado evita esa dependencia.
 
