@@ -21,6 +21,11 @@
     <section class="intro" aria-labelledby="title">
       <h1 id="title">España en datos<span>.</span></h1>
       <p class="subtitle">Pregunta a las estadísticas oficiales del INE.<br> Respuestas con gráfico y fuente verificable.</p>
+      <div id="modes" class="modes" role="tablist" aria-label="Modo de trabajo">
+        <button type="button" role="tab" data-mode="query" aria-selected="true">Consultar</button>
+        <button type="button" role="tab" data-mode="compare" aria-selected="false">Comparar</button>
+        <button type="button" role="tab" data-mode="verify" aria-selected="false">Verificar afirmación</button>
+      </div>
       <form id="query">
         <label for="question">¿Qué quieres saber?</label>
         <div class="input-row">
@@ -37,8 +42,11 @@
         <header class="result-head">
           <div class="result-meta"><span id="result-tag" class="result-tag"></span><span id="retrieved"></span></div>
           <h2 id="indicator" tabindex="-1"></h2>
-          <p id="interpretation"></p>
+          <label class="interpretation-label" for="interpretation">Interpretación activa</label>
+          <textarea id="interpretation" rows="2" aria-describedby="interpretation-help"></textarea>
+          <span id="interpretation-help" class="sr-only">Edita los controles estructurados para cambiar la consulta.</span>
           <p id="answer"></p>
+          <div id="verification" class="verification" role="status" hidden></div>
           <ul id="warnings" hidden></ul>
         </header>
         <div id="evidence">
@@ -56,9 +64,23 @@
           <div class="actions">
             <button type="button" id="csv">↓ CSV</button>
             <button type="button" id="png">↓ PNG</button>
+            <button type="button" id="print">Imprimir / PDF</button>
             <button type="button" id="copy">Copiar resumen</button>
+            <button type="button" id="linkedin">Borrador LinkedIn</button>
+            <button type="button" id="previous">Plan anterior</button>
+            <button type="button" id="reset">Reiniciar</button>
             <span id="action-status" role="status"></span>
           </div>
+          <details id="plan-editor" hidden>
+            <summary>Editar interpretación estructurada</summary>
+            <div class="plan-grid">
+              <label>Territorios<input id="plan-territories" placeholder="España, Andalucía"></label>
+              <label>Nivel<select id="plan-level"><option value="national">Estatal</option><option value="regional">Autonómico</option><option value="province">Provincial</option></select></label>
+              <label>Años<input id="plan-years" placeholder="2024, 2025" inputmode="numeric"></label>
+              <label>Análisis<select id="plan-analysis"><option value="series">Serie</option><option value="ranking">Ranking</option><option value="base_100">Índice base 100</option></select></label>
+              <button type="button" id="apply-plan">Aplicar plan</button>
+            </div>
+          </details>
           <details>
             <summary>Tabla de datos</summary>
             <div class="table-wrap">
