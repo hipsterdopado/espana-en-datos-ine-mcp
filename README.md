@@ -1,1 +1,93 @@
-# espana-en-datos-ine-mcp
+# España en datos · V2, fases 0 y 1
+
+[Capacidades verificadas y límites](docs/capacidades-v2.md) · [Línea base y regresiones](docs/linea-base-v2.md)
+
+Explorador en español de estadísticas oficiales del INE. Cada resultado muestra las observaciones, la tabla oficial, los filtros, el periodo y la traza de las cinco herramientas MCP. Incluye gráficos, exportaciones CSV y PNG, y un resumen con fuente para compartir.
+
+![Vista de escritorio de España en datos](docs/escritorio.png)
+
+[Captura móvil](docs/movil.png) · [Guion y borradores para LinkedIn](docs/portfolio.md) · [Evaluación](docs/evaluacion.md) · [Lista de verificación](docs/verificacion.md)
+
+## Ejecutar en local
+
+Con Docker y conexión al INE:
+
+```sh
+docker build -t espana-en-datos .
+docker run --rm -p 3000:3000 espana-en-datos
+```
+
+Abre <http://localhost:3000>. Puedes usar los cinco ejemplos fechados mientras se inicia el proceso. Pulsa **Consultar** para consultar el INE en vivo. `GET /health` comprueba la disponibilidad del MCP al arrancar mediante una negociación y un listado de herramientas.
+
+Para desarrollar con Python 3.12:
+
+```sh
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements-dev.txt \
+  "ine-mcp @ git+https://github.com/es-ine/mcp.git@36cba9cd601a14de1853b8f3fa6a58d87f646609"
+cp .env.example .env
+python -m uvicorn app.main:app --env-file .env --port 3000 --no-access-log
+```
+
+Puedes cambiar `INE_MCP_COMMAND` por la ruta absoluta de `ine-mcp`. Las variables de caché, tiempo máximo y concurrencia están en `.env.example`. El cliente abre un subproceso por consulta y evita reintentos de extracción. El límite se aplica a la IP que recibe ASGI. Detrás de un proxy inverso, configura las direcciones de confianza de Uvicorn si necesitas distinguir clientes.
+
+### Indicadores curados
+
+| Dominio | Indicador | Tabla nacional | Tabla autonómica |
+| --- | --- | --- | --- |
+| IPC | Variación anual del índice general, serie mensual | [79181](https://www.ine.es/jaxiT3/Tabla.htm?t=79181) | [79182](https://www.ine.es/jaxiT3/Tabla.htm?t=79182) |
+| EPA | Tasa de paro, total, serie anual | [72986](https://www.ine.es/jaxiT3/Tabla.htm?t=72986) | [72988](https://www.ine.es/jaxiT3/Tabla.htm?t=72988) |
+| Población | Población residente, total, serie trimestral | [59583](https://www.ine.es/jaxiT3/Tabla.htm?t=59583) | [59238](https://www.ine.es/jaxiT3/Tabla.htm?t=59238) |
+| Vivienda | Variación anual del IPV general, serie trimestral | [80270](https://www.ine.es/jaxiT3/Tabla.htm?t=80270) | [80270](https://www.ine.es/jaxiT3/Tabla.htm?t=80270) |
+| Salarios | Ganancia media anual, total | [28191](https://www.ine.es/jaxiT3/Tabla.htm?t=28191) | [28191](https://www.ine.es/jaxiT3/Tabla.htm?t=28191) |
+
+Los botones abren instantáneas de observaciones reales en `frontend/examples.json`. Cada una conserva la fecha de consulta original. Regenera las instantáneas y las grabaciones de contrato con `python -m evals.record`.
+
+### Gemini opcional
+
+El modo guiado funciona sin clave. Si tienes acceso al nivel gratuito de Gemini, selecciona un modelo disponible en tu cuenta y configura `LLM_PROVIDER=gemini`, `LLM_MODEL` y `GEMINI_API_KEY` en el backend. Gemini recibe el texto de las consultas ambiguas para sugerir una etiqueta de dominio. El backend valida esa etiqueta y construye respuestas a partir de las observaciones y cálculos; el modelo no recibe datos estadísticos ni redacta la respuesta. Ante un 429, se informa de la cuota y quedan disponibles las recetas guiadas. La demo recomendada usa `LLM_PROVIDER=none`. [Límites oficiales de Gemini](https://ai.google.dev/gemini-api/docs/rate-limits)
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    U[Navegador] --> P[Cloudflare Pages]
+    P --> C[Ejemplos versionados]
+    U -->|Health y consultas HTTPS| A[FastAPI en Render Free]
+    A --> R[Recetas y validación]
+    R -. dominio opcional .-> G[Gemini Free]
+    R -->|stdio, un proceso por consulta| M[MCP oficial del INE]
+    M --> I[API pública del INE]
+    A --> T[Caché TTL en memoria]
+    M --> D[Observaciones y procedencia]
+    D --> S[Cálculos deterministas]
+    S --> A
+    A -->|Respuesta, datos y traza| U
+```
+
+El orden del protocolo es operación → catálogo de tablas → dimensiones → valores → observaciones. La extracción usa pares `FK_Variable:Id` obtenidos de los valores del MCP. El backend comprueba la tabla, la operación, el dominio oficial, las categorías y la unidad antes de construir el resultado. La comparación territorial usa periodos en común. La API ofrece `GET /health`, `GET /api/examples`, `GET /api/domains` y `POST /api/query`.
+
+## Evaluación
+
+```sh
+python -m pytest -q
+python -m evals.live
+```
+
+**86/86** pruebas reproducibles aprobadas en esta copia. La línea base original tenía 65. Incluyen 60 preguntas, de las cuales cinco recorren el contrato completo con grabaciones oficiales, y 26 comprobaciones adicionales de API, formato, regresión y contratos de descubrimiento. **11/11** comprobaciones en vivo aprobadas, incluidas las cinco recetas de ejemplo, las variantes nacionales y autonómicas y un periodo sin observaciones. El informe indica qué comprueba cada ejecución. [Informe](docs/evaluacion.md)
+
+## Publicar gratis
+
+La configuración está lista para **Cloudflare Pages + Render Free**. La publicación requiere acceso a una cuenta de cada proveedor. El procedimiento, la configuración de CORS, la reversión y la comprobación de coste están documentados. [Guía de despliegue](docs/despliegue.md)
+
+## Limitaciones
+
+- El servicio gratuito de Render puede detenerse tras 15 minutos sin tráfico y tardar alrededor de un minuto en arrancar. La interfaz y las instantáneas se sirven desde Pages. [Render Free](https://render.com/docs/free)
+- El selector cubre los indicadores de la tabla anterior, España y comunidades autónomas, con años completos. Las respuestas declaran el indicador y la interpretación. Un cambio de catálogo o etiquetas del INE puede dejar temporalmente una receta sin datos.
+- Una ventana de fechas puede incluir periodos provisionales o incompletos. La tabla muestra el estado publicado por el INE cuando está disponible. Las medias son aritméticas sobre las observaciones recuperadas.
+- La clasificación opcional está sujeta al acceso y a la cuota de Gemini. El modo recomendado evita esa dependencia.
+
+## Atribución y actualización del MCP
+
+Proyecto independiente. Datos del [Instituto Nacional de Estadística](https://www.ine.es/). El [servidor MCP oficial](https://github.com/es-ine/mcp) se instala sin modificaciones y mantiene su [licencia EUPL-1.2](https://github.com/es-ine/mcp/blob/36cba9cd601a14de1853b8f3fa6a58d87f646609/LICENSE.md). El README oficial indica que su endpoint público alojado está pendiente. Para actualizar, revisa el contrato del nuevo commit, cambia `INE_MCP_COMMIT` en el Dockerfile, reinstala el servidor para desarrollo y repite la grabación, las pruebas y la evaluación en vivo. ECharts 5.6.0 se incluye con su licencia Apache 2.0 y su archivo NOTICE.

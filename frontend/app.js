@@ -1,0 +1,227 @@
+import { API_BASE } from "./config.js";
+
+const el = (id) => document.getElementById(id);
+const format = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 12 });
+const dates = new Intl.DateTimeFormat("es-ES", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Madrid" });
+const colors = ["#237455", "#a05a2c", "#405aa4", "#8d477a"];
+const choices = [
+  ["ipc", "IPC e inflación", "¿Cómo ha evolucionado la inflación en España?"],
+  ["epa", "Empleo y paro", "¿Cuál fue la tasa de paro en España en 2024?"],
+  ["population", "Población", "Compara la población de Madrid y Cataluña en 2024"],
+  ["housing", "Vivienda", "¿Cómo ha evolucionado el precio de la vivienda en España?"],
+  ["wages", "Salarios", "¿Cuál fue el salario medio anual en España en 2023?"],
+];
+const messages = {
+  ambiguous: "Aclara la consulta", unsupported: "Fuera de la cobertura actual", no_data: "Sin datos",
+  ine_error: "Error del INE", busy: "Servicio ocupado", rate_limited: "Límite de consultas",
+  network: "Conexión no disponible",
+};
+const saved = new Map();
+let current;
+let chart;
+let requestVersion = 0;
+const submit = el("query").querySelector("button");
+
+function node(tag, value) {
+  const item = document.createElement(tag);
+  item.textContent = value;
+  return item;
+}
+
+function download(url, filename) {
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+}
+
+function draw(result) {
+  if (!window.echarts) {
+    el("chart-error").hidden = false;
+    el("png").disabled = true;
+    return;
+  }
+  el("chart-error").hidden = true;
+  el("png").disabled = false;
+  chart ??= window.echarts.init(el("chart"));
+  const periods = [...new Set(result.table.map((row) => row.period))].sort();
+  const bar = result.chart.type === "bar";
+  chart.setOption({
+    animation: false,
+    aria: { enabled: true },
+    color: colors,
+    grid: { left: 18, right: 22, top: 38, bottom: 30, containLabel: true },
+    tooltip: { trigger: "axis", renderMode: "richText", valueFormatter: (value) => value == null ? "—" : format.format(value) },
+    legend: { top: 8, type: "scroll", textStyle: { color: "#354a40" } },
+    xAxis: {
+      type: "category", data: periods, axisLabel: { hideOverlap: true, color: "#52635a" },
+      axisLine: { lineStyle: { color: "#9dad9f" } },
+    },
+    yAxis: {
+      type: "value", scale: !bar, splitLine: { lineStyle: { color: "#e5ebe4" } },
+      axisLabel: { color: "#52635a", formatter: (value) => format.format(value) + (result.table[0].unit === "%" ? " %" : "") },
+    },
+    series: result.series.map((series) => {
+      const byPeriod = new Map(series.points.map((row) => [row.period, row.value]));
+      return { name: series.name, type: result.chart.type, symbolSize: 7,
+        itemStyle: bar ? { borderRadius: [4, 4, 0, 0] } : {},
+        data: periods.map((period) => byPeriod.get(period) ?? null) };
+    }),
+  }, { notMerge: true });
+  chart.resize();
+}
+
+function show(result, focus = false) {
+  current = result;
+  const source = result.source;
+  el("result").hidden = false;
+  el("evidence").hidden = !source;
+  el("result-tag").textContent = source ? (source.cached ? "Caché del INE" : "Consulta al INE") : "Consulta";
+  el("retrieved").textContent = source ? dates.format(new Date(source.retrieved_at)) + " (Madrid)" : "";
+  el("indicator").textContent = result.chart?.title ?? messages[result.status] ?? "Consulta";
+  el("interpretation").hidden = !result.interpretation;
+  el("interpretation").textContent = result.interpretation ?? "";
+  el("answer").textContent = result.answer;
+  el("action-status").textContent = "";
+  el("warnings").hidden = !result.warnings?.length;
+  el("warnings").replaceChildren(...(result.warnings ?? []).map((warning) => node("li", warning)));
+  el("trace-box").hidden = !result.trace?.length;
+  el("trace").replaceChildren(...(result.trace ?? []).map((step) =>
+    node("li", `${step.tool} · ${step.duration_ms} ms · ${step.input} · ${step.output}`)));
+  if (source) {
+    el("source-fields").replaceChildren(...[
+      ["Operación", source.operation], ["Tabla", source.table],
+      ["Filtros", Object.entries(source.filters).map(([name, values]) => `${name} · ${values.join(", ")}`).join(" / ")],
+      ["Periodo observado", source.period],
+    ].flatMap(([label, value]) => [node("dt", label), node("dd", value)]));
+    el("source-link").href = source.url;
+    el("rows").replaceChildren(...result.table.map((row) => {
+      const tr = node("tr", "");
+      tr.append(...[row.territory, row.period, format.format(row.value), row.unit, row.status ?? "—"]
+        .map((value) => node("td", value)));
+      return tr;
+    }));
+    el("metrics").hidden = !result.calculations.length;
+    const rowsById = new Map(result.table.map((row) => [row.id, row]));
+    el("calculations").replaceChildren(...result.calculations.map((metric) => node("li",
+      metric.kind === "ranking" ? `${metric.label} · ${metric.inputs.map((id) => rowsById.get(id).territory).join(" → ")}`
+        : `${metric.label} · ${format.format(metric.value)} ${metric.unit}`)));
+    el("chart").setAttribute("aria-label", result.chart.title + ". Los valores están disponibles en la tabla de datos.");
+    draw(result);
+  }
+  if (focus) el("indicator").focus();
+}
+
+const resize = new ResizeObserver(() => {
+  if (chart && !el("evidence").hidden) chart.resize();
+});
+resize.observe(el("chart"));
+
+function highlight(id) {
+  document.querySelectorAll(".pills button").forEach((btn) => btn.setAttribute("aria-pressed", String(btn.dataset.id === id)));
+}
+
+for (const [id, label, question] of choices) {
+  const button = node("button", label);
+  button.type = "button";
+  button.dataset.id = id;
+  button.setAttribute("aria-pressed", "false");
+  button.addEventListener("click", () => {
+    el("question").value = question;
+    highlight(id);
+    if (saved.has(id)) {
+      requestVersion++;
+      el("pending").hidden = true;
+      submit.disabled = false;
+      show(saved.get(id), true);
+    } else {
+      el("query").requestSubmit();
+    }
+  });
+  el("examples").append(button);
+}
+
+el("query").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  highlight();
+  const question = el("question").value.trim();
+  if (question.length < 3) {
+    el("question").focus();
+    return;
+  }
+  const version = ++requestVersion;
+  el("pending").hidden = false;
+  el("pending").textContent = "Consultando el INE… Puedes seguir leyendo los ejemplos.";
+  submit.disabled = true;
+  try {
+    const response = await fetch(API_BASE + "/api/query", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question }), signal: AbortSignal.timeout(105000),
+    });
+    if (!response.ok && response.status !== 429) throw new Error("api");
+    const result = await response.json();
+    if (version === requestVersion) show(result, true);
+  } catch {
+    if (version === requestVersion) show({ status: "network",
+      answer: "El backend todavía no responde. Puedes consultar los ejemplos guardados." }, true);
+  } finally {
+    if (version === requestVersion) {
+      submit.disabled = false;
+      el("pending").hidden = true;
+    }
+  }
+});
+
+el("csv").addEventListener("click", () => {
+  const csv = [["Territorio", "Periodo", "Valor", "Unidad", "Estado"], ...current.table.map((r) =>
+    [r.territory, r.period, r.value, r.unit, r.status ?? ""])]
+    .map((row) => row.map((field) => {
+      let value = String(field);
+      if (typeof field === "string" && /^[\s]*[=+@-]/.test(value)) value = "'" + value;
+      return '"' + value.replaceAll('"', '""') + '"';
+    }).join(",")).join("\r\n");
+  const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
+  download(url, "espana-en-datos.csv");
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+el("png").addEventListener("click", () => {
+  download(chart.getDataURL({ type: "png", pixelRatio: 2, backgroundColor: "#fff" }), "espana-en-datos.png");
+});
+
+el("copy").addEventListener("click", async () => {
+  const s = current.source;
+  const content = `${current.answer}\n\nFuente: INE · ${s.table}\n${s.url}\nConsulta: ${dates.format(new Date(s.retrieved_at))} (Madrid)${s.cached ? " · caché" : ""}`;
+  try {
+    await navigator.clipboard.writeText(content);
+    el("action-status").textContent = "Resumen copiado.";
+  } catch {
+    el("action-status").textContent = "El navegador no ha permitido copiar el resumen.";
+  }
+});
+
+async function warmup() {
+  el("connection").textContent = "Despertando el servicio gratuito…";
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      const response = await fetch(API_BASE + "/health", { signal: AbortSignal.timeout(20000), cache: "no-store" });
+      if (!response.ok) throw new Error("health");
+      const health = await response.json();
+      el("connection").textContent = health.mcp === "ready" ? "Servicio conectado al MCP del INE."
+        : "Backend activo. El proceso MCP del INE no está disponible.";
+      return;
+    } catch {
+      if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 3000));
+    }
+  }
+  el("connection").textContent = "El servicio no responde. Los ejemplos guardados siguen disponibles.";
+}
+
+warmup();
+fetch("./examples.json").then((response) => response.json()).then((items) => {
+  items.forEach((item) => saved.set(item.id, item.result));
+  if (!current && !requestVersion && items.length) {
+    highlight(items[0].id);
+    show(items[0].result);
+  }
+}).catch(() => {});

@@ -1,0 +1,278 @@
+import asyncio
+import json
+import os
+import re
+import shlex
+import shutil
+import time
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime
+from urllib.parse import urlparse
+
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+from pydantic import BaseModel, FiniteFloat
+
+from .recipes import Unresolved, normalize
+
+TOOLS = [
+    "ine_select_operation", "ine_select_multiple_tables", "ine_select_multiple_table_groups",
+    "ine_select_multiple_values", "ine_select_multiple_table_data",
+]
+COMMAND = shlex.split(os.getenv("INE_MCP_COMMAND", "ine-mcp"))
+TIMEOUT = float(os.getenv("QUERY_TIMEOUT", "45"))
+
+
+class Observation(BaseModel):
+    id: str
+    territory: str
+    period: str
+    value: FiniteFloat
+    unit: str
+    status: str | None = None
+
+
+def installed():
+    return bool(COMMAND and shutil.which(COMMAND[0]))
+
+
+@asynccontextmanager
+async def session():
+    if not installed():
+        raise Unresolved("ine_error", "El proceso MCP del INE no está disponible.")
+    allowed = {"PATH", "SYSTEMROOT", "WINDIR", "LANG", "SSL_CERT_FILE", "SSL_CERT_DIR",
+               "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY"}
+    env = {key: value for key, value in os.environ.items() if key in allowed}
+    params = StdioServerParameters(command=COMMAND[0], args=COMMAND[1:],
+                                  env={**env, "MCP_TRANSPORT": "stdio"})
+    with open(os.devnull, "w") as stderr:
+        async with stdio_client(params, errlog=stderr) as (read, write):
+            async with ClientSession(read, write) as client:
+                await client.initialize()
+                yield client
+
+
+def name(item):
+    return normalize(str(item.get("Nombre", "")))
+
+
+def identifier(item):
+    value = str(item.get("Id", ""))
+    if not re.fullmatch(r"\d+", value):
+        raise Unresolved("ine_error", "El INE devolvió un identificador inesperado.")
+    return value
+
+
+def checked(items):
+    for item in items:
+        if "error" in item:
+            if str(item["error"]).startswith(("No data obtained", "No tables found")):
+                raise Unresolved("no_data", "El INE no devolvió datos para esta selección.")
+            raise Unresolved("ine_error", "El INE no pudo completar la consulta.")
+    return items
+
+
+def exact(items, aliases):
+    for alias in aliases:
+        matches = [item for item in items if name(item) == normalize(alias)]
+        if len(matches) == 1:
+            return matches[0]
+    return None
+
+
+def select_table(tables, intent):
+    regional = any(territory != "España" for territory in intent.territories)
+    table_ids = {
+        "ipc": ("79181", "79182"),
+        "epa": ("72986", "72988"),
+        "population": ("59583", "59238"),
+        "housing": ("80270", "80270"),
+        "wages": ("28191", "28191"),
+    }
+    expected = table_ids[intent.recipe.key][int(regional)]
+    table = next((item for item in tables if str(item.get("Id")) == expected), None)
+    if table is None:
+        raise Unresolved("no_data", "El catálogo del INE no devolvió la tabla curada para este indicador.")
+    return table
+
+
+def aliases_for(group, territory, recipe):
+    if re.search(r"comunidades|autonom|territori|geograf|nacional y|total nacional|ccaa", group):
+        if territory == "España":
+            return ["Total Nacional", "Nacional", "España", "Total"]
+        return [territory, f"Comunidad de {territory}", f"{territory}, Comunidad de",
+                f"{territory}, Región de", f"{territory}, Principado de",
+                f"{territory}, Comunidad Foral de",
+                {"La Rioja": "Rioja, La", "Castilla-La Mancha": "Castilla - La Mancha"}.get(territory, territory)]
+    if re.search(r"medidas y percentiles", group):
+        return ["Media", "Ganancia media anual", "Ganancia media anual por trabajador"]
+    if re.search(r"tipo de dato|variacion|medida|indicador|tipo de indice|indices y tasas", group):
+        return ["Variación anual", "Variación interanual", "Tasa anual"] if recipe in ("ipc", "housing") else [
+            "Tasa de paro", "Ganancia media anual", "Ganancia media anual por trabajador", "Total"]
+    if re.search(r"grupo|coicop|ecoicop", group) and recipe == "ipc":
+        return ["Índice general", "General", "Total"]
+    if "vivienda" in group:
+        return ["General", "Total", "Total viviendas", "Índice general"]
+    return ["Ambos sexos", "Total", "Todas las edades", "Todas las actividades", "Todas las ocupaciones"]
+
+
+def resolve_filter(values, aliases):
+    cleaned = [{**value, "Nombre": re.sub(r"^\d+\s*[.-]?\s*", "", value.get("Nombre", ""))}
+               for value in values]
+    value = exact(cleaned, aliases)
+    if value is None and len(cleaned) == 1:
+        value = cleaned[0] if name(cleaned[0]) in {normalize(alias) for alias in aliases} else None
+    if value is None:
+        raise Unresolved("no_data", "La tabla no ofrece una categoría compatible con la selección.")
+    variable = str(value.get("FK_Variable", ""))
+    if not variable.isdecimal():
+        raise Unresolved("ine_error", "El INE no identificó el filtro aplicado.")
+    return f"{variable}:{identifier(value)}", value["Nombre"]
+
+
+def observations(segments, intent, filters):
+    rows = []
+    for territory, segment in zip(intent.territories, segments, strict=True):
+        series = segment["results"]
+        if isinstance(series, dict):
+            series = [series]
+        if len(series) != 1:
+            raise Unresolved("no_data", "La selección no identifica una única serie comparable por territorio.")
+        item = series[0]
+        expected_units = {"%": {"tasas", "porcentaje", "tanto por ciento"},
+                          "personas": {"personas"}, "€": {"euros"}}
+        unit = name(item.get("Unidad") or {})
+        scale = (item.get("Escala") or {}).get("Factor")
+        label = name(item)
+        if unit not in expected_units[intent.recipe.unit] or scale not in (None, "1E0"):
+            raise Unresolved("ine_error", "La unidad o la escala del INE no coincide con el indicador.")
+        if any(normalize(value) not in label for value in filters[territory]):
+            raise Unresolved("ine_error", "La serie devuelta por el INE no coincide con las categorías elegidas.")
+        for point in item.get("Data", []):
+            value = point.get("Valor")
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                continue
+            try:
+                raw_date = point["Fecha"]
+                parsed = (datetime.fromisoformat(raw_date) if isinstance(raw_date, str) else
+                          datetime.fromtimestamp(raw_date / 1000, UTC))
+                date = parsed.date().isoformat()
+            except (KeyError, TypeError, ValueError, OverflowError, OSError):
+                year = str(point.get("Anyo", ""))
+                if not re.fullmatch(r"\d{4}", year) or intent.recipe.key != "wages":
+                    continue
+                date = year
+            if intent.years and int(date[:4]) not in intent.years:
+                continue
+            status = point.get("TipoDato", {}).get("Nombre") or point.get("Estatus")
+            row = Observation(id=f"o{len(rows)+1}", territory=territory, period=date,
+                              value=value, unit=intent.recipe.unit,
+                              status=status if isinstance(status, str) else None)
+            rows.append(row.model_dump())
+    for territory in intent.territories:
+        periods = [r["period"] for r in rows if r["territory"] == territory]
+        if not periods or len(set(periods)) != len(periods):
+            raise Unresolved("no_data", "Faltan observaciones comparables para la selección solicitada.")
+        observed_years = {int(p[:4]) for p in periods}
+        expected_years = set(intent.years)
+        if intent.open_range:
+            expected_years = {year for year in expected_years if year <= max(observed_years)}
+        if not expected_years.issubset(observed_years):
+            raise Unresolved("no_data", "El INE no devolvió observaciones para todos los años solicitados.")
+    return sorted(rows, key=lambda row: (row["period"], row["territory"]))
+
+
+async def fetch(client, intent, trace):
+    async def call(step, params, summary):
+        started = time.monotonic()
+        entry = {"tool": TOOLS[step], "input": summary, "output": "Error o consulta interrumpida"}
+        trace.append(entry)
+        try:
+            result = await client.call_tool(TOOLS[step], {"params": params})
+            raw = "".join(part.text for part in result.content if part.type == "text")
+            if getattr(result, "is_error", getattr(result, "isError", False)) or len(raw) > 2_000_000:
+                raise Unresolved("ine_error", "El INE devolvió un error o una respuesta demasiado grande.")
+            payload = json.loads(raw)
+            checked([payload])
+            entry["output"] = "Respuesta recibida"
+            return payload
+        finally:
+            entry["duration_ms"] = round((time.monotonic() - started) * 1000)
+
+    recipe = intent.recipe
+    found = await call(0, {"queries": [recipe.operation, recipe.code]}, recipe.operation)
+    op = next((o for o in found["operations"] if o.get("Codigo") == recipe.code), None)
+    if op is None:
+        raise Unresolved("no_data", "La operación estadística no está disponible.")
+    op_id = identifier(op)
+    found = await call(1, {"operations": [{"operation_id": op_id, "queries": [recipe.search]}],
+                           "top_n": 500}, f"Operación {op_id}")
+    table = select_table(checked(found["results_by_operation"])[0]["tables"], intent)
+    table_id = identifier(table)
+    found = await call(2, {"requests": [{"table_id": table_id}]}, f"Tabla {table_id}")
+    groups = checked(found["results_by_table"])[0]["selected_variables"]
+    if not 1 <= len(groups) <= 20:
+        raise Unresolved("no_data", "La tabla tiene una estructura que esta consulta no admite.")
+    groups_by_id = {identifier(group): name(group) for group in groups}
+    found = await call(3, {"det": 0, "requests": [
+        {"table_id": table_id, "group_id": gid, "top_n": 300} for gid in groups_by_id
+    ]}, f"{len(groups)} dimensiones")
+    values = checked(found["results"])
+    if {str(g["group_id"]) for g in values} != set(groups_by_id):
+        raise Unresolved("ine_error", "El INE no devolvió todas las dimensiones.")
+    has_geo = any(re.search(r"comunidades|autonom|territori|geograf|nacional y|total nacional|ccaa", g)
+                  for g in groups_by_id.values())
+    if not has_geo and intent.territories != ("España",):
+        raise Unresolved("no_data", "La tabla no tiene una dimensión territorial compatible.")
+    filters = {}
+    requests = []
+    for territory in intent.territories:
+        selected = [resolve_filter(g["selected_values"], aliases_for(
+            groups_by_id[str(g["group_id"])], territory, recipe.key)) for g in values]
+        filters[territory] = [label for _, label in selected]
+        period = {"nult": intent.count}
+        if intent.years:
+            ranges = ",".join(f"{year}0101:{year}1231" for year in intent.years)
+            period = {"date": ranges if len(ranges) <= 50 else
+                      f"{intent.years[0]}0101:{intent.years[-1]}1231"}
+        requests.append({"table_id": table_id, "tv": [pair for pair, _ in selected], **period})
+    found = await call(4, {"requests": requests, "det": 2, "tip": "A"},
+                       f"Tabla {table_id} · {len(requests)} selecciones")
+    segments = checked(found["results"])
+    for request, segment in zip(requests, segments, strict=True):
+        source = segment["source"]
+        url = urlparse(source["table"]["url"])
+        if (segment["applied_filters"] != request["tv"]
+                or source["applied_filters"] != request["tv"]
+                or source["period"] != segment["applied_period"]
+                or str(source["table"]["id"]) != table_id
+                or str(source["operation"]["id"]) != op_id
+                or url.scheme != "https" or url.netloc != "www.ine.es"
+                or url.path != "/jaxiT3/Tabla.htm" or url.query != f"t={table_id}"):
+            raise Unresolved("ine_error", "La procedencia no coincide con los filtros solicitados.")
+    rows = observations(segments, intent, filters)
+    source = segments[0]["source"]
+    trace[-1]["output"] = f"{len(rows)} observaciones utilizables"
+    return rows, {
+        "operation": source["operation"]["name"], "operation_id": op_id,
+        "table": source["table"]["name"], "table_id": table_id, "url": source["table"]["url"],
+        "filters": filters, "filter_ids": {territory: request["tv"] for territory, request in
+                                            zip(intent.territories, requests, strict=True)},
+        "period": f'{rows[0]["period"]} a {rows[-1]["period"]}',
+        "retrieved_at": datetime.now(UTC).isoformat(), "cached": False,
+    }
+
+
+async def query(intent, trace):
+    try:
+        failure = None
+        async with asyncio.timeout(TIMEOUT), session() as client:
+            try:
+                return await fetch(client, intent, trace)
+            except Unresolved as exc:
+                failure = exc
+        raise failure
+    except Unresolved:
+        raise
+    except Exception:
+        raise Unresolved("ine_error", "No se pudo completar la consulta al INE. Inténtalo más tarde.") from None

@@ -1,0 +1,926 @@
+[
+  {
+    "id": "ipc",
+    "label": "IPC e inflación",
+    "question": "¿Cómo ha evolucionado la inflación en España?",
+    "result": {
+      "status": "ok",
+      "answer": "España: 4,1 % (2026-11-01). Cambio del primer al último dato · España: 0,9 p. p.",
+      "interpretation": "Variación anual del IPC · España (ámbito estatal o autonómico) · últimos periodos disponibles",
+      "answer_inputs": [
+        "o1",
+        "o6",
+        "o1"
+      ],
+      "series": [
+        {
+          "name": "España",
+          "points": [
+            {
+              "id": "o6",
+              "territory": "España",
+              "period": "2026-06-01",
+              "value": 3.2,
+              "unit": "%",
+              "status": "Definitivo"
+            },
+            {
+              "id": "o5",
+              "territory": "España",
+              "period": "2026-07-01",
+              "value": 3.6,
+              "unit": "%",
+              "status": "Definitivo"
+            },
+            {
+              "id": "o4",
+              "territory": "España",
+              "period": "2026-08-01",
+              "value": 4.3,
+              "unit": "%",
+              "status": "Definitivo"
+            },
+            {
+              "id": "o3",
+              "territory": "España",
+              "period": "2026-09-01",
+              "value": 4.9,
+              "unit": "%",
+              "status": "Definitivo"
+            },
+            {
+              "id": "o2",
+              "territory": "España",
+              "period": "2026-10-01",
+              "value": 4.9,
+              "unit": "%",
+              "status": "Definitivo"
+            },
+            {
+              "id": "o1",
+              "territory": "España",
+              "period": "2026-11-01",
+              "value": 4.1,
+              "unit": "%",
+              "status": "Avance"
+            }
+          ]
+        }
+      ],
+      "table": [
+        {
+          "id": "o6",
+          "territory": "España",
+          "period": "2026-06-01",
+          "value": 3.2,
+          "unit": "%",
+          "status": "Definitivo"
+        },
+        {
+          "id": "o5",
+          "territory": "España",
+          "period": "2026-07-01",
+          "value": 3.6,
+          "unit": "%",
+          "status": "Definitivo"
+        },
+        {
+          "id": "o4",
+          "territory": "España",
+          "period": "2026-08-01",
+          "value": 4.3,
+          "unit": "%",
+          "status": "Definitivo"
+        },
+        {
+          "id": "o3",
+          "territory": "España",
+          "period": "2026-09-01",
+          "value": 4.9,
+          "unit": "%",
+          "status": "Definitivo"
+        },
+        {
+          "id": "o2",
+          "territory": "España",
+          "period": "2026-10-01",
+          "value": 4.9,
+          "unit": "%",
+          "status": "Definitivo"
+        },
+        {
+          "id": "o1",
+          "territory": "España",
+          "period": "2026-11-01",
+          "value": 4.1,
+          "unit": "%",
+          "status": "Avance"
+        }
+      ],
+      "chart": {
+        "type": "line",
+        "title": "Variación anual del IPC"
+      },
+      "source": {
+        "operation": "Índice de Precios de Consumo (IPC)",
+        "operation_id": "25",
+        "table": "Índices nacionales: general y de grupos ECOICOP ver.2",
+        "table_id": "79181",
+        "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=79181",
+        "filters": {
+          "España": [
+            "Índice general",
+            "Variación anual"
+          ]
+        },
+        "filter_ids": {
+          "España": [
+            "762:304092",
+            "3:74"
+          ]
+        },
+        "period": "2026-06-01 a 2026-11-01",
+        "retrieved_at": "2026-12-10T18:24:26.762017+00:00",
+        "cached": true
+      },
+      "calculations": [
+        {
+          "kind": "difference",
+          "label": "Cambio del primer al último dato · España",
+          "value": 0.9,
+          "unit": "p. p.",
+          "inputs": [
+            "o6",
+            "o1"
+          ]
+        },
+        {
+          "kind": "mean",
+          "label": "Media aritmética de las observaciones · España",
+          "value": 4.1667,
+          "unit": "%",
+          "inputs": [
+            "o6",
+            "o5",
+            "o4",
+            "o3",
+            "o2",
+            "o1"
+          ]
+        }
+      ],
+      "warnings": [],
+      "trace": [
+        {
+          "tool": "ine_select_operation",
+          "input": "Índice de Precios de Consumo",
+          "output": "Respuesta recibida",
+          "duration_ms": 1781
+        },
+        {
+          "tool": "ine_select_multiple_tables",
+          "input": "Operación 25",
+          "output": "Respuesta recibida",
+          "duration_ms": 2092
+        },
+        {
+          "tool": "ine_select_multiple_table_groups",
+          "input": "Tabla 79181",
+          "output": "Respuesta recibida",
+          "duration_ms": 464
+        },
+        {
+          "tool": "ine_select_multiple_values",
+          "input": "2 dimensiones",
+          "output": "Respuesta recibida",
+          "duration_ms": 885
+        },
+        {
+          "tool": "ine_select_multiple_table_data",
+          "input": "Tabla 79181 · 1 selecciones",
+          "output": "6 observaciones utilizables",
+          "duration_ms": 537
+        }
+      ]
+    }
+  },
+  {
+    "id": "epa",
+    "label": "Empleo y paro",
+    "question": "¿Cuál fue la tasa de paro en España en 2024?",
+    "result": {
+      "status": "ok",
+      "answer": "España: 11,34 % (2024-01-01).",
+      "interpretation": "Tasa de paro · España (ámbito estatal o autonómico) · 2024",
+      "answer_inputs": [
+        "o1"
+      ],
+      "series": [
+        {
+          "name": "España",
+          "points": [
+            {
+              "id": "o1",
+              "territory": "España",
+              "period": "2024-01-01",
+              "value": 11.34,
+              "unit": "%",
+              "status": "Definitivo"
+            }
+          ]
+        }
+      ],
+      "table": [
+        {
+          "id": "o1",
+          "territory": "España",
+          "period": "2024-01-01",
+          "value": 11.34,
+          "unit": "%",
+          "status": "Definitivo"
+        }
+      ],
+      "chart": {
+        "type": "bar",
+        "title": "Tasa de paro"
+      },
+      "source": {
+        "operation": "Encuesta de Población Activa (EPA)",
+        "operation_id": "293",
+        "table": "Tasas de paro por sexo y grupo de edad",
+        "table_id": "72986",
+        "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=72986",
+        "filters": {
+          "España": [
+            "Ambos sexos",
+            "Total"
+          ]
+        },
+        "filter_ids": {
+          "España": [
+            "18:454",
+            "357:10559"
+          ]
+        },
+        "period": "2024-01-01 a 2024-01-01",
+        "retrieved_at": "2026-12-10T18:24:47.907219+00:00",
+        "cached": true
+      },
+      "calculations": [],
+      "warnings": [],
+      "trace": [
+        {
+          "tool": "ine_select_operation",
+          "input": "Encuesta de Población Activa",
+          "output": "Respuesta recibida",
+          "duration_ms": 1808
+        },
+        {
+          "tool": "ine_select_multiple_tables",
+          "input": "Operación 293",
+          "output": "Respuesta recibida",
+          "duration_ms": 23323
+        },
+        {
+          "tool": "ine_select_multiple_table_groups",
+          "input": "Tabla 72986",
+          "output": "Respuesta recibida",
+          "duration_ms": 598
+        },
+        {
+          "tool": "ine_select_multiple_values",
+          "input": "2 dimensiones",
+          "output": "Respuesta recibida",
+          "duration_ms": 603
+        },
+        {
+          "tool": "ine_select_multiple_table_data",
+          "input": "Tabla 72986 · 1 selecciones",
+          "output": "1 observaciones utilizables",
+          "duration_ms": 382
+        }
+      ]
+    }
+  },
+  {
+    "id": "population",
+    "label": "Población",
+    "question": "Compara la población de Madrid y Cataluña en 2024",
+    "result": {
+      "status": "ok",
+      "answer": "Cataluña: 8 096 922 personas (2024-10-01) · Madrid: 7 085 755 personas (2024-10-01). Diferencia · Cataluña / Madrid: 1 011 167 personas.",
+      "interpretation": "Población residente · Madrid, Cataluña (ámbito estatal o autonómico) · 2024",
+      "answer_inputs": [
+        "o5",
+        "o1",
+        "o5",
+        "o1"
+      ],
+      "series": [
+        {
+          "name": "Madrid",
+          "points": [
+            {
+              "id": "o4",
+              "territory": "Madrid",
+              "period": "2024-01-01",
+              "value": 7009268.0,
+              "unit": "personas",
+              "status": "Definitivo"
+            },
+            {
+              "id": "o3",
+              "territory": "Madrid",
+              "period": "2024-04-01",
+              "value": 7026574.0,
+              "unit": "personas",
+              "status": "Definitivo"
+            },
+            {
+              "id": "o2",
+              "territory": "Madrid",
+              "period": "2024-07-01",
+              "value": 7047812.0,
+              "unit": "personas",
+              "status": "Definitivo"
+            },
+            {
+              "id": "o1",
+              "territory": "Madrid",
+              "period": "2024-10-01",
+              "value": 7085755.0,
+              "unit": "personas",
+              "status": "Definitivo"
+            }
+          ]
+        },
+        {
+          "name": "Cataluña",
+          "points": [
+            {
+              "id": "o8",
+              "territory": "Cataluña",
+              "period": "2024-01-01",
+              "value": 8012231.0,
+              "unit": "personas",
+              "status": "Definitivo"
+            },
+            {
+              "id": "o7",
+              "territory": "Cataluña",
+              "period": "2024-04-01",
+              "value": 8031452.0,
+              "unit": "personas",
+              "status": "Definitivo"
+            },
+            {
+              "id": "o6",
+              "territory": "Cataluña",
+              "period": "2024-07-01",
+              "value": 8061119.0,
+              "unit": "personas",
+              "status": "Definitivo"
+            },
+            {
+              "id": "o5",
+              "territory": "Cataluña",
+              "period": "2024-10-01",
+              "value": 8096922.0,
+              "unit": "personas",
+              "status": "Definitivo"
+            }
+          ]
+        }
+      ],
+      "table": [
+        {
+          "id": "o8",
+          "territory": "Cataluña",
+          "period": "2024-01-01",
+          "value": 8012231.0,
+          "unit": "personas",
+          "status": "Definitivo"
+        },
+        {
+          "id": "o4",
+          "territory": "Madrid",
+          "period": "2024-01-01",
+          "value": 7009268.0,
+          "unit": "personas",
+          "status": "Definitivo"
+        },
+        {
+          "id": "o7",
+          "territory": "Cataluña",
+          "period": "2024-04-01",
+          "value": 8031452.0,
+          "unit": "personas",
+          "status": "Definitivo"
+        },
+        {
+          "id": "o3",
+          "territory": "Madrid",
+          "period": "2024-04-01",
+          "value": 7026574.0,
+          "unit": "personas",
+          "status": "Definitivo"
+        },
+        {
+          "id": "o6",
+          "territory": "Cataluña",
+          "period": "2024-07-01",
+          "value": 8061119.0,
+          "unit": "personas",
+          "status": "Definitivo"
+        },
+        {
+          "id": "o2",
+          "territory": "Madrid",
+          "period": "2024-07-01",
+          "value": 7047812.0,
+          "unit": "personas",
+          "status": "Definitivo"
+        },
+        {
+          "id": "o5",
+          "territory": "Cataluña",
+          "period": "2024-10-01",
+          "value": 8096922.0,
+          "unit": "personas",
+          "status": "Definitivo"
+        },
+        {
+          "id": "o1",
+          "territory": "Madrid",
+          "period": "2024-10-01",
+          "value": 7085755.0,
+          "unit": "personas",
+          "status": "Definitivo"
+        }
+      ],
+      "chart": {
+        "type": "line",
+        "title": "Población residente"
+      },
+      "source": {
+        "operation": "Estadística Continua de Población",
+        "operation_id": "450",
+        "table": "Población residente por fecha, sexo y edad",
+        "table_id": "59238",
+        "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=59238",
+        "filters": {
+          "Madrid": [
+            "Todas las edades",
+            "Madrid, Comunidad de",
+            "Total"
+          ],
+          "Cataluña": [
+            "Todas las edades",
+            "Cataluña",
+            "Total"
+          ]
+        },
+        "filter_ids": {
+          "Madrid": [
+            "356:15668",
+            "70:9009",
+            "18:451"
+          ],
+          "Cataluña": [
+            "356:15668",
+            "70:9005",
+            "18:451"
+          ]
+        },
+        "period": "2024-01-01 a 2024-10-01",
+        "retrieved_at": "2026-12-10T18:24:29.064632+00:00",
+        "cached": true
+      },
+      "calculations": [
+        {
+          "kind": "difference",
+          "label": "Cambio del primer al último dato · Madrid",
+          "value": 76487.0,
+          "unit": "personas",
+          "inputs": [
+            "o4",
+            "o1"
+          ]
+        },
+        {
+          "kind": "relative_change",
+          "label": "Cambio relativo · Madrid",
+          "value": 1.0912,
+          "unit": "%",
+          "inputs": [
+            "o4",
+            "o1"
+          ]
+        },
+        {
+          "kind": "mean",
+          "label": "Media aritmética de las observaciones · Madrid",
+          "value": 7042352.25,
+          "unit": "personas",
+          "inputs": [
+            "o4",
+            "o3",
+            "o2",
+            "o1"
+          ]
+        },
+        {
+          "kind": "difference",
+          "label": "Cambio del primer al último dato · Cataluña",
+          "value": 84691.0,
+          "unit": "personas",
+          "inputs": [
+            "o8",
+            "o5"
+          ]
+        },
+        {
+          "kind": "relative_change",
+          "label": "Cambio relativo · Cataluña",
+          "value": 1.057,
+          "unit": "%",
+          "inputs": [
+            "o8",
+            "o5"
+          ]
+        },
+        {
+          "kind": "mean",
+          "label": "Media aritmética de las observaciones · Cataluña",
+          "value": 8050431.0,
+          "unit": "personas",
+          "inputs": [
+            "o8",
+            "o7",
+            "o6",
+            "o5"
+          ]
+        },
+        {
+          "kind": "ranking",
+          "label": "Orden territorial en el último periodo común",
+          "period": "2024-10-01",
+          "inputs": [
+            "o5",
+            "o1"
+          ]
+        },
+        {
+          "kind": "territorial_gap",
+          "label": "Diferencia · Cataluña / Madrid",
+          "value": 1011167.0,
+          "unit": "personas",
+          "inputs": [
+            "o5",
+            "o1"
+          ]
+        }
+      ],
+      "warnings": [],
+      "trace": [
+        {
+          "tool": "ine_select_operation",
+          "input": "Estadística Continua de Población",
+          "output": "Respuesta recibida",
+          "duration_ms": 1936
+        },
+        {
+          "tool": "ine_select_multiple_tables",
+          "input": "Operación 450",
+          "output": "Respuesta recibida",
+          "duration_ms": 2708
+        },
+        {
+          "tool": "ine_select_multiple_table_groups",
+          "input": "Tabla 59238",
+          "output": "Respuesta recibida",
+          "duration_ms": 533
+        },
+        {
+          "tool": "ine_select_multiple_values",
+          "input": "3 dimensiones",
+          "output": "Respuesta recibida",
+          "duration_ms": 888
+        },
+        {
+          "tool": "ine_select_multiple_table_data",
+          "input": "Tabla 59238 · 2 selecciones",
+          "output": "8 observaciones utilizables",
+          "duration_ms": 2619
+        }
+      ]
+    }
+  },
+  {
+    "id": "housing",
+    "label": "Vivienda",
+    "question": "¿Cómo ha evolucionado el precio de la vivienda en España?",
+    "result": {
+      "status": "ok",
+      "answer": "España: 11,9 % (2026-07-01). Cambio del primer al último dato · España: −0,8 p. p.",
+      "interpretation": "Variación anual del IPV · España (ámbito estatal o autonómico) · últimos periodos disponibles",
+      "answer_inputs": [
+        "o1",
+        "o6",
+        "o1"
+      ],
+      "series": [
+        {
+          "name": "España",
+          "points": [
+            {
+              "id": "o6",
+              "territory": "España",
+              "period": "2025-04-01",
+              "value": 12.7,
+              "unit": "%",
+              "status": "Definitivo"
+            },
+            {
+              "id": "o5",
+              "territory": "España",
+              "period": "2025-07-01",
+              "value": 12.8,
+              "unit": "%",
+              "status": "Definitivo"
+            },
+            {
+              "id": "o4",
+              "territory": "España",
+              "period": "2025-10-01",
+              "value": 12.9,
+              "unit": "%",
+              "status": "Definitivo"
+            },
+            {
+              "id": "o3",
+              "territory": "España",
+              "period": "2026-01-01",
+              "value": 12.9,
+              "unit": "%",
+              "status": "Definitivo"
+            },
+            {
+              "id": "o2",
+              "territory": "España",
+              "period": "2026-04-01",
+              "value": 12.2,
+              "unit": "%",
+              "status": "Definitivo"
+            },
+            {
+              "id": "o1",
+              "territory": "España",
+              "period": "2026-07-01",
+              "value": 11.9,
+              "unit": "%",
+              "status": "Definitivo"
+            }
+          ]
+        }
+      ],
+      "table": [
+        {
+          "id": "o6",
+          "territory": "España",
+          "period": "2025-04-01",
+          "value": 12.7,
+          "unit": "%",
+          "status": "Definitivo"
+        },
+        {
+          "id": "o5",
+          "territory": "España",
+          "period": "2025-07-01",
+          "value": 12.8,
+          "unit": "%",
+          "status": "Definitivo"
+        },
+        {
+          "id": "o4",
+          "territory": "España",
+          "period": "2025-10-01",
+          "value": 12.9,
+          "unit": "%",
+          "status": "Definitivo"
+        },
+        {
+          "id": "o3",
+          "territory": "España",
+          "period": "2026-01-01",
+          "value": 12.9,
+          "unit": "%",
+          "status": "Definitivo"
+        },
+        {
+          "id": "o2",
+          "territory": "España",
+          "period": "2026-04-01",
+          "value": 12.2,
+          "unit": "%",
+          "status": "Definitivo"
+        },
+        {
+          "id": "o1",
+          "territory": "España",
+          "period": "2026-07-01",
+          "value": 11.9,
+          "unit": "%",
+          "status": "Definitivo"
+        }
+      ],
+      "chart": {
+        "type": "line",
+        "title": "Variación anual del IPV"
+      },
+      "source": {
+        "operation": "Índice de Precios de la Vivienda (IPV)",
+        "operation_id": "15",
+        "table": "Índices por CCAA: general, vivienda nueva y de segunda mano. Trimestrales",
+        "table_id": "80270",
+        "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=80270",
+        "filters": {
+          "España": [
+            "Nacional",
+            "General",
+            "Variación anual"
+          ]
+        },
+        "filter_ids": {
+          "España": [
+            "349:16473",
+            "345:16463",
+            "3:74"
+          ]
+        },
+        "period": "2025-04-01 a 2026-07-01",
+        "retrieved_at": "2026-12-10T18:24:25.474462+00:00",
+        "cached": true
+      },
+      "calculations": [
+        {
+          "kind": "difference",
+          "label": "Cambio del primer al último dato · España",
+          "value": -0.8,
+          "unit": "p. p.",
+          "inputs": [
+            "o6",
+            "o1"
+          ]
+        },
+        {
+          "kind": "mean",
+          "label": "Media aritmética de las observaciones · España",
+          "value": 12.5667,
+          "unit": "%",
+          "inputs": [
+            "o6",
+            "o5",
+            "o4",
+            "o3",
+            "o2",
+            "o1"
+          ]
+        }
+      ],
+      "warnings": [],
+      "trace": [
+        {
+          "tool": "ine_select_operation",
+          "input": "Índice de Precios de la Vivienda",
+          "output": "Respuesta recibida",
+          "duration_ms": 2270
+        },
+        {
+          "tool": "ine_select_multiple_tables",
+          "input": "Operación 15",
+          "output": "Respuesta recibida",
+          "duration_ms": 349
+        },
+        {
+          "tool": "ine_select_multiple_table_groups",
+          "input": "Tabla 80270",
+          "output": "Respuesta recibida",
+          "duration_ms": 452
+        },
+        {
+          "tool": "ine_select_multiple_values",
+          "input": "3 dimensiones",
+          "output": "Respuesta recibida",
+          "duration_ms": 795
+        },
+        {
+          "tool": "ine_select_multiple_table_data",
+          "input": "Tabla 80270 · 1 selecciones",
+          "output": "6 observaciones utilizables",
+          "duration_ms": 411
+        }
+      ]
+    }
+  },
+  {
+    "id": "wages",
+    "label": "Salarios",
+    "question": "¿Cuál fue el salario medio anual en España en 2023?",
+    "result": {
+      "status": "ok",
+      "answer": "España: 28 049,94 € (2023-01-01).",
+      "interpretation": "Ganancia media anual · España (ámbito estatal o autonómico) · 2023",
+      "answer_inputs": [
+        "o1"
+      ],
+      "series": [
+        {
+          "name": "España",
+          "points": [
+            {
+              "id": "o1",
+              "territory": "España",
+              "period": "2023-01-01",
+              "value": 28049.94,
+              "unit": "€",
+              "status": "Definitivo"
+            }
+          ]
+        }
+      ],
+      "table": [
+        {
+          "id": "o1",
+          "territory": "España",
+          "period": "2023-01-01",
+          "value": 28049.94,
+          "unit": "€",
+          "status": "Definitivo"
+        }
+      ],
+      "chart": {
+        "type": "bar",
+        "title": "Ganancia media anual"
+      },
+      "source": {
+        "operation": "Encuesta Anual de Estructura Salarial",
+        "operation_id": "140",
+        "table": "Medias y percentiles por sexo y CCAA",
+        "table_id": "28191",
+        "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=28191",
+        "filters": {
+          "España": [
+            "Ambos sexos",
+            "Total Nacional",
+            "Media"
+          ]
+        },
+        "filter_ids": {
+          "España": [
+            "18:451",
+            "349:16473",
+            "647:298419"
+          ]
+        },
+        "period": "2023-01-01 a 2023-01-01",
+        "retrieved_at": "2026-12-10T18:24:25.981057+00:00",
+        "cached": true
+      },
+      "calculations": [],
+      "warnings": [],
+      "trace": [
+        {
+          "tool": "ine_select_operation",
+          "input": "Encuesta Anual de Estructura Salarial",
+          "output": "Respuesta recibida",
+          "duration_ms": 2502
+        },
+        {
+          "tool": "ine_select_multiple_tables",
+          "input": "Operación 140",
+          "output": "Respuesta recibida",
+          "duration_ms": 659
+        },
+        {
+          "tool": "ine_select_multiple_table_groups",
+          "input": "Tabla 28191",
+          "output": "Respuesta recibida",
+          "duration_ms": 964
+        },
+        {
+          "tool": "ine_select_multiple_values",
+          "input": "3 dimensiones",
+          "output": "Respuesta recibida",
+          "duration_ms": 448
+        },
+        {
+          "tool": "ine_select_multiple_table_data",
+          "input": "Tabla 28191 · 1 selecciones",
+          "output": "1 observaciones utilizables",
+          "duration_ms": 394
+        }
+      ]
+    }
+  }
+]
