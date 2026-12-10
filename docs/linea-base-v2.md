@@ -2,7 +2,7 @@
 
 El directorio original contenía **65 pruebas**, todas aprobadas. El plan describe un ZIP corregido con 72 que no estaba disponible en esta ejecución. Se trabajó en una copia separada y se conservó el proyecto y ZIP originales.
 
-Se añadieron primero siete pruebas de regresión. Seis reprodujeron fallos del código disponible: destinos no cubiertos aceptados en silencio, predicciones, años futuros e interpretación de «desde AAAA» como un solo año. Tras la corrección, aprobaron **72/72**. Una prueba adicional cubre el final del intervalo abierto cuando el año actual aún carece de observaciones publicadas. El resultado actual incluye 13 pruebas de contrato de descubrimiento y queda en **86/86**.
+Se añadieron primero siete pruebas de regresión. Seis reprodujeron fallos del código disponible: destinos no cubiertos aceptados en silencio, predicciones, años futuros e interpretación de «desde AAAA» como un solo año. Tras la corrección, aprobaron **72/72**. Una prueba adicional cubre el final del intervalo abierto cuando el año actual aún carece de observaciones publicadas. El resultado actual incluye 13 pruebas de contrato de descubrimiento y queda en **87/87**.
 
 ## API y entorno
 
@@ -25,7 +25,7 @@ Los 65 casos originales incluyen el contrato de las cinco recetas, el endpoint, 
 
 - [x] Línea base original ejecutada y conservada.
 - [x] Regresiones de territorios, predicciones e intervalos abiertos cubiertas.
-- [x] Suite final de la copia V2 aprobada, 86/86.
+- [x] Suite final de la copia V2 aprobada, 87/87.
 - [x] Evaluación en vivo del MVP aprobada, 11/11.
 - [x] Descubrimiento oficial, 13/13 contratos con observaciones para las combinaciones documentadas.
 - [x] Matriz de capacidades, límites y registro con evidencias reproducibles.

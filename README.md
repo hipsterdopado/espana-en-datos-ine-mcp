@@ -1,6 +1,6 @@
 # España en datos · V2, fases 0 y 1
 
-[Capacidades verificadas y límites](docs/capacidades-v2.md) · [Línea base y regresiones](docs/linea-base-v2.md)
+[Capacidades verificadas y límites](docs/capacidades-v2.md) · [Línea base y regresiones](docs/linea-base-v2.md) · [Plan para terminar la V2 y desplegar](docs/plan-terminar-v2-desplegar.md)
 
 Explorador en español de estadísticas oficiales del INE. Cada resultado muestra las observaciones, la tabla oficial, los filtros, el periodo y la traza de las cinco herramientas MCP. Incluye gráficos, exportaciones CSV y PNG, y un resumen con fuente para compartir.
 
@@ -75,7 +75,7 @@ python -m pytest -q
 python -m evals.live
 ```
 
-**86/86** pruebas reproducibles aprobadas en esta copia. La línea base original tenía 65. Incluyen 60 preguntas, de las cuales cinco recorren el contrato completo con grabaciones oficiales, y 26 comprobaciones adicionales de API, formato, regresión y contratos de descubrimiento. **11/11** comprobaciones en vivo aprobadas, incluidas las cinco recetas de ejemplo, las variantes nacionales y autonómicas y un periodo sin observaciones. El informe indica qué comprueba cada ejecución. [Informe](docs/evaluacion.md)
+**87/87** pruebas reproducibles aprobadas en esta copia. La línea base original tenía 65. Incluyen 60 preguntas, de las cuales cinco recorren el contrato completo con grabaciones oficiales, y 26 comprobaciones adicionales de API, formato, regresión y contratos de descubrimiento. **11/11** comprobaciones en vivo aprobadas, incluidas las cinco recetas de ejemplo, las variantes nacionales y autonómicas y un periodo sin observaciones. El informe indica qué comprueba cada ejecución. [Informe](docs/evaluacion.md)
 
 ## Publicar gratis
 

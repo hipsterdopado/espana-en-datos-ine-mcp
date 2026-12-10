@@ -11,6 +11,7 @@ from app.recipes import Unresolved, route
     "Población de la provincia de Madrid en 2024",
     "IPC de Gondor en 2024",
     "Predice el paro de España",
+    "¿Qué pasará con el IPC mañana?",
     f"IPC de España en {datetime.now(UTC).year + 1}",
 ])
 def test_no_silent_substitution(question):
