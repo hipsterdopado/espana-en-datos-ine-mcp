@@ -214,7 +214,14 @@ el("query").addEventListener("submit", async (event) => {
     });
     if (!response.ok && response.status !== 429) throw new Error("api");
     const result = await response.json();
-    if (version === requestVersion) verifying ? showVerification(result) : show(result, true);
+    if (version === requestVersion) {
+      const source = (verifying ? result.result : result)?.source;
+      if (source?.cached === false) {
+        confirmedMcp = true;
+        el("connection").textContent = "Servicio conectado al MCP del INE.";
+      }
+      verifying ? showVerification(result) : show(result, true);
+    }
   } catch {
     if (version === requestVersion) show({ status: "network",
       answer: "El backend todavía no responde. Puedes consultar los ejemplos guardados." }, true);
@@ -296,21 +303,33 @@ el("copy").addEventListener("click", async () => {
   }
 });
 
+let confirmedMcp = false;
+
 async function warmup() {
   el("connection").textContent = "Despertando el servicio gratuito…";
-  for (let attempt = 0; attempt < 4; attempt++) {
+  let backendResponded = false;
+  for (let attempt = 0; attempt < 7 && !confirmedMcp; attempt++) {
     try {
       const response = await fetch(API_BASE + "/health", { signal: AbortSignal.timeout(20000), cache: "no-store" });
       if (!response.ok) throw new Error("health");
       const health = await response.json();
-      el("connection").textContent = health.mcp === "ready" ? "Servicio conectado al MCP del INE."
-        : "Backend activo. El proceso MCP del INE no está disponible.";
-      return;
+      if (confirmedMcp) return;
+      backendResponded = true;
+      if (health.mcp === "ready") {
+        el("connection").textContent = "Servicio conectado al MCP del INE.";
+        return;
+      }
+      el("connection").textContent = "Backend activo. Comprobando el MCP del INE…";
     } catch {
-      if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 3000));
+      // A cold Render instance can time out before it responds to the probe.
     }
+    if (attempt < 6 && !confirmedMcp) await new Promise((resolve) => setTimeout(resolve, backendResponded ? 12000 : 4000));
   }
-  el("connection").textContent = "El servicio no responde. Los ejemplos guardados siguen disponibles.";
+  if (!confirmedMcp) {
+    el("connection").textContent = backendResponded
+      ? "Backend activo. El proceso MCP del INE no está disponible."
+      : "El servicio no responde. Los ejemplos guardados siguen disponibles.";
+  }
 }
 
 warmup();
