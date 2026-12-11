@@ -1,11 +1,12 @@
 import asyncio
 import copy
 import json
+import logging
 import os
 import re
 import time
 from collections import OrderedDict, deque
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from decimal import Decimal
 from pathlib import Path
 
@@ -28,19 +29,52 @@ RATE = int(os.getenv("RATE_PER_MINUTE", "12"))
 SLOTS = asyncio.Semaphore(int(os.getenv("CONCURRENT_QUERIES", "3")))
 CACHE = OrderedDict()
 VISITS = OrderedDict()
-MCP_READY = False
+LOGGER = logging.getLogger(__name__)
+MCP_PROBE_TIMEOUT = 20
+MCP_RETRY_INTERVAL = 30
+MCP_RECHECK_INTERVAL = 120
+
+
+async def probe_mcp():
+    if not ine.installed():
+        LOGGER.warning("MCP health probe failed: executable not installed")
+        return False
+    try:
+        async with asyncio.timeout(MCP_PROBE_TIMEOUT), ine.session() as client:
+            tools = await client.list_tools()
+    except Exception as exc:
+        # SDK task groups can wrap the underlying exception. Log its type only.
+        while isinstance(exc, BaseExceptionGroup):
+            exc = exc.exceptions[0]
+        LOGGER.warning("MCP health probe failed: %s", type(exc).__name__)
+        return False
+    missing = set(ine.TOOLS) - {tool.name for tool in tools.tools}
+    if missing:
+        LOGGER.warning("MCP health probe failed: missing expected tools: %s", ", ".join(sorted(missing)))
+    return not missing
+
+
+async def monitor_mcp(state):
+    while True:
+        started = time.monotonic()
+        ready = await probe_mcp()
+        # A failed probe must not overwrite a successful query completed while it ran.
+        if ready or getattr(state, "mcp_last_query_success", 0) <= started:
+            state.mcp_ready = ready
+        await asyncio.sleep(MCP_RECHECK_INTERVAL if ready else MCP_RETRY_INTERVAL)
 
 
 @asynccontextmanager
 async def lifespan(app):
-    global MCP_READY
-    if ine.installed():
-        try:
-            async with asyncio.timeout(5), ine.session() as client:
-                MCP_READY = set(ine.TOOLS).issubset({tool.name for tool in (await client.list_tools()).tools})
-        except Exception:
-            MCP_READY = False
-    yield
+    app.state.mcp_ready = False
+    app.state.mcp_last_query_success = 0
+    monitor = asyncio.create_task(monitor_mcp(app.state))
+    try:
+        yield
+    finally:
+        monitor.cancel()
+        with suppress(asyncio.CancelledError):
+            await monitor
 
 
 app = FastAPI(title="España en datos", lifespan=lifespan)
@@ -77,8 +111,9 @@ class ClaimRequest(BaseModel):
 
 
 @app.get("/health")
-def health():
-    return {"status": "ok", "mcp": "ready" if MCP_READY else "unavailable"}
+async def health(request: Request):
+    ready = getattr(request.app.state, "mcp_ready", False)
+    return {"status": "ok", "mcp": "ready" if ready else "unavailable"}
 
 
 @app.get("/api/domains")
@@ -161,6 +196,14 @@ def build_result(intent, rows, source, trace):
     ).model_dump()
 
 
+async def query_mcp(intent, trace, request):
+    async with SLOTS:
+        rows, source = await ine.query(intent, trace)
+    request.app.state.mcp_last_query_success = time.monotonic()
+    request.app.state.mcp_ready = True
+    return rows, source
+
+
 @app.post("/api/query")
 async def query(body: Question, request: Request):
     now = time.monotonic()
@@ -200,8 +243,7 @@ async def query(body: Question, request: Request):
             del CACHE[cache_key]
         if SLOTS.locked():
             raise Unresolved("busy", "El servicio está atendiendo otras consultas. Inténtalo en unos segundos.")
-        async with SLOTS:
-            rows, source = await ine.query(intent, trace)
+        rows, source = await query_mcp(intent, trace, request)
         result = build_result(intent, rows, source, trace)
         CACHE[cache_key] = (time.monotonic() + TTL, result)
         if len(CACHE) > 128:
@@ -220,14 +262,13 @@ async def query(body: Question, request: Request):
 
 
 @app.post("/api/verify")
-async def verify(body: ClaimRequest):
+async def verify(body: ClaimRequest, request: Request):
     trace = []
     try:
         intent = route(body.claim)
         if SLOTS.locked():
             raise Unresolved("busy", "El servicio está atendiendo otras consultas.")
-        async with SLOTS:
-            rows, source = await ine.query(intent, trace)
+        rows, source = await query_mcp(intent, trace, request)
         result = build_result(intent, rows, source, trace)
         verdict = verify_claim(body.claim, result)
         return {**verdict.model_dump(mode="json"), "status": "ok", "result": result}
