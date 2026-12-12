@@ -3,14 +3,12 @@ import copy
 import json
 import logging
 import os
-import re
 import time
 from collections import OrderedDict, deque
 from contextlib import asynccontextmanager, suppress
 from decimal import Decimal
 from pathlib import Path
 
-import httpx
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -19,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from . import ine
 from .analysis import calculate
+from .llm import resolve_ambiguous
 from .models import AnalysisResult
 from .recipes import RECIPES, Unresolved, intent_from_plan, route
 from .verifier import verify_claim
@@ -127,31 +126,6 @@ def examples():
     return json.loads((ROOT / "frontend/examples.json").read_text())
 
 
-async def classify(question):
-    key, model = os.getenv("GEMINI_API_KEY"), os.getenv("LLM_MODEL")
-    if os.getenv("LLM_PROVIDER", "none") != "gemini" or not key or not model:
-        return None, []
-    if not re.fullmatch(r"[a-zA-Z0-9._-]+", model):
-        return None, ["Modelo Gemini sin configurar correctamente."]
-    try:
-        async with httpx.AsyncClient(timeout=4) as client:
-            response = await client.post(
-                f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                headers={"x-goog-api-key": key},
-                json={"contents": [{"parts": [{"text": question}]}], "systemInstruction": {"parts": [
-                    {"text": "Clasifica el texto como ipc, epa, population, housing, wages o unknown. "
-                             "Si el indicador no es inequívoco usa unknown. Devuelve solo la etiqueta."}
-                ]}, "generationConfig": {"temperature": 0, "maxOutputTokens": 32}},
-            )
-            if response.status_code == 429:
-                return None, ["Cuota del LLM agotada. El modo guiado sigue disponible."]
-            response.raise_for_status()
-            label = response.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
-            return label if label in {recipe.key for recipe in RECIPES} else None, []
-    except (httpx.HTTPError, KeyError, ValueError, IndexError, TypeError):
-        return None, ["Gemini no está disponible. Prueba con un indicador del modo guiado."]
-
-
 def number(value):
     raw = format(Decimal(str(value)).normalize(), "f")
     integer, _, decimals = raw.partition(".")
@@ -228,8 +202,9 @@ async def query(body: Question, request: Request):
         except Unresolved as exc:
             if exc.status != "ambiguous":
                 raise
-            hint, warnings = await classify(body.question)
-            intent = route(body.question, hint, previous)
+            intent, warnings = await resolve_ambiguous(body.question, previous)
+            if intent is None:
+                raise exc
         if intent.resolved is None:
             raise Unresolved("ine_error", "La consulta no tiene un plan validado.")
         cache_key = intent.resolved.cache_key

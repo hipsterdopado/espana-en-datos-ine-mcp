@@ -29,7 +29,28 @@ Documentación de Render y Cloudflare consultada el 10 de diciembre de 2026. La 
    ```
 
 4. Tras dejar el servicio 15 minutos sin peticiones, abre Pages en una sesión nueva. Comprueba que los ejemplos aparecen mientras se muestra «Despertando el servicio gratuito…». Espera la conexión y repite una consulta. El cronómetro de esta prueba pertenece al proveedor y varía según el arranque.
-5. Comprueba el plan y el uso en los paneles de ambas cuentas. El despliegue consta de un proyecto Pages estático y un servicio Render Free sin disco. Mantén Gemini desactivado o usa un proyecto separado con acceso comprobado al nivel gratuito. Evita vincular un método de pago a la demo. Si la cuenta exige facturación o un recurso de pago, deja pendiente la activación.
+5. Comprueba el plan y el uso en los paneles de ambas cuentas. El despliegue consta de un proyecto Pages estático y un servicio Render Free sin disco. Mantén el LLM desactivado (`LLM_PROVIDER=none`) salvo que actives Workers AI según la sección siguiente. Evita vincular un método de pago a la demo. Si la cuenta exige facturación o un recurso de pago, deja pendiente la activación.
+
+## 4. Activar Workers AI (opcional, requiere aprobación)
+
+La demo funciona sin LLM. Para activar el planificador de consultas ambiguas:
+
+1. En Cloudflare, crea un token API **nuevo** con un único permiso:
+   **Account → Workers AI → Read**, limitado a tu cuenta. No reutilices un token de
+   Pages: no tiene permiso de Workers AI. (La guía REST de Cloudflare crea este token
+   desde **Workers AI → Use REST API → Create a Workers AI API Token**.)
+2. En Render, en el servicio `espana-en-datos`, añade las variables
+   `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN` con los valores de tu cuenta, y
+   cambia `LLM_PROVIDER` de `none` a `cloudflare`. `CLOUDFLARE_AI_MODEL`
+   (`@cf/zai-org/glm-4.7-flash`) y `LLM_TIMEOUT_SECONDS` (`6`) ya vienen en `render.yaml`.
+   No pongas el token en el repositorio ni en Pages: solo vive en Render.
+3. Como el despliegue automático está desactivado, lanza un **despliegue manual** del
+   último commit de `main` en el mismo servicio Free. No añadas método de pago: la
+   cuota gratuita es de 10.000 Neurons/día y, al agotarse, la API devuelve 429 y la
+   demo cae al modo determinista.
+4. Comprueba `/health`, una consulta normal y una ambigua (p. ej. «¿Cuánto subió la
+   cesta de la compra en Madrid en 2024?»). Para desactivarlo, vuelve a
+   `LLM_PROVIDER=none` y redespliega manualmente.
 
 ## Reversión
 

@@ -1,4 +1,8 @@
-# España en datos · V2 completa, pendiente de despliegue
+# España en datos
+
+**Demo pública:** <https://espana-en-datos-5q8.pages.dev> · Backend en Render Free:
+la primera consulta tras un periodo sin tráfico puede tardar alrededor de un minuto
+mientras el servicio despierta; los ejemplos precargados se ven al instante desde Pages.
 
 [Capacidades verificadas y límites](docs/capacidades-v2.md) · [Línea base y regresiones](docs/linea-base-v2.md) · [Plan para terminar la V2 y desplegar](docs/plan-terminar-v2-desplegar.md)
 
@@ -44,9 +48,30 @@ Puedes cambiar `INE_MCP_COMMAND` por la ruta absoluta de `ine-mcp`. Las variable
 
 Los botones abren instantáneas de observaciones reales en `frontend/examples.json`. Cada una conserva la fecha de consulta original. Regenera las instantáneas y las grabaciones de contrato con `python -m evals.record`.
 
-### Gemini opcional
+### Planificador LLM opcional (Workers AI o Gemini)
 
-El modo guiado funciona sin clave. Si tienes acceso al nivel gratuito de Gemini, selecciona un modelo disponible en tu cuenta y configura `LLM_PROVIDER=gemini`, `LLM_MODEL` y `GEMINI_API_KEY` en el backend. Gemini recibe el texto de las consultas ambiguas para sugerir una etiqueta de dominio. El backend valida esa etiqueta y construye respuestas a partir de las observaciones y cálculos; el modelo no recibe datos estadísticos ni redacta la respuesta. Ante un 429, se informa de la cuota y quedan disponibles las recetas guiadas. La demo recomendada usa `LLM_PROVIDER=none`. [Límites oficiales de Gemini](https://ai.google.dev/gemini-api/docs/rate-limits)
+El modo guiado funciona sin clave y es el defecto (`LLM_PROVIDER=none`). El enrutador
+determinista resuelve primero; solo si declara la consulta ambigua interviene el LLM, que
+nunca aporta cifras ni redacta la respuesta.
+
+Con `LLM_PROVIDER=cloudflare`, [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/)
+propone un `QueryPlan` en JSON. El backend lo valida contra el esquema estricto, contra la
+pregunta (no puede inventar territorios ni años ni sustituir el territorio mencionado por
+España) y contra el registro de capacidades verificadas antes de consultar el MCP. Modelo
+por defecto: `@cf/zai-org/glm-4.7-flash` (configurable con `CLOUDFLARE_AI_MODEL`; el
+`@cf/qwen/qwen3-30b-a3b-fp8` valorado inicialmente consta deprecado desde el 2026-11-20).
+Workers AI incluye 10.000 Neurons diarios gratuitos; con este modelo y planes cortos eso
+equivale a varios cientos de consultas ambiguas al día. Ante un 429, un timeout
+(`LLM_TIMEOUT_SECONDS`, 6 s por defecto), un error HTTP o un plan inválido, la consulta
+cae al modo determinista sin romperse. Hace falta un token de Cloudflare con el permiso
+**Account → Workers AI → Read** (no sirve un token limitado a Pages) y las variables
+`CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN` en el backend; nunca en el repositorio.
+[REST API de Workers AI](https://developers.cloudflare.com/workers-ai/get-started/rest-api/) ·
+[Precios y cuota gratuita](https://developers.cloudflare.com/workers-ai/platform/pricing/)
+
+También se mantiene `LLM_PROVIDER=gemini` con `LLM_MODEL` y `GEMINI_API_KEY`: Gemini solo
+sugiere una etiqueta de dominio para consultas ambiguas y el backend la valida igual.
+[Límites oficiales de Gemini](https://ai.google.dev/gemini-api/docs/rate-limits)
 
 ## Arquitectura
 
@@ -56,7 +81,7 @@ flowchart LR
     P --> C[Ejemplos versionados]
     U -->|Health y consultas HTTPS| A[FastAPI en Render Free]
     A --> R[Recetas y validación]
-    R -. dominio opcional .-> G[Gemini Free]
+    R -. plan opcional si hay ambigüedad .-> G[Workers AI / Gemini]
     R -->|stdio, un proceso por consulta| M[MCP oficial del INE]
     M --> I[API pública del INE]
     A --> T[Caché TTL en memoria]
@@ -87,7 +112,7 @@ python -m pytest -q
 python -m evals.live
 ```
 
-**337/337** pruebas reproducibles aprobadas. Incluyen **213 casos** en la matriz V2 de planificación y guardas, contratos oficiales grabados, análisis, seguimientos, verificador, seguridad y estructura accesible del frontend. **11/11** comprobaciones en vivo de la línea base siguen documentadas; no se repitieron en esta entrega porque el binario `ine-mcp` no está instalado en el entorno. [Informe](docs/evaluacion.md)
+**350/350** pruebas reproducibles aprobadas. Incluyen **213 casos** en la matriz V2 de planificación y guardas, contratos oficiales grabados, análisis, seguimientos, verificador, seguridad, estructura accesible del frontend y el planificador Workers AI con HTTP simulado (éxito, JSON inválido, plan rechazado, 429, timeout y falta de credenciales). **11/11** comprobaciones en vivo de la línea base siguen documentadas; no se repitieron en esta entrega porque el binario `ine-mcp` no está instalado en el entorno. [Informe](docs/evaluacion.md)
 
 ## Publicar gratis
 
@@ -100,7 +125,7 @@ La configuración está lista para **Cloudflare Pages + Render Free**. La public
 - Los municipios, predicciones, causalidad y desgloses no presentes en el registro quedan fuera. Las comparaciones de dos indicadores distintos se rechazan mientras no exista un contrato explícito de compatibilidad; no se mezclan unidades.
 - El contexto conversacional permanece en el navegador y no se guarda en una base de datos. Un seguimiento imposible conserva el último plan válido.
 - Una ventana de fechas puede incluir periodos provisionales o incompletos. La tabla muestra el estado publicado por el INE cuando está disponible. Las medias son aritméticas sobre las observaciones recuperadas.
-- La clasificación opcional está sujeta al acceso y a la cuota de Gemini. El modo recomendado evita esa dependencia.
+- El planificador opcional está sujeto a la cuota gratuita de Workers AI (10.000 Neurons/día) o de Gemini. Si se agota o falla, la demo sigue en modo determinista; sin LLM, las consultas ambiguas piden concretar el indicador.
 
 ## Atribución y actualización del MCP
 
