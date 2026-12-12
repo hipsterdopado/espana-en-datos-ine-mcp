@@ -12,7 +12,7 @@ services:
       - key: CORS_ORIGINS
         sync: false
       - key: LLM_PROVIDER
-        value: none
+        sync: false
       - key: CLOUDFLARE_AI_MODEL
         value: "@cf/zai-org/glm-4.7-flash"
       - key: LLM_TIMEOUT_SECONDS

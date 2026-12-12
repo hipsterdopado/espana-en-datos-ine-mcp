@@ -44,6 +44,9 @@ La demo funciona sin LLM. Para activar el planificador de consultas ambiguas:
    cambia `LLM_PROVIDER` de `none` a `cloudflare`. `CLOUDFLARE_AI_MODEL`
    (`@cf/zai-org/glm-4.7-flash`) y `LLM_TIMEOUT_SECONDS` (`6`) ya vienen en `render.yaml`.
    No pongas el token en el repositorio ni en Pages: solo vive en Render.
+   `LLM_PROVIDER` se controla desde el panel porque en `render.yaml` va con
+   `sync: false`; sin esa marca, el Blueprint lo resetearía a `none` en cada
+   despliegue y pisaría el valor del panel.
 3. Como el despliegue automático está desactivado, lanza un **despliegue manual** del
    último commit de `main` en el mismo servicio Free. No añadas método de pago: la
    cuota gratuita es de 10.000 Neurons/día y, al agotarse, la API devuelve 429 y la
