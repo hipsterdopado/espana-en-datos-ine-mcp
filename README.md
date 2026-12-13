@@ -112,11 +112,19 @@ python -m pytest -q
 python -m evals.live
 ```
 
-**350/350** pruebas reproducibles aprobadas. Incluyen **213 casos** en la matriz V2 de planificación y guardas, contratos oficiales grabados, análisis, seguimientos, verificador, seguridad, estructura accesible del frontend y el planificador Workers AI con HTTP simulado (éxito, JSON inválido, plan rechazado, 429, timeout y falta de credenciales). **11/11** comprobaciones en vivo de la línea base siguen documentadas; no se repitieron en esta entrega porque el binario `ine-mcp` no está instalado en el entorno. [Informe](docs/evaluacion.md)
+**360/360** pruebas reproducibles aprobadas. Incluyen **213 casos** en la matriz V2 de planificación y guardas, contratos oficiales grabados, análisis, seguimientos, verificador, seguridad, estructura accesible del frontend y el planificador Workers AI con HTTP simulado (éxito, JSON inválido, plan rechazado, 429, timeout y falta de credenciales). **11/11** comprobaciones en vivo de la línea base siguen documentadas; no se repitieron en esta entrega porque el binario `ine-mcp` no está instalado en el entorno. [Informe](docs/evaluacion.md)
 
 ## Publicar gratis
 
 La configuración está lista para **Cloudflare Pages + Render Free**. La publicación requiere acceso a una cuenta de cada proveedor. El procedimiento, la configuración de CORS, la reversión y la comprobación de coste están documentados. [Guía de despliegue](docs/despliegue.md)
+
+## Bot de Telegram
+
+La demo también se consume desde Telegram sin servicios nuevos: el bot vive
+en el mismo FastAPI y se sirve por webhook en `POST /telegram/webhook`,
+con el mismo pipeline de consultas que la web. Crear el bot con BotFather,
+poner `TELEGRAM_BOT_TOKEN` y `TELEGRAM_WEBHOOK_SECRET` en Render y fijar el
+webhook. [Guía del bot](docs/telegram.md)
 
 ## Limitaciones
 
