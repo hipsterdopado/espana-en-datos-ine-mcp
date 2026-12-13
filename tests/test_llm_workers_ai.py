@@ -80,7 +80,7 @@ def test_valid_plan_is_validated_and_used(monkeypatch, cloudflare_env):
     # Endpoint REST oficial con el modelo por defecto y sin filtrar el token en la URL.
     assert calls[0]["url"] == (
         f"https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}"
-        "/ai/run/@cf/zai-org/glm-4.7-flash"
+        "/ai/run/@cf/meta/llama-3.3-70b-instruct-fp8-fast"
     )
     assert calls[0]["headers"]["Authorization"] == "Bearer token-de-prueba"
     assert calls[0]["json"]["temperature"] == 0
@@ -139,7 +139,7 @@ def test_http_error_logs_status_and_model_and_falls_back(monkeypatch, cloudflare
     assert intent is None
     assert warnings
     assert "Workers AI planner HTTP 403" in caplog.text
-    assert "@cf/zai-org/glm-4.7-flash" in caplog.text
+    assert "@cf/meta/llama-3.3-70b-instruct-fp8-fast" in caplog.text
     # El log diagnóstico no debe filtrar el token ni la cuenta.
     assert "token-de-prueba" not in caplog.text
     assert ACCOUNT_ID not in caplog.text

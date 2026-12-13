@@ -24,10 +24,12 @@ from .recipes import RECIPES, REGIONS, Unresolved, intent_from_plan, normalize, 
 LOGGER = logging.getLogger(__name__)
 
 # El modelo acordado inicialmente, @cf/qwen/qwen3-30b-a3b-fp8, consta
-# deprecado en el catálogo de Cloudflare desde el 2026-11-20, así que el
-# defecto es GLM-4.7-Flash: multilingüe, con function calling y un coste
-# en Neurons similar. Se puede cambiar con CLOUDFLARE_AI_MODEL.
-DEFAULT_CLOUDFLARE_MODEL = "@cf/zai-org/glm-4.7-flash"
+# deprecado en el catálogo de Cloudflare desde el 2026-11-20. El defecto
+# fue primero GLM-4.7-Flash, pero en producción agotaba el timeout; el
+# defecto actual es Llama 3.3 70B Instruct FP8 Fast, verificado en
+# producción resolviendo consultas ambiguas. Se puede cambiar con
+# CLOUDFLARE_AI_MODEL.
+DEFAULT_CLOUDFLARE_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 CLOUDFLARE_API_BASE = "https://api.cloudflare.com/client/v4"
 
 _ACCOUNT_ID = re.compile(r"[0-9a-fA-F]{32}")

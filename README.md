@@ -58,7 +58,7 @@ Con `LLM_PROVIDER=cloudflare`, [Cloudflare Workers AI](https://developers.cloudf
 propone un `QueryPlan` en JSON. El backend lo valida contra el esquema estricto, contra la
 pregunta (no puede inventar territorios ni años ni sustituir el territorio mencionado por
 España) y contra el registro de capacidades verificadas antes de consultar el MCP. Modelo
-por defecto: `@cf/zai-org/glm-4.7-flash` (configurable con `CLOUDFLARE_AI_MODEL`; el
+por defecto: `@cf/meta/llama-3.3-70b-instruct-fp8-fast` (configurable con `CLOUDFLARE_AI_MODEL`; el
 `@cf/qwen/qwen3-30b-a3b-fp8` valorado inicialmente consta deprecado desde el 2026-11-20).
 Workers AI incluye 10.000 Neurons diarios gratuitos; con este modelo y planes cortos eso
 equivale a varios cientos de consultas ambiguas al día. Ante un 429, un timeout
