@@ -132,6 +132,19 @@ def test_429_quota_falls_back(monkeypatch, cloudflare_env):
     assert any("Cuota" in warning for warning in warnings)
 
 
+def test_http_error_logs_status_and_model_and_falls_back(monkeypatch, cloudflare_env, caplog):
+    install_fake_client(monkeypatch, lambda *a: FakeResponse(status_code=403))
+    with caplog.at_level("WARNING", logger="app.llm"):
+        intent, warnings = asyncio.run(llm.resolve_ambiguous(QUESTION))
+    assert intent is None
+    assert warnings
+    assert "Workers AI planner HTTP 403" in caplog.text
+    assert "@cf/zai-org/glm-4.7-flash" in caplog.text
+    # El log diagnóstico no debe filtrar el token ni la cuenta.
+    assert "token-de-prueba" not in caplog.text
+    assert ACCOUNT_ID not in caplog.text
+
+
 def test_timeout_falls_back(monkeypatch, cloudflare_env):
     def handler(*args):
         raise httpx.ReadTimeout("timeout")
