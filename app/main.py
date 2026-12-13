@@ -178,31 +178,26 @@ async def query_mcp(intent, trace, request):
     return rows, source
 
 
-@app.post("/api/query")
-async def query(body: Question, request: Request):
+async def execute_query(question: str, request: Request, context: dict | None = None,
+                      plan_override: dict | None = None, reset_context: bool = False) -> dict:
+    """Pipeline completo de una pregunta, reutilizable por /api/query y Telegram.
+
+    Devuelve el mismo dict de resultado que la API web (ok, ambiguous,
+    unsupported, no_data, ine_error...). No aplica límite de ritmo: eso lo
+    hace cada entrada (la API por IP, Telegram por chat).
+    """
     now = time.monotonic()
-    ip = request.client.host if request.client else "unknown"
-    if ip not in VISITS and len(VISITS) >= 4096:
-        VISITS.popitem(last=False)
-    visits = VISITS.setdefault(ip, deque())
-    VISITS.move_to_end(ip)
-    while visits and now - visits[0] >= 60:
-        visits.popleft()
-    if len(visits) >= RATE:
-        return JSONResponse({"status": "rate_limited", "answer": "Hay demasiadas consultas. Inténtalo en un minuto."},
-                            status_code=429, headers={"Retry-After": "60"})
-    visits.append(now)
     trace, warnings, previous = [], [], None
     try:
         try:
             from .models import QueryPlan
-            previous = None if body.reset_context or not body.context else QueryPlan.model_validate(body.context)
-            intent = (intent_from_plan(QueryPlan.model_validate(body.plan_override))
-                      if body.plan_override else route(body.question, previous_plan=previous))
+            previous = None if reset_context or not context else QueryPlan.model_validate(context)
+            intent = (intent_from_plan(QueryPlan.model_validate(plan_override))
+                      if plan_override else route(question, previous_plan=previous))
         except Unresolved as exc:
             if exc.status != "ambiguous":
                 raise
-            intent, warnings = await resolve_ambiguous(body.question, previous)
+            intent, warnings = await resolve_ambiguous(question, previous)
             if intent is None:
                 raise exc
         if intent.resolved is None:
@@ -234,6 +229,50 @@ async def query(body: Question, request: Request):
                 "interpretation": "", "series": [], "table": [], "chart": None,
                 "source": None, "calculations": [], "trace": trace, "warnings": warnings,
                 "plan": previous.model_dump(mode="json") if previous is not None else None}
+
+
+@app.post("/api/query")
+async def query(body: Question, request: Request):
+    now = time.monotonic()
+    ip = request.client.host if request.client else "unknown"
+    if ip not in VISITS and len(VISITS) >= 4096:
+        VISITS.popitem(last=False)
+    visits = VISITS.setdefault(ip, deque())
+    VISITS.move_to_end(ip)
+    while visits and now - visits[0] >= 60:
+        visits.popleft()
+    if len(visits) >= RATE:
+        return JSONResponse({"status": "rate_limited", "answer": "Hay demasiadas consultas. Inténtalo en un minuto."},
+                            status_code=429, headers={"Retry-After": "60"})
+    visits.append(now)
+    return await execute_query(body.question, request, context=body.context,
+                               plan_override=body.plan_override, reset_context=body.reset_context)
+
+
+@app.post("/telegram/webhook")
+async def telegram_webhook(request: Request):
+    """Webhook de Telegram. Sin el secreto no se procesa nada (403).
+
+    Telegram reintenta si no recibe un 200, así que la respuesta se envía
+    solo después de procesar el update; las consultas al INE pueden tardar
+    unos segundos por el arranque del MCP.
+    """
+    import hmac
+
+    from . import telegram
+
+    secret = os.getenv("TELEGRAM_WEBHOOK_SECRET", "")
+    header = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+    if not secret or not hmac.compare_digest(header, secret):
+        return JSONResponse({"ok": False}, status_code=403)
+    try:
+        update = await request.json()
+    except Exception:
+        return JSONResponse({"ok": False}, status_code=400)
+    if not isinstance(update, dict):
+        return {"ok": True}
+    await telegram.handle_update(update, request)
+    return {"ok": True}
 
 
 @app.post("/api/verify")
