@@ -165,6 +165,9 @@ async def _cloudflare_intent(question, previous_plan):
             )
         if response.status_code == 429:
             return None, ["Cuota gratuita de Workers AI agotada. El modo determinista sigue disponible."]
+        if response.status_code >= 400:
+            # Solo diagnóstico: código y modelo, nunca token, cuenta ni contenido.
+            LOGGER.warning("Workers AI planner HTTP %s model=%s", response.status_code, model)
         response.raise_for_status()
         plan = _parse_plan(_extract_text(response.json()))
         if plan is None:
