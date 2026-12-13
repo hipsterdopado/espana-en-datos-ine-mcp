@@ -42,7 +42,7 @@ La demo funciona sin LLM. Para activar el planificador de consultas ambiguas:
 2. En Render, en el servicio `espana-en-datos`, añade las variables
    `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN` con los valores de tu cuenta, y
    cambia `LLM_PROVIDER` de `none` a `cloudflare`. `CLOUDFLARE_AI_MODEL`
-   (`@cf/zai-org/glm-4.7-flash` por defecto) y `LLM_TIMEOUT_SECONDS` (`6` por
+   (`@cf/meta/llama-3.3-70b-instruct-fp8-fast` por defecto) y `LLM_TIMEOUT_SECONDS` (`6` por
    defecto) se controlan también solo desde el panel: en `render.yaml` van
    con `sync: false`, igual que `LLM_PROVIDER`. Sin esa marca, el Blueprint
    los resetearía a sus valores por defecto en cada despliegue y pisaría el
