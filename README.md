@@ -21,7 +21,7 @@ docker build -t espana-en-datos .
 docker run --rm -p 3000:3000 espana-en-datos
 ```
 
-Abre <http://localhost:3000>. Puedes usar los cinco ejemplos fechados mientras se inicia el proceso. Pulsa **Consultar** para consultar el INE en vivo. `GET /health` comprueba la disponibilidad del MCP al arrancar mediante una negociación y un listado de herramientas.
+Abre <http://localhost:3000>. Puedes usar los siete ejemplos fechados mientras se inicia el proceso. Pulsa **Consultar** para consultar el INE en vivo. `GET /health` comprueba la disponibilidad del MCP al arrancar mediante una negociación y un listado de herramientas.
 
 Para desarrollar con Python 3.12:
 
@@ -45,6 +45,8 @@ Puedes cambiar `INE_MCP_COMMAND` por la ruta absoluta de `ine-mcp`. Las variable
 | Población | Población residente, total, serie trimestral | [59583](https://www.ine.es/jaxiT3/Tabla.htm?t=59583) | [59238](https://www.ine.es/jaxiT3/Tabla.htm?t=59238) |
 | Vivienda | Variación anual del IPV general, serie trimestral | [80270](https://www.ine.es/jaxiT3/Tabla.htm?t=80270) | [80270](https://www.ine.es/jaxiT3/Tabla.htm?t=80270) |
 | Salarios | Ganancia media anual, total | [28191](https://www.ine.es/jaxiT3/Tabla.htm?t=28191) | [28191](https://www.ine.es/jaxiT3/Tabla.htm?t=28191) |
+| PIB | Crecimiento intertrimestral e interanual, serie trimestral (volumen encadenado) | [67822](https://www.ine.es/jaxiT3/Tabla.htm?t=67822) | PIB per cápita, precios corrientes, serie anual: [80110](https://www.ine.es/jaxiT3/Tabla.htm?t=80110) |
+| IPCA | Variación anual del índice general, serie mensual (solo nacional) | [67256](https://www.ine.es/jaxiT3/Tabla.htm?t=67256) | — |
 
 Los botones abren instantáneas de observaciones reales en `frontend/examples.json`. Cada una conserva la fecha de consulta original. Regenera las instantáneas y las grabaciones de contrato con `python -m evals.record`.
 
@@ -98,7 +100,7 @@ El orden del protocolo es operación → catálogo de tablas → dimensiones →
 
 Cada consulta se convierte primero en un `QueryPlan` estricto y después en un `ResolvedQuery` validado contra [`app/capabilities.json`](app/capabilities.json). El registro decide operación, tabla, nivel territorial, desglose, frecuencia, unidad y compatibilidad antes de abrir el proceso MCP. Los identificadores `FK_Variable:Id` nunca proceden del texto ni de un LLM: se forman con la respuesta de valores del MCP y se verifican de nuevo en la extracción.
 
-Además de los cinco indicadores totales, el planificador admite únicamente los cruces registrados: IPC de alimentos en Madrid; paro de menores de 25 años con la misma tabla nacional-autonómica; paro de mujeres de 20 a 24 años en Andalucía; mujeres de 25 años residentes en Madrid; población e IPC de la provincia de Madrid; vivienda nueva nacional; y salario medio de mujeres en Galicia. Los demás territorios o desgloses no se sustituyen por España: se rechazan con un límite explícito. Los periodos mensuales, trimestrales y anuales se validan sin convertir su frecuencia.
+Además de los siete indicadores totales, el planificador admite únicamente los cruces registrados: IPC de alimentos en Madrid; paro de menores de 25 años con la misma tabla nacional-autonómica; paro de mujeres de 20 a 24 años en Andalucía; mujeres de 25 años residentes en Madrid; población e IPC de la provincia de Madrid; vivienda nueva nacional; salario medio de mujeres en Galicia; crecimiento intertrimestral e interanual del PIB en España; PIB per cápita en España y comunidades; e inflación armonizada (IPCA) solo en España, sin desglose autonómico ni eurozona. Los demás territorios o desgloses no se sustituyen por España: se rechazan con un límite explícito. Los periodos mensuales, trimestrales y anuales se validan sin convertir su frecuencia.
 
 ### Análisis, conversación y verificación
 
@@ -113,7 +115,7 @@ python -m pytest -q
 python -m evals.live
 ```
 
-**370/370** pruebas reproducibles aprobadas. Incluyen **213 casos** en la matriz V2 de planificación y guardas, contratos oficiales grabados, análisis, seguimientos, verificador, seguridad, estructura accesible del frontend y el planificador Workers AI con HTTP simulado (éxito, JSON inválido, plan rechazado, 429, timeout y falta de credenciales), además de 10 casos de frases cortas resueltas por el planificador con las guardas intactas. **11/11** comprobaciones en vivo de la línea base siguen documentadas; no se repitieron en esta entrega porque el binario `ine-mcp` no está instalado en el entorno. [Informe](docs/evaluacion.md)
+**465/465** pruebas reproducibles aprobadas. Incluyen **257 casos** en la matriz V2 de planificación y guardas, contratos oficiales grabados, análisis, seguimientos, verificador, seguridad, estructura accesible del frontend y el planificador Workers AI con HTTP simulado (éxito, JSON inválido, plan rechazado, 429, timeout y falta de credenciales), además de 10 casos de frases cortas resueltas por el planificador con las guardas intactas. **13/13** comprobaciones en vivo, incluidos el crecimiento del PIB y la inflación armonizada, verificadas el 15 de diciembre de 2026 con el servidor MCP oficial en el commit `36cba9cd601a14de1853b8f3fa6a58d87f646609` ejecutado desde su código fuente (el binario `ine-mcp` no está instalado en el entorno). [Informe](docs/evaluacion.md)
 
 ## Publicar gratis
 

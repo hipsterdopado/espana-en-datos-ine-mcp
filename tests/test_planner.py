@@ -28,6 +28,18 @@ from app.recipes import Unresolved, route
      ("housing.new.national",), "80270", "Trimestral"),
     ("Salario medio anual de mujeres en Galicia en 2023",
      ("wages.women.regional",), "28191", "Anual"),
+    ("¿Cuánto creció el PIB en España?",
+     ("pib.growth.yoy.national",), "67822", "Trimestral"),
+    ("Crecimiento intertrimestral del PIB en España",
+     ("pib.growth.quarterly.national",), "67822", "Trimestral"),
+    ("PIB per cápita de España en 2025",
+     ("pib.percapita.national",), "80110", "Anual"),
+    ("PIB per cápita de Madrid en 2024",
+     ("pib.percapita.regional",), "80110", "Anual"),
+    ("¿Cómo ha evolucionado la inflación armonizada en España?",
+     ("ipca.general.national",), "67256", "Mensual"),
+    ("IPCA de España en 2026",
+     ("ipca.general.national",), "67256", "Mensual"),
 ])
 def test_verified_capabilities_resolve_before_mcp(question, capabilities, table, frequency):
     resolved = route(question).resolved
@@ -46,6 +58,14 @@ def test_verified_capabilities_resolve_before_mcp(question, capabilities, table,
     "Salario medio anual en Ceuta",
     "IPC trimestral de España",
     "Ranking del IPC en España",
+    "PIB de Cataluña en 2024",
+    "¿Cuánto creció el PIB de Cataluña?",
+    "PIB total de Madrid en 2024",
+    "IPCA de Madrid en 2025",
+    "Compara el IPCA de España con la eurozona",
+    "IPCA de Europa en 2025",
+    "¿Cuánto crecerá el PIB?",
+    "Predice el PIB de España",
 ])
 def test_unverified_or_ambiguous_plans_are_rejected(question):
     with pytest.raises(Unresolved):
@@ -121,6 +141,16 @@ class EvidenceReplay:
      "General, vivienda nueva y de segunda mano", "Vivienda nueva", "housing.new.national"),
     ("Salario medio anual de mujeres en Galicia", "28191", "Galicia",
      "Sexo", "Mujeres", "wages.women.regional"),
+    ("¿Cuánto creció el PIB en España?", "67822", "España",
+     "Niveles y tasas", "Variación anual", "pib.growth.yoy.national"),
+    ("Crecimiento intertrimestral del PIB en España", "67822", "España",
+     "Niveles y tasas", "Variación trimestral", "pib.growth.quarterly.national"),
+    ("PIB per cápita de España en 2025", "80110", "España",
+     "Magnitud", "Dato base", "pib.percapita.national"),
+    ("PIB per cápita de Madrid en 2024", "80110", "Madrid",
+     "Magnitud", "Dato base", "pib.percapita.regional"),
+    ("¿Cómo ha evolucionado la inflación armonizada en España?", "67256", "España",
+     "Tipo de dato", "Variación anual", "ipca.general.national"),
 ])
 def test_candidate_contract_executes_in_mcp_order_from_official_evidence(
         question, table, territory, filter_name, filter_value, capability):

@@ -4,7 +4,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
-Domain = Literal["ipc", "epa", "population", "housing", "wages"]
+Domain = Literal["ipc", "epa", "population", "housing", "wages", "pib", "ipca"]
 TerritorialLevel = Literal["national", "regional", "province"]
 Frequency = Literal["Mensual", "Trimestral", "Anual"]
 AnalysisKind = Literal[

@@ -93,19 +93,34 @@ def select_table(tables, intent):
 
 
 def aliases_for(group, territory, recipe):
-    if "provincia" in group:
+    if "provincia" in group and not re.search(r"comunidades|autonom", group):
         return [territory, f"{territory}, Provincia de"]
     if re.search(r"comunidades|autonom|territori|geograf|nacional y|total nacional|ccaa", group):
         if territory == "España":
             return ["Total Nacional", "Nacional", "España", "Total"]
-        return [territory, f"Comunidad de {territory}", f"{territory}, Comunidad de",
-                f"{territory}, Región de", f"{territory}, Principado de",
-                f"{territory}, Comunidad Foral de",
-                {"La Rioja": "Rioja, La", "Castilla-La Mancha": "Castilla - La Mancha"}.get(territory, territory)]
+        suffixed = [f"Comunidad de {territory}", f"{territory}, Comunidad de",
+                    f"{territory}, Región de", f"{territory}, Principado de",
+                    f"{territory}, Comunidad Foral de",
+                    {"La Rioja": "Rioja, La", "Castilla-La Mancha": "Castilla - La Mancha"}.get(territory, territory)]
+        if "provincia" in group:
+            # La dimensión mezcla comunidades y provincias (CRE): preferir
+            # el valor autonómico al provincial homónimo (Madrid, Asturias…).
+            return suffixed + [territory]
+        return [territory, *suffixed]
     if re.search(r"medidas y percentiles", group):
         return ["Media", "Ganancia media anual", "Ganancia media anual por trabajador"]
+    if re.search(r"tipo de dato", group) and recipe == "pib":
+        return ["Datos ajustados de estacionalidad y calendario"]
+    if re.search(r"agregados", group) and recipe == "pib":
+        return ["Producto interior bruto a precios de mercado"]
+    if re.search(r"niveles y tasas", group) and recipe == "pib":
+        return ["Variación trimestral", "Variación anual", "Dato base"]
+    if re.search(r"magnitud", group) and recipe == "pib":
+        return ["Dato base"]
+    if re.search(r"grupo|coicop|ecoicop", group) and recipe == "ipca":
+        return ["Índice general", "General", "Total"]
     if re.search(r"tipo de dato|variacion|medida|indicador|tipo de indice|indices y tasas", group):
-        return ["Variación anual", "Variación interanual", "Tasa anual"] if recipe in ("ipc", "housing") else [
+        return ["Variación anual", "Variación interanual", "Tasa anual"] if recipe in ("ipc", "housing", "ipca") else [
             "Tasa de paro", "Ganancia media anual", "Ganancia media anual por trabajador", "Total"]
     if re.search(r"grupo|coicop|ecoicop", group) and recipe == "ipc":
         return ["Índice general", "General", "Total"]
@@ -213,14 +228,15 @@ async def fetch(client, intent, trace):
             entry["duration_ms"] = round((time.monotonic() - started) * 1000)
 
     recipe = intent.recipe
-    if intent.resolved is None or intent.resolved.operation != recipe.code:
-        raise Unresolved("ine_error", "El indicador no coincide con el plan validado.")
-    found = await call(0, {"queries": [recipe.operation, recipe.code]}, recipe.operation)
-    op = next((o for o in found["operations"] if o.get("Codigo") == recipe.code), None)
+    if intent.resolved is None:
+        raise Unresolved("ine_error", "La consulta no se validó contra el registro de capacidades.")
+    operation_text, table_search = recipe.search_terms(intent.resolved.operation)
+    found = await call(0, {"queries": [operation_text, intent.resolved.operation]}, operation_text)
+    op = next((o for o in found["operations"] if o.get("Codigo") == intent.resolved.operation), None)
     if op is None:
         raise Unresolved("no_data", "La operación estadística no está disponible.")
     op_id = identifier(op)
-    found = await call(1, {"operations": [{"operation_id": op_id, "queries": [recipe.search]}],
+    found = await call(1, {"operations": [{"operation_id": op_id, "queries": [table_search]}],
                            "top_n": 500}, f"Operación {op_id}")
     table = select_table(checked(found["results_by_operation"])[0]["tables"], intent)
     table_id = identifier(table)

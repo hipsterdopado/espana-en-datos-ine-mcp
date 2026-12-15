@@ -406,6 +406,160 @@
   years:
   - 2023
   mode: routing
+- id: pib-01
+  question: ¿Cuánto creció el PIB interanual en España?
+  domain: pib
+  territories:
+  - España
+  years: []
+  mode: contract
+- id: pib-02
+  question: ¿Cuánto creció el PIB en España?
+  domain: pib
+  territories:
+  - España
+  years: []
+  mode: routing
+- id: pib-03
+  question: Crecimiento intertrimestral del PIB en España
+  domain: pib
+  territories:
+  - España
+  years: []
+  mode: routing
+- id: pib-04
+  question: ¿Cuánto creció el PIB en el último trimestre?
+  domain: pib
+  territories:
+  - España
+  years: []
+  mode: routing
+- id: pib-05
+  question: ¿Cuánto creció el PIB en España en 2025?
+  domain: pib
+  territories:
+  - España
+  years:
+  - 2025
+  mode: routing
+- id: pib-06
+  question: PIB per cápita de Madrid en 2024
+  domain: pib
+  territories:
+  - Madrid
+  years:
+  - 2024
+  mode: routing
+- id: pib-07
+  question: Compara el PIB per cápita de Madrid y Cataluña en 2024
+  domain: pib
+  territories:
+  - Madrid
+  - Cataluña
+  years:
+  - 2024
+  mode: routing
+- id: pib-08
+  question: PIB per cápita de España en 2025
+  domain: pib
+  territories:
+  - España
+  years:
+  - 2025
+  mode: routing
+- id: pib-09
+  question: Evolución del PIB per cápita de Andalucía
+  domain: pib
+  territories:
+  - Andalucía
+  years: []
+  mode: routing
+- id: pib-10
+  question: PIB per cápita de Asturias y Cantabria en 2023
+  domain: pib
+  territories:
+  - Asturias
+  - Cantabria
+  years:
+  - 2023
+  mode: routing
+- id: ipca-01
+  question: Evolución de la inflación armonizada en España
+  domain: ipca
+  territories:
+  - España
+  years: []
+  mode: contract
+- id: ipca-02
+  question: ¿Cómo ha evolucionado la inflación armonizada en España?
+  domain: ipca
+  territories:
+  - España
+  years: []
+  mode: routing
+- id: ipca-03
+  question: ¿Cuál es el IPCA en España?
+  domain: ipca
+  territories:
+  - España
+  years: []
+  mode: routing
+- id: ipca-04
+  question: IPCA de España en 2026
+  domain: ipca
+  territories:
+  - España
+  years:
+  - 2026
+  mode: routing
+- id: ipca-05
+  question: Compara el IPCA de España en 2025 y 2026
+  domain: ipca
+  territories:
+  - España
+  years:
+  - 2025
+  - 2026
+  mode: routing
+- id: ipca-06
+  question: Inflación armonizada de España en 2024
+  domain: ipca
+  territories:
+  - España
+  years:
+  - 2024
+  mode: routing
+- id: ipca-07
+  question: Evolución del IPCA en España
+  domain: ipca
+  territories:
+  - España
+  years: []
+  mode: routing
+- id: ipca-08
+  question: ¿Cuál fue la inflación armonizada en España en 2025?
+  domain: ipca
+  territories:
+  - España
+  years:
+  - 2025
+  mode: routing
+- id: ipca-09
+  question: IPCA de España entre 2024 y 2025
+  domain: ipca
+  territories:
+  - España
+  years:
+  - 2024
+  - 2025
+  mode: routing
+- id: ipca-10
+  question: Variación anual del IPCA en España
+  domain: ipca
+  territories:
+  - España
+  years: []
+  mode: routing
 - id: guard-01
   question: ¿Cómo está España?
   status: ambiguous
@@ -444,5 +598,21 @@
   mode: guardrail
 - id: guard-10
   question: Salario mensual en España
+  status: unsupported
+  mode: guardrail
+- id: guard-11
+  question: Compara el IPCA de España con la eurozona
+  status: unsupported
+  mode: guardrail
+- id: guard-12
+  question: ¿Cuánto crecerá el PIB en 2027?
+  status: unsupported
+  mode: guardrail
+- id: guard-13
+  question: PIB de Gondor en 2024
+  status: ambiguous
+  mode: guardrail
+- id: guard-14
+  question: ¿Cuánto creció el PIB de Cataluña?
   status: unsupported
   mode: guardrail

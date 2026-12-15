@@ -1,6 +1,6 @@
 # España en datos V2 · Capacidades verificadas
 
-Fases 0 y 1, con consultas al MCP oficial el 10 de diciembre de 2026. **Candidata** significa que el MCP devolvió observaciones con esos filtros y que la capacidad puede pasar al diseño del planificador. La aplicación sigue ofreciendo las cinco recetas totales originales. Los desgloses siguientes están en el registro de descubrimiento.
+Fases 0 y 1, con consultas al MCP oficial el 10 de diciembre de 2026, y Fase 3a (PIB e IPCA), con consultas el 15 de diciembre de 2026. **Candidata** significa que el MCP devolvió observaciones con esos filtros y que la capacidad puede pasar al diseño del planificador. La aplicación ofrece siete recetas totales. Los desgloses siguientes están en el registro de descubrimiento.
 
 ## Matriz por dominio
 
@@ -15,6 +15,9 @@ Fases 0 y 1, con consultas al MCP oficial el 10 de diciembre de 2026. **Candidat
 | Población | Población residente, personas | Municipio, anual a 1 de enero | Total en el municipio de Madrid | Aplazar. El catálogo consultado contiene 83 municipios y el contrato prueba Madrid. [79543](https://www.ine.es/jaxiT3/Tabla.htm?t=79543) |
 | Vivienda | Variación anual del IPV, % | España y comunidades, trimestral | Vivienda nueva en España sobre la tabla de la receta general | Proponer vivienda nueva. Segunda mano consta como etiqueta, pendiente de contrato de extracción. [80270](https://www.ine.es/jaxiT3/Tabla.htm?t=80270) |
 | Salarios | Ganancia media anual, euros corrientes | España y comunidades, anual | Media de mujeres en Galicia sobre la tabla de la receta total | Proponer sexo. Percentiles y mediana quedan fuera de esta decisión. [28191](https://www.ine.es/jaxiT3/Tabla.htm?t=28191) |
+| PIB | Crecimiento intertrimestral e interanual, % (volumen encadenado, revisión 2024) | España, trimestral | Variación trimestral (0,6347 % en T3 2026) y variación anual (2,6632 % en T3 2026), serie ajustada de estacionalidad y calendario | Mantener ambas tasas como recetas nacionales. Son tasas, no niveles en euros; la variación anual es interanual por trimestre, no el crecimiento anual. [67822](https://www.ine.es/jaxiT3/Tabla.htm?t=67822) |
+| PIB | PIB per cápita, euros corrientes | España y comunidades, anual | Dato base en España (34.237 € en 2025) y en Madrid (47.220 € en 2025) | Proponer per cápita nacional y autonómico. El PIB total por comunidad queda fuera: la tabla 80109 lo da en miles de euros (escala 1E3) y el motor solo admite escala 1E0. [80110](https://www.ine.es/jaxiT3/Tabla.htm?t=80110) |
+| IPCA | Variación anual, % | España, mensual | Índice general (4,1 % en noviembre de 2026) | Mantener como receta nacional. El IPCA del INE no tiene desglose autonómico (las 42 tablas de la operación son nacionales) ni territorio eurozona: la comparación con la eurozona necesita Eurostat. [67256](https://www.ine.es/jaxiT3/Tabla.htm?t=67256) |
 
 ## Límites confirmados
 
@@ -28,12 +31,15 @@ Fases 0 y 1, con consultas al MCP oficial el 10 de diciembre de 2026. **Candidat
 | Provincia, municipio o comunidad con el mismo nombre | Pedir nivel territorial explícito. Se probaron provincias en IPC y población. Otras combinaciones y la cobertura municipal general quedan pendientes. |
 | Cobertura histórica y cambios de serie | El año inicial del catálogo se conserva en las grabaciones. El extremo observado en una muestra reciente solo acredita esa muestra. La continuidad histórica, cambios de base y comparabilidad a través de cambios de serie requieren una comprobación para cada ventana solicitada. |
 | Predicciones y territorios sin cobertura | El enrutador del MVP aplica guardas deterministas y rechaza los casos de regresión. Las expresiones territoriales ambiguas requieren aclaración. |
+| Eurozona e IPCA autonómico | La operación IPCA (18) solo publica índices nacionales; no hay tabla autonómica ni territorio eurozona en el INE. «IPCA de Madrid» y «frente a la eurozona» se rechazan con un límite explícito. |
+| Crecimiento anual del PIB por comunidad | La tabla 80111 (CRE, tasas de variación interanuales de volumen, 2001–2025) se verificó en vivo, pero tiene una sola dimensión (territorio) y el registro exige filtros no vacíos en las capacidades públicas; queda pendiente una extensión del registro para tablas de una sola dimensión. El crecimiento del PIB por comunidad tampoco se sustituye por la serie trimestral nacional. |
+| PIB total por comunidad | La tabla 80109 da el PIB en miles de euros (escala 1E3) y el motor de observaciones solo admite escala 1E0; añadirlo exige tratar la escala antes de calcular. |
 
 ## Evidencia y reproducción
 
 El registro de aplicación versionado contiene tablas, etiquetas exactas, unidad, frecuencia, nivel, sinónimos, territorios probados y controles de compatibilidad. La grabación de evaluación conserva las cinco llamadas con parámetros y respuestas, la fecha, los pares `FK_Variable:Id`, la URL y las observaciones por caso. Los identificadores de extracción se construyen exclusivamente con los valores devueltos en la cuarta llamada; no se guardan ni se inventan en el plan. [Registro](../app/capabilities.json) · [Grabación oficial](../evals/capabilities-evidence.json.gz)
 
-Los **13 casos** devolvieron una serie cada uno, con **5–6 observaciones** de los últimos seis periodos solicitados. El recorrido completo tardó entre **3,2 y 35,5 segundos** en esta ejecución, con los mayores tiempos en consultas EPA. La muestra EPA llega a 2025 y la de salarios a 2024. Las demás fechas y estados precisos están en la grabación. Estos tiempos describen la ejecución observada, con tres consultas concurrentes.
+Los **18 casos** devolvieron una serie cada uno, con **5–6 observaciones** de los últimos seis periodos solicitados. El recorrido completo tardó entre **3,2 y 35,5 segundos** en esta ejecución, con los mayores tiempos en consultas EPA. La muestra EPA llega a 2025 y la de salarios a 2024. La muestra de PIB trimestral llega a T3 2026, la de IPCA a noviembre de 2026 y la de PIB per cápita a 2025. Las demás fechas y estados precisos están en la grabación. Estos tiempos describen la ejecución observada, con tres consultas concurrentes.
 
 ```sh
 python -m pytest -q

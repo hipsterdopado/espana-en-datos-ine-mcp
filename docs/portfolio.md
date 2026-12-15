@@ -30,6 +30,6 @@ El frontend es estático y trae ejemplos fechados. La demo recomendada funciona 
 
 ¿Qué pasa si pido el IPC de España en un año para el que la tabla carece de observaciones? La consulta devuelve «Sin datos».
 
-Probé **España en datos** con **337 pruebas reproducibles**, incluida una matriz V2 de 213 consultas y guardas. Los contratos grabados recorren las cinco herramientas del MCP y las comprobaciones separan planificación, cálculos, conversación, verificación, seguridad e interfaz. Las 11 comprobaciones en vivo de la línea base permanecen documentadas.
+Probé **España en datos** con **465 pruebas reproducibles**, incluida una matriz V2 de 257 consultas y guardas. Los contratos grabados recorren las cinco herramientas del MCP y las comprobaciones separan planificación, cálculos, conversación, verificación, seguridad e interfaz. Las 13 comprobaciones en vivo, incluidos el crecimiento del PIB y la inflación armonizada, permanecen documentadas.
 
 El repositorio incluye las preguntas, las respuestas de contrato y los comandos para repetir la evaluación. Ese es el punto que quería enseñar con el proyecto: el origen y los límites de una cifra pueden comprobarse.

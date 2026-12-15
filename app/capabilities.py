@@ -11,7 +11,7 @@ class Capability(BaseModel):
 
     id: str
     domain: Domain
-    operation: Literal["IPC", "EPA", "ECP", "IPV", "EAES"]
+    operation: Literal["IPC", "EPA", "ECP", "IPV", "EAES", "CNTR2010", "CRE", "IPCA"]
     table: str = Field(pattern=r"^\d+$")
     level: Literal["national", "regional", "province", "municipality"]
     frequency: Frequency
@@ -51,6 +51,10 @@ def _required_filters(plan: QueryPlan) -> dict[str, str]:
         "population": {"Edad simple": "Todas las edades", "Sexo": "Total"},
         "housing": {"General, vivienda nueva y de segunda mano": "General", "Índices y tasas": "Variación anual"},
         "wages": {"Sexo": "Ambos sexos", "Medidas y percentiles": "Media"},
+        # El PIB no tiene filtros por defecto: cada capacidad la fijan sus
+        # desgloses (crecimiento trimestral/interanual o PIB per cápita).
+        "pib": {},
+        "ipca": {"Grupos ECOICOP ver.2": "Índice general", "Tipo de dato": "Variación anual"},
     }
     return {**defaults[plan.indicator], **requested}
 

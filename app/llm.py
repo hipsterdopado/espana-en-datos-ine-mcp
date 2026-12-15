@@ -47,6 +47,13 @@ Indicadores posibles (campo "indicator"):
   provincia de Madrid.
 - "housing": variación anual del precio de la vivienda. Desglose verificado: vivienda nueva en España.
 - "wages": ganancia media anual. Desglose verificado: mujeres en Galicia.
+- "pib": crecimiento del PIB (CNTR2010, trimestral, España) y PIB per cápita (CRE, anual, España y comunidades).
+  Crecimiento intertrimestral: {"dimension": "Niveles y tasas", "value": "Variación trimestral"};
+  crecimiento interanual: {"dimension": "Niveles y tasas", "value": "Variación anual"};
+  ambas con {"dimension": "Tipo de dato", "value": "Datos ajustados de estacionalidad y calendario"}
+  y {"dimension": "Agregados macroeconómicos", "value": "Producto interior bruto a precios de mercado"}.
+  PIB per cápita: {"dimension": "Magnitud", "value": "Dato base"}.
+- "ipca": variación anual del IPCA / inflación armonizada, solo España (sin desglose autonómico ni eurozona).
 
 Territorios válidos: España y las comunidades autónomas españolas con su nombre oficial
 (p. ej. "Madrid", "Cataluña", "Andalucía", "Balears, Illes", "Comunitat Valenciana", "País Vasco").
@@ -66,7 +73,10 @@ Reglas:
   paro mujeres 20-24: {"dimension": "Sexo", "value": "Mujeres"} y {"dimension": "Edad", "value": "De 20 a 24 años"};
   población mujeres 25: {"dimension": "Edad simple", "value": "25 años"} y {"dimension": "Sexo", "value": "Mujeres"};
   vivienda nueva: {"dimension": "General, vivienda nueva y de segunda mano", "value": "Vivienda nueva"};
-  salario mujeres: {"dimension": "Sexo", "value": "Mujeres"}.
+  salario mujeres: {"dimension": "Sexo", "value": "Mujeres"};
+  PIB intertrimestral/interanual: los tres desgloses indicados para "pib";
+  PIB per cápita: {"dimension": "Magnitud", "value": "Dato base"};
+  IPCA: sin desgloses (el general es el de defecto).
 - "period.years": solo años mencionados en la pregunta, ordenados. Sin año: [] y "count": 1
   (6 si pide evolución o tendencia). "open_range": true solo si dice "desde <año>".
 - "analyses": subconjunto de ["latest", "series", "absolute_change", "percentage_change",
@@ -212,7 +222,7 @@ async def _gemini_intent(question, previous_plan):
                 f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                 headers={"x-goog-api-key": key},
                 json={"contents": [{"parts": [{"text": question}]}], "systemInstruction": {"parts": [
-                    {"text": "Clasifica el texto como ipc, epa, population, housing, wages o unknown. "
+                    {"text": "Clasifica el texto como ipc, epa, population, housing, wages, pib, ipca o unknown. "
                              "Si el indicador no es inequívoco usa unknown. Devuelve solo la etiqueta."}
                 ]}, "generationConfig": {"temperature": 0, "maxOutputTokens": 32}},
             )
