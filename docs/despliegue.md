@@ -33,7 +33,8 @@ Documentación de Render y Cloudflare consultada el 10 de diciembre de 2026. La 
 
 ## 4. Activar Workers AI (opcional, requiere aprobación)
 
-La demo funciona sin LLM. Para activar el planificador de consultas ambiguas:
+La demo funciona sin LLM. Para activar el planificador de consultas ambiguas
+y frases cortas:
 
 1. En Cloudflare, crea un token API **nuevo** con un único permiso:
    **Account → Workers AI → Read**, limitado a tu cuenta. No reutilices un token de
@@ -55,9 +56,9 @@ La demo funciona sin LLM. Para activar el planificador de consultas ambiguas:
    último commit de `main` en el mismo servicio Free. No añadas método de pago: la
    cuota gratuita es de 10.000 Neurons/día y, al agotarse, la API devuelve 429 y la
    demo cae al modo determinista.
-4. Comprueba `/health`, una consulta normal y una ambigua (p. ej. «¿Cuánto subió la
-   cesta de la compra en Madrid en 2024?»). Para desactivarlo, vuelve a
-   `LLM_PROVIDER=none` y redespliega manualmente.
+4. Comprueba `/health`, una consulta normal, una ambigua (p. ej. «¿Cuánto subió la
+   cesta de la compra en Madrid en 2024?») y una frase corta (p. ej. «IPC noviembre»).
+   Para desactivarlo, vuelve a `LLM_PROVIDER=none` y redespliega manualmente.
 
 ## Reversión
 

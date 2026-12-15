@@ -51,7 +51,8 @@ Los botones abren instantáneas de observaciones reales en `frontend/examples.js
 ### Planificador LLM opcional (Workers AI o Gemini)
 
 El modo guiado funciona sin clave y es el defecto (`LLM_PROVIDER=none`). El enrutador
-determinista resuelve primero; solo si declara la consulta ambigua interviene el LLM, que
+determinista resuelve primero; si no resuelve la consulta —ambigua o fuera de sus
+patrones, como las frases cortas («IPC noviembre»)— interviene el LLM, que
 nunca aporta cifras ni redacta la respuesta.
 
 Con `LLM_PROVIDER=cloudflare`, [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/)
@@ -70,7 +71,7 @@ cae al modo determinista sin romperse. Hace falta un token de Cloudflare con el 
 [Precios y cuota gratuita](https://developers.cloudflare.com/workers-ai/platform/pricing/)
 
 También se mantiene `LLM_PROVIDER=gemini` con `LLM_MODEL` y `GEMINI_API_KEY`: Gemini solo
-sugiere una etiqueta de dominio para consultas ambiguas y el backend la valida igual.
+sugiere una etiqueta de dominio cuando el enrutador no resuelve la consulta y el backend la valida igual.
 [Límites oficiales de Gemini](https://ai.google.dev/gemini-api/docs/rate-limits)
 
 ## Arquitectura
@@ -112,7 +113,7 @@ python -m pytest -q
 python -m evals.live
 ```
 
-**360/360** pruebas reproducibles aprobadas. Incluyen **213 casos** en la matriz V2 de planificación y guardas, contratos oficiales grabados, análisis, seguimientos, verificador, seguridad, estructura accesible del frontend y el planificador Workers AI con HTTP simulado (éxito, JSON inválido, plan rechazado, 429, timeout y falta de credenciales). **11/11** comprobaciones en vivo de la línea base siguen documentadas; no se repitieron en esta entrega porque el binario `ine-mcp` no está instalado en el entorno. [Informe](docs/evaluacion.md)
+**370/370** pruebas reproducibles aprobadas. Incluyen **213 casos** en la matriz V2 de planificación y guardas, contratos oficiales grabados, análisis, seguimientos, verificador, seguridad, estructura accesible del frontend y el planificador Workers AI con HTTP simulado (éxito, JSON inválido, plan rechazado, 429, timeout y falta de credenciales), además de 10 casos de frases cortas resueltas por el planificador con las guardas intactas. **11/11** comprobaciones en vivo de la línea base siguen documentadas; no se repitieron en esta entrega porque el binario `ine-mcp` no está instalado en el entorno. [Informe](docs/evaluacion.md)
 
 ## Publicar gratis
 
@@ -133,7 +134,7 @@ webhook. [Guía del bot](docs/telegram.md)
 - Los municipios, predicciones, causalidad y desgloses no presentes en el registro quedan fuera. Las comparaciones de dos indicadores distintos se rechazan mientras no exista un contrato explícito de compatibilidad; no se mezclan unidades.
 - El contexto conversacional permanece en el navegador y no se guarda en una base de datos. Un seguimiento imposible conserva el último plan válido.
 - Una ventana de fechas puede incluir periodos provisionales o incompletos. La tabla muestra el estado publicado por el INE cuando está disponible. Las medias son aritméticas sobre las observaciones recuperadas.
-- El planificador opcional está sujeto a la cuota gratuita de Workers AI (10.000 Neurons/día) o de Gemini. Si se agota o falla, la demo sigue en modo determinista; sin LLM, las consultas ambiguas piden concretar el indicador.
+- El planificador opcional está sujeto a la cuota gratuita de Workers AI (10.000 Neurons/día) o de Gemini. Si se agota o falla, la demo sigue en modo determinista; sin LLM, las consultas ambiguas piden concretar el indicador y las frases cortas que el enrutador no entiende se rechazan como antes.
 
 ## Atribución y actualización del MCP
 
