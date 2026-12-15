@@ -2,7 +2,8 @@
 
 El LLM nunca aporta cifras ni redacta la respuesta: solo propone un
 ``QueryPlan`` (Cloudflare Workers AI) o una etiqueta de dominio (Gemini)
-cuando el enrutador determinista declara la consulta ambigua. Todo plan
+cuando el enrutador determinista no resuelve la consulta: ambigua o fuera
+de sus patrones, como las frases cortas («IPC noviembre»). Todo plan
 propuesto pasa por la validación determinista existente
 (``intent_from_plan`` -> registro de capacidades) y por guardas de
 fidelidad a la pregunta. Cualquier fallo devuelve ``None`` y la consulta
@@ -212,11 +213,11 @@ async def _gemini_intent(question, previous_plan):
 
 
 async def resolve_ambiguous(question, previous_plan=None):
-    """Intenta resolver una consulta ambigua con el LLM configurado.
+    """Intenta resolver con el LLM una consulta que el enrutador no resolvió.
 
     Devuelve ``(intent, warnings)``; ``intent`` es ``None`` si no hay LLM
     configurado o si cualquier paso falla, para que el llamador mantenga
-    la respuesta determinista de ambigüedad.
+    la respuesta determinista original.
     """
     provider = os.getenv("LLM_PROVIDER", "none").strip().lower()
     if provider == "cloudflare":

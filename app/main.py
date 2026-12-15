@@ -195,8 +195,13 @@ async def execute_query(question: str, request: Request, context: dict | None = 
             intent = (intent_from_plan(QueryPlan.model_validate(plan_override))
                       if plan_override else route(question, previous_plan=previous))
         except Unresolved as exc:
-            if exc.status != "ambiguous":
+            if plan_override is not None:
                 raise
+            # Las frases cortas («IPC noviembre») las rechaza el enrutador
+            # antes de que el planificador las vea. Si el LLM propone un
+            # plan, pasa por la misma validación determinista de siempre
+            # (fidelidad, registro de capacidades y guardas); si no hay LLM
+            # o el plan no valida, se mantiene la respuesta original.
             intent, warnings = await resolve_ambiguous(question, previous)
             if intent is None:
                 raise exc
