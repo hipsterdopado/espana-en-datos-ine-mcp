@@ -178,8 +178,25 @@ async def _cloudflare_intent(question, previous_plan):
         _check_fidelity(plan, question)
         return intent_from_plan(plan), []
     except (httpx.HTTPError, ValidationError, Unresolved, ValueError, KeyError, TypeError) as exc:
-        # Sin registrar la pregunta, la respuesta ni credenciales.
-        LOGGER.warning("Workers AI planner fallback: %s", type(exc).__name__)
+        # Sin registrar la pregunta, la respuesta ni credenciales: solo el
+        # tipo de error y, para fallos de validación, el motivo fijo (p. ej.
+        # territorio no reconocido, año no mencionado, sin JSON). Unresolved
+        # lleva además su estado (busy, ine_error, no_data, unsupported).
+        # Los mensajes de estas excepciones son cadenas fijas del código;
+        # ValidationError y HTTPError se quedan solo con el tipo porque su
+        # mensaje puede incluir contenido del plan o de la respuesta.
+        if isinstance(exc, Unresolved):
+            LOGGER.warning(
+                "Workers AI planner fallback: %s status=%s reason=%s",
+                type(exc).__name__, exc.status, exc,
+            )
+        elif isinstance(exc, ValueError):
+            LOGGER.warning(
+                "Workers AI planner fallback: %s reason=%s",
+                type(exc).__name__, exc,
+            )
+        else:
+            LOGGER.warning("Workers AI planner fallback: %s", type(exc).__name__)
         return None, ["El planificador LLM no está disponible. Se mantiene el modo determinista."]
 
 
