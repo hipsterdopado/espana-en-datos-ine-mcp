@@ -66,7 +66,10 @@ def test_questions(case):
     assert rows == saved["table"]
     assert result["answer"] == saved["answer"]
     assert saved["source"]["cached"] and saved["source"]["retrieved_at"]
-    returned_values = {point["Valor"] for segment in json.loads(calls[4]["text"])["results"]
+    # Las series en miles (EPA: ocupados y activos) se presentan en personas
+    # con el factor declarado en el registro; la comparación aplica ese factor.
+    returned_values = {point["Valor"] * intent.resolved.scale_factor
+                       for segment in json.loads(calls[4]["text"])["results"]
                        for series in segment["results"] for point in series["Data"]}
     assert {row["value"] for row in rows}.issubset(returned_values)
     by_id = {row["id"]: row for row in rows}

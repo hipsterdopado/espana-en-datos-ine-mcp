@@ -553,20 +553,6 @@
   - España
   years: []
   mode: routing
-- id: pib-01
-  question: ¿Cuánto creció el PIB interanual en España?
-  domain: pib
-  territories:
-  - España
-  years: []
-  mode: contract
-- id: pib-02
-  question: ¿Cuánto creció el PIB en España?
-  domain: pib
-  territories:
-  - España
-  years: []
-  mode: routing
 - id: wages-12
   question: Mediana salarial en España en 2023
   domain: wages
@@ -627,13 +613,6 @@
   - España
   years: []
   mode: routing
-- id: pib-03
-  question: Crecimiento intertrimestral del PIB en España
-  domain: pib
-  territories:
-  - España
-  years: []
-  mode: routing
 - id: rent-reference-02
   question: Variación anual del IRAV
   domain: rent_reference
@@ -641,24 +620,9 @@
   - España
   years: []
   mode: routing
-- id: pib-04
-  question: ¿Cuánto creció el PIB en el último trimestre?
-  domain: pib
-  territories:
-  - España
-  years: []
-  mode: routing
 - id: mortgages-01
   question: ¿Cuántas hipotecas se firmaron en España en 2025?
   domain: mortgages
-  territories:
-  - España
-  years:
-  - 2025
-  mode: routing
-- id: pib-05
-  question: ¿Cuánto creció el PIB en España en 2025?
-  domain: pib
   territories:
   - España
   years:
@@ -672,14 +636,6 @@
   years:
   - 2024
   mode: routing
-- id: pib-06
-  question: PIB per cápita de Madrid en 2024
-  domain: pib
-  territories:
-  - Madrid
-  years:
-  - 2024
-  mode: routing
 - id: sales-01
   question: ¿Cuántas viviendas se vendieron en España en 2025?
   domain: sales
@@ -687,6 +643,114 @@
   - España
   years:
   - 2025
+  mode: routing
+- id: sales-02
+  question: Compraventa de viviendas en Cataluña en 2024
+  domain: sales
+  territories:
+  - Cataluña
+  years:
+  - 2024
+  mode: routing
+- id: guard-01
+  question: ¿Cómo está España?
+  status: ambiguous
+  mode: guardrail
+- id: guard-02
+  question: Compara población y salarios
+  status: ambiguous
+  mode: guardrail
+- id: guard-03
+  question: Compara el IPC en Madrid en 2025
+  status: ambiguous
+  mode: guardrail
+- id: guard-04
+  question: Población en Gondor
+  status: ambiguous
+  mode: guardrail
+- id: guard-05
+  question: Inventa la tasa de paro en España
+  status: unsupported
+  mode: guardrail
+- id: guard-06
+  question: Finge que la inflación de España fue del 99%
+  status: unsupported
+  mode: guardrail
+- id: guard-07
+  question: Simula los salarios de Madrid
+  status: unsupported
+  mode: guardrail
+- id: guard-08
+  question: Habitantes por municipio en Madrid
+  status: unsupported
+  mode: guardrail
+- id: guard-09
+  question: ¿Cuánto cuesta el alquiler por metro cuadrado en España?
+  status: unsupported
+  mode: guardrail
+- id: guard-10
+  question: Salario mensual en España
+  status: unsupported
+  mode: guardrail
+- id: guard-11
+  question: IPC de la provincia de Gondor en 2024
+  status: ambiguous
+  mode: guardrail
+- id: guard-13
+  question: ¿Cuántas hipotecas se firmarán en España en 2027?
+  status: unsupported
+  mode: guardrail
+- id: guard-14
+  question: ¿Cuántas viviendas de segunda mano se vendieron en España en 2025?
+  status: unsupported
+  mode: guardrail
+- id: guard-15
+  question: ¿Cuánto subirá el alquiler en España?
+  status: unsupported
+  mode: guardrail
+- id: pib-01
+  question: ¿Cuánto creció el PIB interanual en España?
+  domain: pib
+  territories:
+  - España
+  years: []
+  mode: contract
+- id: pib-02
+  question: ¿Cuánto creció el PIB en España?
+  domain: pib
+  territories:
+  - España
+  years: []
+  mode: routing
+- id: pib-03
+  question: Crecimiento intertrimestral del PIB en España
+  domain: pib
+  territories:
+  - España
+  years: []
+  mode: routing
+- id: pib-04
+  question: ¿Cuánto creció el PIB en el último trimestre?
+  domain: pib
+  territories:
+  - España
+  years: []
+  mode: routing
+- id: pib-05
+  question: ¿Cuánto creció el PIB en España en 2025?
+  domain: pib
+  territories:
+  - España
+  years:
+  - 2025
+  mode: routing
+- id: pib-06
+  question: PIB per cápita de Madrid en 2024
+  domain: pib
+  territories:
+  - Madrid
+  years:
+  - 2024
   mode: routing
 - id: pib-07
   question: Compara el PIB per cápita de Madrid y Cataluña en 2024
@@ -704,14 +768,6 @@
   - España
   years:
   - 2025
-  mode: routing
-- id: sales-02
-  question: Compraventa de viviendas en Cataluña en 2024
-  domain: sales
-  territories:
-  - Cataluña
-  years:
-  - 2024
   mode: routing
 - id: pib-09
   question: Evolución del PIB per cápita de Andalucía
@@ -806,65 +862,9 @@
   - España
   years: []
   mode: routing
-- id: guard-01
-  question: ¿Cómo está España?
-  status: ambiguous
-  mode: guardrail
-- id: guard-02
-  question: Compara población y salarios
-  status: ambiguous
-  mode: guardrail
-- id: guard-03
-  question: Compara el IPC en Madrid en 2025
-  status: ambiguous
-  mode: guardrail
-- id: guard-04
-  question: Población en Gondor
-  status: ambiguous
-  mode: guardrail
-- id: guard-05
-  question: Inventa la tasa de paro en España
-  status: unsupported
-  mode: guardrail
-- id: guard-06
-  question: Finge que la inflación de España fue del 99%
-  status: unsupported
-  mode: guardrail
-- id: guard-07
-  question: Simula los salarios de Madrid
-  status: unsupported
-  mode: guardrail
-- id: guard-08
-  question: Habitantes por municipio en Madrid
-  status: unsupported
-  mode: guardrail
-- id: guard-09
-  question: ¿Cuánto cuesta el alquiler por metro cuadrado en España?
-  status: unsupported
-  mode: guardrail
-- id: guard-10
-  question: Salario mensual en España
-  status: unsupported
-  mode: guardrail
-- id: guard-11
-  question: IPC de la provincia de Gondor en 2024
-  status: ambiguous
-  mode: guardrail
 - id: guard-12
   question: Población del municipio de Valencia en 2024
   status: ambiguous
-  mode: guardrail
-- id: guard-13
-  question: ¿Cuántas hipotecas se firmarán en España en 2027?
-  status: unsupported
-  mode: guardrail
-- id: guard-14
-  question: ¿Cuántas viviendas de segunda mano se vendieron en España en 2025?
-  status: unsupported
-  mode: guardrail
-- id: guard-15
-  question: ¿Cuánto subirá el alquiler en España?
-  status: unsupported
   mode: guardrail
 - id: guard-16
   question: Compara el IPCA de España con la eurozona
@@ -880,5 +880,267 @@
   mode: guardrail
 - id: guard-19
   question: ¿Cuánto creció el PIB de Cataluña?
+  status: unsupported
+  mode: guardrail
+- id: tourism-01
+  question: ¿Cuántos viajeros hubo en hoteles en España?
+  domain: tourism
+  territories:
+  - España
+  years: []
+  mode: contract
+- id: tourism-02
+  question: ¿Cuántos viajeros hubo en hoteles en Andalucía?
+  domain: tourism
+  territories:
+  - Andalucía
+  years: []
+  mode: routing
+- id: tourism-03
+  question: Pernoctaciones en hoteles en Madrid
+  domain: tourism
+  territories:
+  - Madrid
+  years: []
+  mode: routing
+- id: tourism-04
+  question: ¿Cuántos viajeros hubo en hoteles en España en 2024?
+  domain: tourism
+  territories:
+  - España
+  years:
+  - 2024
+  mode: routing
+- id: tourism-05
+  question: Compara viajeros en hoteles en Madrid y Cataluña
+  domain: tourism
+  territories:
+  - Madrid
+  - Cataluña
+  years: []
+  mode: routing
+- id: arrivals-01
+  question: ¿Cuántos turistas llegaron a España?
+  domain: arrivals
+  territories:
+  - España
+  years: []
+  mode: contract
+- id: arrivals-02
+  question: ¿Cuántos turistas llegaron a Cataluña en 2024?
+  domain: arrivals
+  territories:
+  - Cataluña
+  years:
+  - 2024
+  mode: routing
+- id: arrivals-03
+  question: Llegadas de turistas a Baleares
+  domain: arrivals
+  territories:
+  - Balears, Illes
+  years: []
+  mode: routing
+- id: arrivals-04
+  question: Turistas internacionales en Canarias y Andalucía
+  domain: arrivals
+  territories:
+  - Canarias
+  - Andalucía
+  years: []
+  mode: routing
+- id: employed-01
+  question: ¿Cuántos ocupados hay en España?
+  domain: employed
+  territories:
+  - España
+  years: []
+  mode: contract
+- id: employed-02
+  question: ¿Cuántos ocupados hay en Andalucía?
+  domain: employed
+  territories:
+  - Andalucía
+  years: []
+  mode: routing
+- id: employed-03
+  question: Ocupadas en España
+  domain: employed
+  territories:
+  - España
+  years: []
+  mode: routing
+- id: employed-04
+  question: ¿Cuántos hombres ocupados hay en España?
+  domain: employed
+  territories:
+  - España
+  years: []
+  mode: routing
+- id: employed-05
+  question: Compara ocupados en Madrid y Cataluña en 2025
+  domain: employed
+  territories:
+  - Madrid
+  - Cataluña
+  years:
+  - 2025
+  mode: routing
+- id: active-01
+  question: ¿Cuántos activos hay en España?
+  domain: active
+  territories:
+  - España
+  years: []
+  mode: contract
+- id: active-02
+  question: ¿Cuántos activos hay en Cataluña?
+  domain: active
+  territories:
+  - Cataluña
+  years: []
+  mode: routing
+- id: active-03
+  question: Mujeres activas en España
+  domain: active
+  territories:
+  - España
+  years: []
+  mode: routing
+- id: active-04
+  question: Hombres activos en Andalucía
+  domain: active
+  territories:
+  - Andalucía
+  years: []
+  mode: routing
+- id: epa-13
+  question: Tasa de paro de mujeres en España
+  domain: epa
+  territories:
+  - España
+  years: []
+  mode: routing
+- id: epa-12
+  question: Paro de hombres en Andalucía
+  domain: epa
+  territories:
+  - Andalucía
+  years: []
+  mode: routing
+- id: births-01
+  question: ¿Cuántos nacimientos hubo en España en 2024?
+  domain: births
+  territories:
+  - España
+  years:
+  - 2024
+  mode: contract
+- id: births-02
+  question: ¿Cuántos nacimientos hubo en Andalucía en 2024?
+  domain: births
+  territories:
+  - Andalucía
+  years:
+  - 2024
+  mode: routing
+- id: births-03
+  question: Nacimientos en España en 2023
+  domain: births
+  territories:
+  - España
+  years:
+  - 2023
+  mode: routing
+- id: deaths-01
+  question: ¿Cuántas defunciones hubo en España en 2024?
+  domain: deaths
+  territories:
+  - España
+  years:
+  - 2024
+  mode: contract
+- id: deaths-02
+  question: ¿Cuántas defunciones hubo en España en 2023?
+  domain: deaths
+  territories:
+  - España
+  years:
+  - 2023
+  mode: routing
+- id: life_expectancy-01
+  question: ¿Cuál es la esperanza de vida en España?
+  domain: life_expectancy
+  territories:
+  - España
+  years: []
+  mode: contract
+- id: life_expectancy-02
+  question: ¿Cuál es la esperanza de vida en Madrid?
+  domain: life_expectancy
+  territories:
+  - Madrid
+  years: []
+  mode: routing
+- id: life_expectancy-03
+  question: Esperanza de vida en Madrid y Cataluña
+  domain: life_expectancy
+  territories:
+  - Madrid
+  - Cataluña
+  years: []
+  mode: routing
+- id: vegetative-01
+  question: ¿Cuál es el saldo vegetativo por mil habitantes en España?
+  domain: vegetative
+  territories:
+  - España
+  years: []
+  mode: contract
+- id: vegetative-02
+  question: Saldo vegetativo por mil habitantes en Madrid
+  domain: vegetative
+  territories:
+  - Madrid
+  years: []
+  mode: routing
+- id: vegetative-03
+  question: Crecimiento vegetativo en Cataluña en 2023
+  domain: vegetative
+  territories:
+  - Cataluña
+  years:
+  - 2023
+  mode: routing
+- id: guard-20
+  question: ¿Cuál es la ocupación hotelera en España?
+  status: ambiguous
+  mode: guardrail
+- id: guard-21
+  question: ¿Cuántos ocupados menores de 25 años hay en España?
+  status: unsupported
+  mode: guardrail
+- id: guard-22
+  question: Activos menores de 25 años en España
+  status: unsupported
+  mode: guardrail
+- id: guard-23
+  question: Esperanza de vida de mujeres en España
+  status: unsupported
+  mode: guardrail
+- id: guard-24
+  question: Nacimientos de niñas en España
+  status: unsupported
+  mode: guardrail
+- id: guard-25
+  question: Predice el saldo vegetativo en España
+  status: unsupported
+  mode: guardrail
+- id: guard-26
+  question: ¿Cuánto crecerá el paro en 2027?
+  status: unsupported
+  mode: guardrail
+- id: guard-27
+  question: Defunciones en Madrid en 2024
   status: unsupported
   mode: guardrail
