@@ -146,7 +146,7 @@
         "period": "2026-06-01 a 2026-11-01",
         "status": "Definitivo",
         "table_updated": "Tue Dec 15 09:00:00 CET 2026",
-        "retrieved_at": "2026-12-15T22:59:02.311810+00:00",
+        "retrieved_at": "2026-12-16T14:02:41.737211+00:00",
         "cached": true
       },
       "calculations": [
@@ -218,31 +218,31 @@
           "tool": "ine_select_operation",
           "input": "Índice de Precios de Consumo",
           "output": "Respuesta recibida",
-          "duration_ms": 2186
+          "duration_ms": 2748
         },
         {
           "tool": "ine_select_multiple_tables",
           "input": "Operación 25",
           "output": "Respuesta recibida",
-          "duration_ms": 1829
+          "duration_ms": 2850
         },
         {
           "tool": "ine_select_multiple_table_groups",
           "input": "Tabla 79181",
           "output": "Respuesta recibida",
-          "duration_ms": 969
+          "duration_ms": 573
         },
         {
           "tool": "ine_select_multiple_values",
           "input": "2 dimensiones",
           "output": "Respuesta recibida",
-          "duration_ms": 1035
+          "duration_ms": 1013
         },
         {
           "tool": "ine_select_multiple_table_data",
           "input": "Tabla 79181 · 1 selecciones",
           "output": "6 observaciones utilizables",
-          "duration_ms": 402
+          "duration_ms": 414
         }
       ],
       "plan": {
@@ -337,7 +337,7 @@
         "period": "2024-01-01 a 2024-01-01",
         "status": "Definitivo",
         "table_updated": "Wed Feb 25 11:00:00 CET 2026",
-        "retrieved_at": "2026-12-15T22:59:23.374265+00:00",
+        "retrieved_at": "2026-12-16T14:03:09.744750+00:00",
         "cached": true
       },
       "calculations": [
@@ -361,31 +361,31 @@
           "tool": "ine_select_operation",
           "input": "Encuesta de Población Activa",
           "output": "Respuesta recibida",
-          "duration_ms": 2315
+          "duration_ms": 3085
         },
         {
           "tool": "ine_select_multiple_tables",
           "input": "Operación 293",
           "output": "Respuesta recibida",
-          "duration_ms": 22443
+          "duration_ms": 28884
         },
         {
           "tool": "ine_select_multiple_table_groups",
           "input": "Tabla 72986",
           "output": "Respuesta recibida",
-          "duration_ms": 582
+          "duration_ms": 608
         },
         {
           "tool": "ine_select_multiple_values",
           "input": "2 dimensiones",
           "output": "Respuesta recibida",
-          "duration_ms": 869
+          "duration_ms": 932
         },
         {
           "tool": "ine_select_multiple_table_data",
           "input": "Tabla 72986 · 1 selecciones",
           "output": "1 observaciones utilizables",
-          "duration_ms": 452
+          "duration_ms": 583
         }
       ],
       "plan": {
@@ -609,7 +609,7 @@
         "period": "2024-01-01 a 2024-10-01",
         "status": "Definitivo",
         "table_updated": "Tue Nov 24 13:00:00 CET 2026",
-        "retrieved_at": "2026-12-15T22:59:05.599722+00:00",
+        "retrieved_at": "2026-12-16T14:02:45.051544+00:00",
         "cached": true
       },
       "calculations": [
@@ -769,31 +769,31 @@
           "tool": "ine_select_operation",
           "input": "Estadística Continua de Población",
           "output": "Respuesta recibida",
-          "duration_ms": 2309
+          "duration_ms": 2066
         },
         {
           "tool": "ine_select_multiple_tables",
           "input": "Operación 450",
           "output": "Respuesta recibida",
-          "duration_ms": 2275
+          "duration_ms": 3063
         },
         {
           "tool": "ine_select_multiple_table_groups",
           "input": "Tabla 59238",
           "output": "Respuesta recibida",
-          "duration_ms": 598
+          "duration_ms": 573
         },
         {
           "tool": "ine_select_multiple_values",
           "input": "3 dimensiones",
           "output": "Respuesta recibida",
-          "duration_ms": 1096
+          "duration_ms": 893
         },
         {
           "tool": "ine_select_multiple_table_data",
           "input": "Tabla 59238 · 2 selecciones",
           "output": "8 observaciones utilizables",
-          "duration_ms": 2519
+          "duration_ms": 2499
         }
       ],
       "plan": {
@@ -975,7 +975,7 @@
         "period": "2025-04-01 a 2026-07-01",
         "status": "Definitivo",
         "table_updated": "Fri Dec 04 09:00:00 CET 2026",
-        "retrieved_at": "2026-12-15T22:59:01.608611+00:00",
+        "retrieved_at": "2026-12-16T14:02:38.852522+00:00",
         "cached": true
       },
       "calculations": [
@@ -1047,31 +1047,31 @@
           "tool": "ine_select_operation",
           "input": "Índice de Precios de la Vivienda",
           "output": "Respuesta recibida",
-          "duration_ms": 2111
+          "duration_ms": 2895
         },
         {
           "tool": "ine_select_multiple_tables",
           "input": "Operación 15",
           "output": "Respuesta recibida",
-          "duration_ms": 579
+          "duration_ms": 649
         },
         {
           "tool": "ine_select_multiple_table_groups",
           "input": "Tabla 80270",
           "output": "Respuesta recibida",
-          "duration_ms": 537
+          "duration_ms": 515
         },
         {
           "tool": "ine_select_multiple_values",
           "input": "3 dimensiones",
           "output": "Respuesta recibida",
-          "duration_ms": 978
+          "duration_ms": 974
         },
         {
           "tool": "ine_select_multiple_table_data",
           "input": "Tabla 80270 · 1 selecciones",
           "output": "6 observaciones utilizables",
-          "duration_ms": 521
+          "duration_ms": 369
         }
       ],
       "plan": {
@@ -1168,7 +1168,7 @@
         "period": "2023-01-01 a 2023-01-01",
         "status": "Definitivo",
         "table_updated": "Thu May 28 11:00:00 CEST 2026",
-        "retrieved_at": "2026-12-15T22:59:01.663833+00:00",
+        "retrieved_at": "2026-12-16T14:02:40.384701+00:00",
         "cached": true
       },
       "calculations": [
@@ -1192,31 +1192,31 @@
           "tool": "ine_select_operation",
           "input": "Encuesta Anual de Estructura Salarial",
           "output": "Respuesta recibida",
-          "duration_ms": 2529
+          "duration_ms": 3869
         },
         {
           "tool": "ine_select_multiple_tables",
           "input": "Operación 140",
           "output": "Respuesta recibida",
-          "duration_ms": 736
+          "duration_ms": 1056
         },
         {
           "tool": "ine_select_multiple_table_groups",
           "input": "Tabla 28191",
           "output": "Respuesta recibida",
-          "duration_ms": 661
+          "duration_ms": 585
         },
         {
           "tool": "ine_select_multiple_values",
           "input": "3 dimensiones",
           "output": "Respuesta recibida",
-          "duration_ms": 1439
+          "duration_ms": 979
         },
         {
           "tool": "ine_select_multiple_table_data",
           "input": "Tabla 28191 · 1 selecciones",
           "output": "1 observaciones utilizables",
-          "duration_ms": 521
+          "duration_ms": 449
         }
       ],
       "plan": {
@@ -1233,6 +1233,1118 @@
           "count": 1,
           "open_range": false,
           "frequency": "Anual"
+        },
+        "comparison": false,
+        "ranking": false,
+        "analyses": [
+          "latest",
+          "series"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tourism",
+    "label": "Turismo hotelero",
+    "question": "¿Cuántos viajeros hubo en hoteles en España?",
+    "result": {
+      "status": "ok",
+      "answer": "España: 11 277 841 viajeros (2026-10-01).",
+      "interpretation": "Viajeros y pernoctaciones en hoteles · España (ámbito estatal) · últimos periodos disponibles · frecuencia mensual",
+      "answer_inputs": [
+        "o1"
+      ],
+      "series": [
+        {
+          "name": "España",
+          "points": [
+            {
+              "id": "o1",
+              "territory": "España",
+              "period": "2026-10-01",
+              "value": 11277841.0,
+              "unit": "viajeros",
+              "status": "Provisional"
+            }
+          ]
+        }
+      ],
+      "table": [
+        {
+          "id": "o1",
+          "territory": "España",
+          "period": "2026-10-01",
+          "value": 11277841.0,
+          "unit": "viajeros",
+          "status": "Provisional"
+        }
+      ],
+      "chart": {
+        "type": "bar",
+        "title": "Viajeros y pernoctaciones en hoteles"
+      },
+      "source": {
+        "operation": "Encuesta de Ocupación Hotelera",
+        "operation_id": "238",
+        "table": "Viajeros y pernoctaciones por comunidades autónomas y provincias",
+        "table_id": "2074",
+        "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=2074",
+        "filters": {
+          "España": [
+            "Total Nacional",
+            "Viajero",
+            "Total"
+          ]
+        },
+        "filter_ids": {
+          "España": [
+            "349:16473",
+            "433:284332",
+            "96:9975"
+          ]
+        },
+        "capability_ids": [
+          "tourism.travellers.national"
+        ],
+        "frequency": "Mensual",
+        "period": "2026-10-01 a 2026-10-01",
+        "status": "Provisional",
+        "table_updated": "Mon Nov 23 09:00:00 CET 2026",
+        "retrieved_at": "2026-12-16T14:02:41.882783+00:00",
+        "cached": true
+      },
+      "calculations": [
+        {
+          "id": "c-latest-o1",
+          "kind": "latest",
+          "label": "Último valor · España",
+          "inputs": [
+            "o1"
+          ],
+          "value": 11277841.0,
+          "unit": "viajeros",
+          "period": "2026-10-01"
+        }
+      ],
+      "warnings": [
+        "Serie original mensual sin desestacionalizar; la comparación válida es el mismo mes de años distintos. Solo hoteles, no alojamiento extrahotelero."
+      ],
+      "trace": [
+        {
+          "tool": "ine_select_operation",
+          "input": "Encuesta de Ocupación Hotelera",
+          "output": "Respuesta recibida",
+          "duration_ms": 3389
+        },
+        {
+          "tool": "ine_select_multiple_tables",
+          "input": "Operación 238",
+          "output": "Respuesta recibida",
+          "duration_ms": 2698
+        },
+        {
+          "tool": "ine_select_multiple_table_groups",
+          "input": "Tabla 2074",
+          "output": "Respuesta recibida",
+          "duration_ms": 619
+        },
+        {
+          "tool": "ine_select_multiple_values",
+          "input": "3 dimensiones",
+          "output": "Respuesta recibida",
+          "duration_ms": 1058
+        },
+        {
+          "tool": "ine_select_multiple_table_data",
+          "input": "Tabla 2074 · 1 selecciones",
+          "output": "1 observaciones utilizables",
+          "duration_ms": 469
+        }
+      ],
+      "plan": {
+        "indicator": "tourism",
+        "territories": [
+          "España"
+        ],
+        "territorial_level": "national",
+        "breakdowns": [],
+        "period": {
+          "years": [],
+          "count": 1,
+          "open_range": false,
+          "frequency": null
+        },
+        "comparison": false,
+        "ranking": false,
+        "analyses": [
+          "latest",
+          "series"
+        ]
+      }
+    }
+  },
+  {
+    "id": "arrivals",
+    "label": "Llegadas de turistas",
+    "question": "¿Cuántos turistas llegaron a España?",
+    "result": {
+      "status": "ok",
+      "answer": "España: 9 471 118 personas (2026-10-01).",
+      "interpretation": "Turistas internacionales · España (ámbito estatal) · últimos periodos disponibles · frecuencia mensual",
+      "answer_inputs": [
+        "o1"
+      ],
+      "series": [
+        {
+          "name": "España",
+          "points": [
+            {
+              "id": "o1",
+              "territory": "España",
+              "period": "2026-10-01",
+              "value": 9471118.0,
+              "unit": "personas",
+              "status": "Provisional"
+            }
+          ]
+        }
+      ],
+      "table": [
+        {
+          "id": "o1",
+          "territory": "España",
+          "period": "2026-10-01",
+          "value": 9471118.0,
+          "unit": "personas",
+          "status": "Provisional"
+        }
+      ],
+      "chart": {
+        "type": "bar",
+        "title": "Turistas internacionales"
+      },
+      "source": {
+        "operation": "Movimientos Turísticos en Fronteras",
+        "operation_id": "330",
+        "table": "Número de turistas según comunidad autónoma de destino principal",
+        "table_id": "10823",
+        "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=10823",
+        "filters": {
+          "España": [
+            "Total Nacional",
+            "Dato base"
+          ]
+        },
+        "filter_ids": {
+          "España": [
+            "349:16473",
+            "3:72"
+          ]
+        },
+        "capability_ids": [
+          "arrivals.total.national"
+        ],
+        "frequency": "Mensual",
+        "period": "2026-10-01 a 2026-10-01",
+        "status": "Provisional",
+        "table_updated": "Wed Dec 02 09:00:00 CET 2026",
+        "retrieved_at": "2026-12-16T14:02:40.000888+00:00",
+        "cached": true
+      },
+      "calculations": [
+        {
+          "id": "c-latest-o1",
+          "kind": "latest",
+          "label": "Último valor · España",
+          "inputs": [
+            "o1"
+          ],
+          "value": 9471118.0,
+          "unit": "personas",
+          "period": "2026-10-01"
+        }
+      ],
+      "warnings": [
+        "Turistas internacionales con pernoctación; no incluye excursionistas del mismo día. Serie original mensual sin desestacionalizar."
+      ],
+      "trace": [
+        {
+          "tool": "ine_select_operation",
+          "input": "Movimientos Turísticos en Fronteras",
+          "output": "Respuesta recibida",
+          "duration_ms": 3635
+        },
+        {
+          "tool": "ine_select_multiple_tables",
+          "input": "Operación 330",
+          "output": "Respuesta recibida",
+          "duration_ms": 1085
+        },
+        {
+          "tool": "ine_select_multiple_table_groups",
+          "input": "Tabla 10823",
+          "output": "Respuesta recibida",
+          "duration_ms": 542
+        },
+        {
+          "tool": "ine_select_multiple_values",
+          "input": "2 dimensiones",
+          "output": "Respuesta recibida",
+          "duration_ms": 822
+        },
+        {
+          "tool": "ine_select_multiple_table_data",
+          "input": "Tabla 10823 · 1 selecciones",
+          "output": "1 observaciones utilizables",
+          "duration_ms": 467
+        }
+      ],
+      "plan": {
+        "indicator": "arrivals",
+        "territories": [
+          "España"
+        ],
+        "territorial_level": "national",
+        "breakdowns": [],
+        "period": {
+          "years": [],
+          "count": 1,
+          "open_range": false,
+          "frequency": null
+        },
+        "comparison": false,
+        "ranking": false,
+        "analyses": [
+          "latest",
+          "series"
+        ]
+      }
+    }
+  },
+  {
+    "id": "employed",
+    "label": "Ocupados",
+    "question": "¿Cuántos ocupados hay en España?",
+    "result": {
+      "status": "ok",
+      "answer": "España: 22 852 600 personas (2026-07-01).",
+      "interpretation": "Ocupados · España (ámbito estatal) · últimos periodos disponibles · frecuencia trimestral",
+      "answer_inputs": [
+        "o1"
+      ],
+      "series": [
+        {
+          "name": "España",
+          "points": [
+            {
+              "id": "o1",
+              "territory": "España",
+              "period": "2026-07-01",
+              "value": 22852600.0,
+              "unit": "personas",
+              "status": "Definitivo"
+            }
+          ]
+        }
+      ],
+      "table": [
+        {
+          "id": "o1",
+          "territory": "España",
+          "period": "2026-07-01",
+          "value": 22852600.0,
+          "unit": "personas",
+          "status": "Definitivo"
+        }
+      ],
+      "chart": {
+        "type": "bar",
+        "title": "Ocupados"
+      },
+      "source": {
+        "operation": "Encuesta de Población Activa (EPA)",
+        "operation_id": "293",
+        "table": "Ocupados por grupo de edad, sexo y comunidad autónoma. Valores absolutos",
+        "table_id": "65302",
+        "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=65302",
+        "filters": {
+          "España": [
+            "Ambos sexos",
+            "Total Nacional",
+            "Total"
+          ]
+        },
+        "filter_ids": {
+          "España": [
+            "18:454",
+            "349:16473",
+            "357:10559"
+          ]
+        },
+        "capability_ids": [
+          "employed.total.national"
+        ],
+        "frequency": "Trimestral",
+        "period": "2026-07-01 a 2026-07-01",
+        "status": "Definitivo",
+        "table_updated": "Tue Oct 27 09:00:00 CET 2026",
+        "retrieved_at": "2026-12-16T14:03:12.304306+00:00",
+        "cached": true
+      },
+      "calculations": [
+        {
+          "id": "c-latest-o1",
+          "kind": "latest",
+          "label": "Último valor · España",
+          "inputs": [
+            "o1"
+          ],
+          "value": 22852600.0,
+          "unit": "personas",
+          "period": "2026-07-01"
+        }
+      ],
+      "warnings": [
+        "Valores en miles de personas; se presentan en personas. Trimestral; no se suma entre trimestres."
+      ],
+      "trace": [
+        {
+          "tool": "ine_select_operation",
+          "input": "Encuesta de Población Activa",
+          "output": "Respuesta recibida",
+          "duration_ms": 3942
+        },
+        {
+          "tool": "ine_select_multiple_tables",
+          "input": "Operación 293",
+          "output": "Respuesta recibida",
+          "duration_ms": 32138
+        },
+        {
+          "tool": "ine_select_multiple_table_groups",
+          "input": "Tabla 65302",
+          "output": "Respuesta recibida",
+          "duration_ms": 702
+        },
+        {
+          "tool": "ine_select_multiple_values",
+          "input": "3 dimensiones",
+          "output": "Respuesta recibida",
+          "duration_ms": 1071
+        },
+        {
+          "tool": "ine_select_multiple_table_data",
+          "input": "Tabla 65302 · 1 selecciones",
+          "output": "1 observaciones utilizables",
+          "duration_ms": 1013
+        }
+      ],
+      "plan": {
+        "indicator": "employed",
+        "territories": [
+          "España"
+        ],
+        "territorial_level": "national",
+        "breakdowns": [],
+        "period": {
+          "years": [],
+          "count": 1,
+          "open_range": false,
+          "frequency": null
+        },
+        "comparison": false,
+        "ranking": false,
+        "analyses": [
+          "latest",
+          "series"
+        ]
+      }
+    }
+  },
+  {
+    "id": "active",
+    "label": "Activos",
+    "question": "¿Cuántos activos hay en España?",
+    "result": {
+      "status": "ok",
+      "answer": "España: 25 443 800 personas (2026-07-01).",
+      "interpretation": "Activos · España (ámbito estatal) · últimos periodos disponibles · frecuencia trimestral",
+      "answer_inputs": [
+        "o1"
+      ],
+      "series": [
+        {
+          "name": "España",
+          "points": [
+            {
+              "id": "o1",
+              "territory": "España",
+              "period": "2026-07-01",
+              "value": 25443800.0,
+              "unit": "personas",
+              "status": "Definitivo"
+            }
+          ]
+        }
+      ],
+      "table": [
+        {
+          "id": "o1",
+          "territory": "España",
+          "period": "2026-07-01",
+          "value": 25443800.0,
+          "unit": "personas",
+          "status": "Definitivo"
+        }
+      ],
+      "chart": {
+        "type": "bar",
+        "title": "Activos"
+      },
+      "source": {
+        "operation": "Encuesta de Población Activa (EPA)",
+        "operation_id": "293",
+        "table": "Activos por grupo de edad, sexo y comunidad autónoma. Valores absolutos",
+        "table_id": "65293",
+        "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=65293",
+        "filters": {
+          "España": [
+            "Ambos sexos",
+            "Total Nacional",
+            "Total"
+          ]
+        },
+        "filter_ids": {
+          "España": [
+            "18:454",
+            "349:16473",
+            "357:10559"
+          ]
+        },
+        "capability_ids": [
+          "active.total.national"
+        ],
+        "frequency": "Trimestral",
+        "period": "2026-07-01 a 2026-07-01",
+        "status": "Definitivo",
+        "table_updated": "Tue Oct 27 09:00:00 CET 2026",
+        "retrieved_at": "2026-12-16T14:03:09.771931+00:00",
+        "cached": true
+      },
+      "calculations": [
+        {
+          "id": "c-latest-o1",
+          "kind": "latest",
+          "label": "Último valor · España",
+          "inputs": [
+            "o1"
+          ],
+          "value": 25443800.0,
+          "unit": "personas",
+          "period": "2026-07-01"
+        }
+      ],
+      "warnings": [
+        "Valores en miles de personas; se presentan en personas. Trimestral; no se suma entre trimestres."
+      ],
+      "trace": [
+        {
+          "tool": "ine_select_operation",
+          "input": "Encuesta de Población Activa",
+          "output": "Respuesta recibida",
+          "duration_ms": 2729
+        },
+        {
+          "tool": "ine_select_multiple_tables",
+          "input": "Operación 293",
+          "output": "Respuesta recibida",
+          "duration_ms": 28681
+        },
+        {
+          "tool": "ine_select_multiple_table_groups",
+          "input": "Tabla 65293",
+          "output": "Respuesta recibida",
+          "duration_ms": 604
+        },
+        {
+          "tool": "ine_select_multiple_values",
+          "input": "3 dimensiones",
+          "output": "Respuesta recibida",
+          "duration_ms": 1657
+        },
+        {
+          "tool": "ine_select_multiple_table_data",
+          "input": "Tabla 65293 · 1 selecciones",
+          "output": "1 observaciones utilizables",
+          "duration_ms": 459
+        }
+      ],
+      "plan": {
+        "indicator": "active",
+        "territories": [
+          "España"
+        ],
+        "territorial_level": "national",
+        "breakdowns": [],
+        "period": {
+          "years": [],
+          "count": 1,
+          "open_range": false,
+          "frequency": null
+        },
+        "comparison": false,
+        "ranking": false,
+        "analyses": [
+          "latest",
+          "series"
+        ]
+      }
+    }
+  },
+  {
+    "id": "births",
+    "label": "Nacimientos",
+    "question": "¿Cuántos nacimientos hubo en España en 2024?",
+    "result": {
+      "status": "ok",
+      "answer": "España: 318 005 nacimientos (2024-01-01).",
+      "interpretation": "Nacimientos · España (ámbito estatal) · 2024 · frecuencia anual",
+      "answer_inputs": [
+        "o1"
+      ],
+      "series": [
+        {
+          "name": "España",
+          "points": [
+            {
+              "id": "o1",
+              "territory": "España",
+              "period": "2024-01-01",
+              "value": 318005.0,
+              "unit": "nacimientos",
+              "status": "Definitivo"
+            }
+          ]
+        }
+      ],
+      "table": [
+        {
+          "id": "o1",
+          "territory": "España",
+          "period": "2024-01-01",
+          "value": 318005.0,
+          "unit": "nacimientos",
+          "status": "Definitivo"
+        }
+      ],
+      "chart": {
+        "type": "bar",
+        "title": "Nacimientos"
+      },
+      "source": {
+        "operation": "MNP Estadística de Nacimientos",
+        "operation_id": "307",
+        "table": "Por lugar de residencia de la madre y sexo. Total nacional y comunidades autónomas",
+        "table_id": "6507",
+        "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=6507",
+        "filters": {
+          "España": [
+            "Total Nacional",
+            "Total"
+          ]
+        },
+        "filter_ids": {
+          "España": [
+            "349:16473",
+            "18:451"
+          ]
+        },
+        "capability_ids": [
+          "births.total.national"
+        ],
+        "frequency": "Anual",
+        "period": "2024-01-01 a 2024-01-01",
+        "status": "Definitivo",
+        "table_updated": "Wed Nov 18 11:00:00 CET 2026",
+        "retrieved_at": "2026-12-16T14:02:43.209255+00:00",
+        "cached": true
+      },
+      "calculations": [
+        {
+          "id": "c-latest-o1",
+          "kind": "latest",
+          "label": "Último valor · España",
+          "inputs": [
+            "o1"
+          ],
+          "value": 318005.0,
+          "unit": "nacimientos",
+          "period": "2024-01-01"
+        }
+      ],
+      "warnings": [
+        "Nacimientos por lugar de residencia de la madre. Datos anuales; la última cifra puede ser provisional."
+      ],
+      "trace": [
+        {
+          "tool": "ine_select_operation",
+          "input": "MNP Estadística de Nacimientos",
+          "output": "Respuesta recibida",
+          "duration_ms": 4051
+        },
+        {
+          "tool": "ine_select_multiple_tables",
+          "input": "Operación 307",
+          "output": "Respuesta recibida",
+          "duration_ms": 3880
+        },
+        {
+          "tool": "ine_select_multiple_table_groups",
+          "input": "Tabla 6507",
+          "output": "Respuesta recibida",
+          "duration_ms": 626
+        },
+        {
+          "tool": "ine_select_multiple_values",
+          "input": "2 dimensiones",
+          "output": "Respuesta recibida",
+          "duration_ms": 759
+        },
+        {
+          "tool": "ine_select_multiple_table_data",
+          "input": "Tabla 6507 · 1 selecciones",
+          "output": "1 observaciones utilizables",
+          "duration_ms": 442
+        }
+      ],
+      "plan": {
+        "indicator": "births",
+        "territories": [
+          "España"
+        ],
+        "territorial_level": "national",
+        "breakdowns": [],
+        "period": {
+          "years": [
+            2024
+          ],
+          "count": 1,
+          "open_range": false,
+          "frequency": null
+        },
+        "comparison": false,
+        "ranking": false,
+        "analyses": [
+          "latest",
+          "series"
+        ]
+      }
+    }
+  },
+  {
+    "id": "deaths",
+    "label": "Defunciones",
+    "question": "¿Cuántas defunciones hubo en España en 2024?",
+    "result": {
+      "status": "ok",
+      "answer": "España: 436 118 personas (2024-01-01).",
+      "interpretation": "Defunciones · España (ámbito estatal) · 2024 · frecuencia anual",
+      "answer_inputs": [
+        "o1"
+      ],
+      "series": [
+        {
+          "name": "España",
+          "points": [
+            {
+              "id": "o1",
+              "territory": "España",
+              "period": "2024-01-01",
+              "value": 436118.0,
+              "unit": "personas",
+              "status": "Definitivo"
+            }
+          ]
+        }
+      ],
+      "table": [
+        {
+          "id": "o1",
+          "territory": "España",
+          "period": "2024-01-01",
+          "value": 436118.0,
+          "unit": "personas",
+          "status": "Definitivo"
+        }
+      ],
+      "chart": {
+        "type": "bar",
+        "title": "Defunciones"
+      },
+      "source": {
+        "operation": "MNP Estadística de Defunciones",
+        "operation_id": "309",
+        "table": "Defunciones a nivel nacional por nacionalidad",
+        "table_id": "58701",
+        "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=58701",
+        "filters": {
+          "España": [
+            "Total"
+          ]
+        },
+        "filter_ids": {
+          "España": [
+            "141:16420"
+          ]
+        },
+        "capability_ids": [
+          "deaths.total.national"
+        ],
+        "frequency": "Anual",
+        "period": "2024-01-01 a 2024-01-01",
+        "status": "Definitivo",
+        "table_updated": "Wed Nov 18 11:00:00 CET 2026",
+        "retrieved_at": "2026-12-16T14:02:42.226870+00:00",
+        "cached": true
+      },
+      "calculations": [
+        {
+          "id": "c-latest-o1",
+          "kind": "latest",
+          "label": "Último valor · España",
+          "inputs": [
+            "o1"
+          ],
+          "value": 436118.0,
+          "unit": "personas",
+          "period": "2024-01-01"
+        }
+      ],
+      "warnings": [
+        "Solo ámbito nacional: las tablas por CCAA devuelven la serie triplicada y las tablas por edad no tienen total. Datos anuales; la última cifra puede ser provisional."
+      ],
+      "trace": [
+        {
+          "tool": "ine_select_operation",
+          "input": "MNP Estadística de Defunciones",
+          "output": "Respuesta recibida",
+          "duration_ms": 3330
+        },
+        {
+          "tool": "ine_select_multiple_tables",
+          "input": "Operación 309",
+          "output": "Respuesta recibida",
+          "duration_ms": 2990
+        },
+        {
+          "tool": "ine_select_multiple_table_groups",
+          "input": "Tabla 58701",
+          "output": "Respuesta recibida",
+          "duration_ms": 683
+        },
+        {
+          "tool": "ine_select_multiple_values",
+          "input": "1 dimensiones",
+          "output": "Respuesta recibida",
+          "duration_ms": 471
+        },
+        {
+          "tool": "ine_select_multiple_table_data",
+          "input": "Tabla 58701 · 1 selecciones",
+          "output": "1 observaciones utilizables",
+          "duration_ms": 604
+        }
+      ],
+      "plan": {
+        "indicator": "deaths",
+        "territories": [
+          "España"
+        ],
+        "territorial_level": "national",
+        "breakdowns": [],
+        "period": {
+          "years": [
+            2024
+          ],
+          "count": 1,
+          "open_range": false,
+          "frequency": null
+        },
+        "comparison": false,
+        "ranking": false,
+        "analyses": [
+          "latest",
+          "series"
+        ]
+      }
+    }
+  },
+  {
+    "id": "life_expectancy",
+    "label": "Esperanza de vida",
+    "question": "¿Cuál es la esperanza de vida en España?",
+    "result": {
+      "status": "ok",
+      "answer": "España: 84,052585 años (2025-01-01).",
+      "interpretation": "Esperanza de vida al nacer · España (ámbito estatal) · últimos periodos disponibles · frecuencia anual",
+      "answer_inputs": [
+        "o1"
+      ],
+      "series": [
+        {
+          "name": "España",
+          "points": [
+            {
+              "id": "o1",
+              "territory": "España",
+              "period": "2025-01-01",
+              "value": 84.052585,
+              "unit": "años",
+              "status": "Definitivo"
+            }
+          ]
+        }
+      ],
+      "table": [
+        {
+          "id": "o1",
+          "territory": "España",
+          "period": "2025-01-01",
+          "value": 84.052585,
+          "unit": "años",
+          "status": "Definitivo"
+        }
+      ],
+      "chart": {
+        "type": "bar",
+        "title": "Esperanza de vida al nacer"
+      },
+      "source": {
+        "operation": "Tablas de Mortalidad",
+        "operation_id": "197",
+        "table": "Tablas de mortalidad por año, sexo, edad y funciones.",
+        "table_id": "27153",
+        "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=27153",
+        "filters": {
+          "España": [
+            "Total",
+            "0 años",
+            "Esperanza de vida"
+          ]
+        },
+        "filter_ids": {
+          "España": [
+            "18:451",
+            "355:15319",
+            "260:284290"
+          ]
+        },
+        "capability_ids": [
+          "life.total.national"
+        ],
+        "frequency": "Anual",
+        "period": "2025-01-01 a 2025-01-01",
+        "status": "Definitivo",
+        "table_updated": "Wed Nov 18 11:00:00 CET 2026",
+        "retrieved_at": "2026-12-16T14:02:40.679642+00:00",
+        "cached": true
+      },
+      "calculations": [
+        {
+          "id": "c-latest-o1",
+          "kind": "latest",
+          "label": "Último valor · España",
+          "inputs": [
+            "o1"
+          ],
+          "value": 84.052585,
+          "unit": "años",
+          "period": "2025-01-01"
+        }
+      ],
+      "warnings": [
+        "Esperanza de vida al nacer, ambos sexos. Serie anual larga y estable."
+      ],
+      "trace": [
+        {
+          "tool": "ine_select_operation",
+          "input": "Tablas de Mortalidad",
+          "output": "Respuesta recibida",
+          "duration_ms": 2679
+        },
+        {
+          "tool": "ine_select_multiple_tables",
+          "input": "Operación 197",
+          "output": "Respuesta recibida",
+          "duration_ms": 522
+        },
+        {
+          "tool": "ine_select_multiple_table_groups",
+          "input": "Tabla 27153",
+          "output": "Respuesta recibida",
+          "duration_ms": 678
+        },
+        {
+          "tool": "ine_select_multiple_values",
+          "input": "3 dimensiones",
+          "output": "Respuesta recibida",
+          "duration_ms": 1146
+        },
+        {
+          "tool": "ine_select_multiple_table_data",
+          "input": "Tabla 27153 · 1 selecciones",
+          "output": "1 observaciones utilizables",
+          "duration_ms": 399
+        }
+      ],
+      "plan": {
+        "indicator": "life_expectancy",
+        "territories": [
+          "España"
+        ],
+        "territorial_level": "national",
+        "breakdowns": [],
+        "period": {
+          "years": [],
+          "count": 1,
+          "open_range": false,
+          "frequency": null
+        },
+        "comparison": false,
+        "ranking": false,
+        "analyses": [
+          "latest",
+          "series"
+        ]
+      }
+    }
+  },
+  {
+    "id": "vegetative",
+    "label": "Saldo vegetativo",
+    "question": "¿Cuál es el saldo vegetativo por mil habitantes en España?",
+    "result": {
+      "status": "ok",
+      "answer": "España: −2,46 por mil habitantes (2025-01-01).",
+      "interpretation": "Saldo vegetativo por mil habitantes · España (ámbito estatal) · últimos periodos disponibles · frecuencia anual",
+      "answer_inputs": [
+        "o1"
+      ],
+      "series": [
+        {
+          "name": "España",
+          "points": [
+            {
+              "id": "o1",
+              "territory": "España",
+              "period": "2025-01-01",
+              "value": -2.46,
+              "unit": "por mil habitantes",
+              "status": "Definitivo"
+            }
+          ]
+        }
+      ],
+      "table": [
+        {
+          "id": "o1",
+          "territory": "España",
+          "period": "2025-01-01",
+          "value": -2.46,
+          "unit": "por mil habitantes",
+          "status": "Definitivo"
+        }
+      ],
+      "chart": {
+        "type": "bar",
+        "title": "Saldo vegetativo por mil habitantes"
+      },
+      "source": {
+        "operation": "Indicadores Demográficos Básicos",
+        "operation_id": "33",
+        "table": "Saldo Vegetativo por mil habitantes",
+        "table_id": "1416",
+        "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=1416",
+        "filters": {
+          "España": [
+            "Total Nacional"
+          ]
+        },
+        "filter_ids": {
+          "España": [
+            "349:16473"
+          ]
+        },
+        "capability_ids": [
+          "vegetative.total.national"
+        ],
+        "frequency": "Anual",
+        "period": "2025-01-01 a 2025-01-01",
+        "status": "Definitivo",
+        "table_updated": "Tue Nov 24 11:00:00 CET 2026",
+        "retrieved_at": "2026-12-16T14:02:47.332592+00:00",
+        "cached": true
+      },
+      "calculations": [
+        {
+          "id": "c-latest-o1",
+          "kind": "latest",
+          "label": "Último valor · España",
+          "inputs": [
+            "o1"
+          ],
+          "value": -2.46,
+          "unit": "por mil habitantes",
+          "period": "2025-01-01"
+        }
+      ],
+      "warnings": [
+        "Saldo vegetativo por mil habitantes (nacimientos menos defunciones por cada mil habitantes). Serie anual; no es la cifra absoluta de personas."
+      ],
+      "trace": [
+        {
+          "tool": "ine_select_operation",
+          "input": "Indicadores Demográficos Básicos",
+          "output": "Respuesta recibida",
+          "duration_ms": 2159
+        },
+        {
+          "tool": "ine_select_multiple_tables",
+          "input": "Operación 33",
+          "output": "Respuesta recibida",
+          "duration_ms": 7936
+        },
+        {
+          "tool": "ine_select_multiple_table_groups",
+          "input": "Tabla 1416",
+          "output": "Respuesta recibida",
+          "duration_ms": 546
+        },
+        {
+          "tool": "ine_select_multiple_values",
+          "input": "1 dimensiones",
+          "output": "Respuesta recibida",
+          "duration_ms": 481
+        },
+        {
+          "tool": "ine_select_multiple_table_data",
+          "input": "Tabla 1416 · 1 selecciones",
+          "output": "1 observaciones utilizables",
+          "duration_ms": 455
+        }
+      ],
+      "plan": {
+        "indicator": "vegetative",
+        "territories": [
+          "España"
+        ],
+        "territorial_level": "national",
+        "breakdowns": [],
+        "period": {
+          "years": [],
+          "count": 1,
+          "open_range": false,
+          "frequency": null
         },
         "comparison": false,
         "ranking": false,

@@ -44,13 +44,23 @@ Indicadores posibles (campo "indicator"):
   en cualquier comunidad autónoma; variación mensual del IPC en España y en
   cualquier comunidad; IPC anual de cualquier provincia.
 - "epa": tasa de paro. Desgloses verificados: menores de 25 años (España y Andalucía);
-  mujeres de 20 a 24 años en Andalucía.
+  mujeres de 20 a 24 años en Andalucía; mujeres y hombres (total).
 - "population": población residente. Desgloses verificados: mujeres de 25 años en Madrid;
   cualquier provincia.
 - "housing": variación anual del precio de la vivienda. Desgloses verificados: vivienda
   nueva en España; vivienda de segunda mano en España y en cualquier comunidad.
 - "wages": ganancia media anual. Desgloses verificados: mujeres en Galicia; hombres en
   España y en cualquier comunidad; mediana salarial en España y en cualquier comunidad.
+- "tourism": viajeros y pernoctaciones en hoteles. Desglose verificado: pernoctaciones.
+- "arrivals": turistas internacionales con pernoctación. Solo seis comunidades tienen
+  desglose propio: Andalucía, Balears (Illes), Canarias, Cataluña, Comunitat Valenciana y Madrid.
+- "employed": ocupados. Desgloses verificados: mujeres y hombres.
+- "active": activos. Desgloses verificados: mujeres y hombres.
+- "births": nacimientos.
+- "deaths": defunciones. Solo ámbito nacional.
+- "life_expectancy": esperanza de vida al nacer.
+- "vegetative": saldo vegetativo por mil habitantes (nacimientos menos defunciones por cada
+  mil habitantes; no es una cifra absoluta de personas).
 
 Territorios válidos: España y las comunidades autónomas españolas con su nombre oficial
 (p. ej. "Madrid", "Cataluña", "Andalucía", "Balears, Illes", "Comunitat Valenciana", "País Vasco").
@@ -79,7 +89,9 @@ Reglas:
   vivienda de segunda mano: {"dimension": "General, vivienda nueva y de segunda mano", "value": "Vivienda segunda mano"};
   salario mujeres: {"dimension": "Sexo", "value": "Mujeres"};
   salario hombres: {"dimension": "Sexo", "value": "Hombres"};
-  mediana salarial: {"dimension": "Medidas y percentiles", "value": "Mediana"}.
+  mediana salarial: {"dimension": "Medidas y percentiles", "value": "Mediana"};
+  pernoctaciones: {"dimension": "Viajeros y pernoctaciones", "value": "Pernoctaciones"};
+  paro, ocupados o activos por sexo: {"dimension": "Sexo", "value": "Mujeres"} o "Hombres".
 - Variación mensual del IPC solo si la pregunta lo dice explícitamente («este mes»,
   «mensual», «respecto al mes pasado»). Una mención suelta de un mes («IPC noviembre»,
   «IPC noviembre 2026») es la variación anual del último periodo publicado, sin
