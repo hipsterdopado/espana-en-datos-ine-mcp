@@ -42,17 +42,28 @@ CASES = (
     ("population", "59589", "Sevilla", {}),
     ("ipc", "76154", "Barcelona", {}),
     ("ipc", "76154", "Sevilla", {}),
+    # Fase 4: series largas y rangos libres (IPC mensual) y proyecciones.
+    ("ipc", "79181", "España", {}, {"date": "20160101:20261231"}),
+    ("ipc", "79181", "España", {}, {"date": "20240301:20240630"}),
+    ("projection", "36643", "España", {}, {"date": "20500101:20501231"}),
+    ("projection", "36680", "Madrid", {}, {"date": "20400101:20401231"}),
+    ("projection", "36680", "Andalucía", {}, {"date": "20400101:20401231"}),
+    ("households", "54562", "España", {}, {"date": "20400101:20401231"}),
+    ("households", "54562", "Madrid", {}, {"date": "20400101:20401231"}),
 )
 TABLE_SEARCH = {"ipc": ["general grupos"], "epa": ["tasas paro"], "population": ["población residente"],
-          "housing": ["vivienda nueva"], "wages": ["medias y percentiles"]}
+          "housing": ["vivienda nueva"], "wages": ["medias y percentiles"],
+          "projection": ["población residente"], "households": ["hogares"]}
 
 
 async def discover(case):
-    key, table_id, territory, dimensions = case
+    key, table_id, territory, dimensions = case[:4]
+    period = case[4] if len(case) > 4 else {"nult": 6}
     recipe = next(r for r in RECIPES if r.key == key)
     started = time.monotonic()
     evidence = {"table_id": table_id, "domain": key, "territory": territory,
-                "requested_labels": dimensions, "verified_at": datetime.now(UTC).isoformat()}
+                "requested_labels": dimensions, "period": period,
+                "verified_at": datetime.now(UTC).isoformat()}
     async with asyncio.timeout(100), session() as client:
         recorder = Recorder(client)
 
@@ -79,7 +90,10 @@ async def discover(case):
         for group in groups:
             label = name(group)
             aliases = aliases_for(label, territory, key)
-            if "provincia" in label or "municipio" in label:
+            # Dimensiones geográficas mixtas (PROH: CCAA y provincias en una
+            # sola variable): manda el alias autonómico, no el provincial.
+            if ("provincia" in label or "municipio" in label) and not re.search(
+                    r"comunidades|autonom", label):
                 aliases = [territory, f"{territory}, Comunidad de"]
             for pattern, requested in dimensions.items():
                 if re.search(pattern, label) and not re.search("comunidades|autonom", label):
@@ -101,7 +115,7 @@ async def discover(case):
             pairs.append(pair)
         else:
             evidence["filters"] = filters
-            payload = await call(4, {"requests": [{"table_id": table_id, "tv": pairs, "nult": 6}],
+            payload = await call(4, {"requests": [{"table_id": table_id, "tv": pairs, **period}],
                                      "det": 2, "tip": "AM"})
             segment = payload["results"][0]
             if "error" in segment:
@@ -118,11 +132,21 @@ async def discover(case):
 
 
 async def main():
+    import sys
+
+    target = ROOT / "evals/capabilities-evidence.json.gz"
+    # Modo «probar un caso suelto» (Fase 0): python -m evals.discover 36643
+    # re-graba solo los casos de esa tabla y los fusiona con la evidencia.
+    selected = CASES
+    if len(sys.argv) > 1:
+        selected = [case for case in CASES if case[1] == sys.argv[1]]
+        if not selected:
+            raise SystemExit(f"Sin casos para la tabla {sys.argv[1]}.")
     semaphore = asyncio.Semaphore(3)
     async def limited(case):
         async with semaphore:
             return await discover(case)
-    gathered = await asyncio.gather(*(limited(case) for case in CASES), return_exceptions=True)
+    gathered = await asyncio.gather(*(limited(case) for case in selected), return_exceptions=True)
     failures = [item for item in gathered if isinstance(item, Exception)]
     if failures:
         for failure in failures:
@@ -133,7 +157,18 @@ async def main():
     incomplete = [entry["table_id"] for entry in gathered if "result" not in entry]
     if incomplete:
         raise SystemExit(f"Extracción incompleta en {incomplete}. Se conserva la grabación anterior.")
-    target = ROOT / "evals/capabilities-evidence.json.gz"
+    if len(sys.argv) > 1 and target.exists():
+        previous = json.loads(gzip.decompress(target.read_bytes()))
+        keys = {(entry["table_id"], entry["territory"],
+                 json.dumps(entry["requested_labels"], sort_keys=True),
+                 json.dumps(entry.get("period", {"nult": 6}), sort_keys=True))
+                for entry in gathered}
+        merged = [entry for entry in previous
+                  if (entry["table_id"], entry["territory"],
+                      json.dumps(entry["requested_labels"], sort_keys=True),
+                      json.dumps(entry.get("period", {"nult": 6}), sort_keys=True)) not in keys]
+        merged.extend(gathered)
+        gathered = merged
     target.write_bytes(gzip.compress(json.dumps(gathered, ensure_ascii=False).encode(), mtime=0))
 
 

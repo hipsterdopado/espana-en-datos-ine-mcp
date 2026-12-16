@@ -16,10 +16,26 @@ Fases 0 y 1, con consultas al MCP oficial el 10 de diciembre de 2026 (Fase 0) y 
 | Población | Población residente, personas | Municipio, anual a 1 de enero | Total en el municipio de Madrid | Aplazar. El catálogo consultado contiene 83 municipios y el contrato prueba Madrid. [79543](https://www.ine.es/jaxiT3/Tabla.htm?t=79543) |
 | Vivienda | Variación anual del IPV, % | España y comunidades, trimestral | Vivienda nueva en España y vivienda de segunda mano en España y Madrid sobre la tabla de la receta general | Proponer vivienda nueva y segunda mano. [80270](https://www.ine.es/jaxiT3/Tabla.htm?t=80270) |
 | Salarios | Ganancia media anual, euros corrientes | España y comunidades, anual | Media de mujeres en Galicia, de hombres en España y Galicia, y mediana en España y Galicia sobre la tabla de la receta total | Proponer sexo y mediana. [28191](https://www.ine.es/jaxiT3/Tabla.htm?t=28191) |
+| Población proyectada | Población residente proyectada, personas | España y comunidades, anual | Total en España y en Madrid y Andalucía, años 2040 y 2050 | Proyección oficial del INE (2026–2076), no un dato observado: la respuesta va siempre etiquetada como proyección. [36643](https://www.ine.es/jaxiT3/Tabla.htm?t=36643) · [36680](https://www.ine.es/jaxiT3/Tabla.htm?t=36680) |
+| Hogares proyectados | Hogares proyectados, hogares | España y comunidades, anual | Total en España y en Madrid, año 2040 | Proyección oficial del INE (2026–2041), no un dato observado: la respuesta va siempre etiquetada como proyección. [54562](https://www.ine.es/jaxiT3/Tabla.htm?t=54562) |
+
+## Fase 4: series largas, rangos libres y proyecciones
+
+El registro pasa de 28 a **32 capacidades** (7 dominios, 14 tablas) y la
+grabación de evidencia de 28 a **36 casos**. Detalle en
+[docs/fase-4.md](fase-4.md): rangos libres con meses (`date_range`),
+«últimos N meses/años», topes de ventana por dominio con aviso de cambio de
+base, verificador de rankings y multi-indicador, gráficos y CSV en Telegram,
+y las proyecciones oficiales PROP/PROH como única excepción a la guarda de
+años futuros.
 
 ## Límites confirmados
 
 | Caso | Tratamiento |
+| --- | --- |
+| Series largas y cambios de base | Cada dominio tiene una ventana máxima en el registro (`windows` en `capabilities.json`: 15 años para el IPC, 25 para paro, población, vivienda y salarios). Si la ventana cruza un cambio de base o de metodología (IPC 2002–2022, EPA 2005 y 2021, IPV 2015), la respuesta lo advierte. |
+| Proyecciones oficiales | La única excepción a la guarda de años futuros: PROP cubre 2026–2076 y PROH 2026–2041, verificados en vivo. Fuera de ese horizonte, sin año, o para otros indicadores, la proyección se rechaza. Toda respuesta va etiquetada como proyección oficial, nunca como dato observado. |
+| Rankings | El verificador compara territorios en el último periodo común, pero la consulta sigue limitada a cuatro territorios: un ranking con un solo territorio no es verificable y se dice así. |
 | --- | --- |
 | «Paro juvenil» en España frente a una comunidad | Mostrar la definición «Menores de 25 años». La tabla nacional 72986 devuelve franjas distintas y carece de esa etiqueta exacta. La 72988 devuelve esa categoría para ambos territorios. |
 | «¿Y solo mujeres?» después de una comparación juvenil | El catálogo admite sexo y edad. El contrato de mujeres de 20 a 24 años en Andalucía verifica esa combinación concreta. El seguimiento con mujeres menores de 25 años en ambos territorios requerirá comprobar las observaciones de ese cruce. |

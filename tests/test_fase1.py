@@ -33,11 +33,16 @@ def test_monthly_ipc_variation_regional():
 
 
 def test_bare_month_stays_annual_variation():
-    # «IPC noviembre» no menciona «mensual»: el enrutador lo rechaza y lo
-    # resuelve el planificador como variación anual (comportamiento verificado
-    # en producción). Aquí solo se comprueba que no se cuela como mensual.
-    with pytest.raises(Unresolved):
-        route("IPC noviembre")
+    # «IPC noviembre» no menciona «mensual»: no se cuela como variación
+    # mensual. Sin año, el mes es relleno y la pregunta equivale al último
+    # IPC: el enrutador la resuelve como variación anual del último periodo
+    # publicado (Fase 4), sin llamar al planificador.
+    intent = route("IPC noviembre")
+    assert intent.recipe.key == "ipc"
+    assert intent.resolved.capability_ids == ("ipc.general.national",)
+    assert all(item.value != "Variación mensual"
+               for item in intent.resolved.plan.breakdowns)
+    assert "Variación anual del IPC" in intent.interpretation
 
 
 def test_second_hand_housing_resolves():

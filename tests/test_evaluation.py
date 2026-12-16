@@ -43,6 +43,10 @@ def test_questions(case):
     assert intent.recipe.key == case["domain"]
     assert list(intent.territories) == case["territories"]
     assert list(intent.years) == case["years"]
+    if "date_range" in case:
+        assert list(intent.date_range) == case["date_range"]
+    if "count" in case:
+        assert intent.resolved.plan.period.count == case["count"]
     if case["mode"] != "contract":
         return
 

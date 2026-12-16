@@ -31,13 +31,44 @@ HELP_TEXT = (
     "Ejemplos:\n"
     "• ¿Cuál es la población de España en 2025?\n"
     "• ¿Cuánto subió la cesta de la compra en Madrid en 2024?\n"
-    "• Tasa de paro de Andalucía en 2024\n\n"
-    "Cubro inflación (IPC), paro, población, vivienda y salarios, en España, "
-    "por comunidad autónoma y por provincia. También respondo rankings de las "
-    "17 comunidades, la variación mensual del IPC, la vivienda de segunda mano "
-    "y la mediana salarial. No hago predicciones ni cubro municipios. "
-    "También puedes verme en la web: https://espana-en-datos-5q8.pages.dev"
+    "• Tasa de paro de Andalucía en 2024\n"
+    "• ¿Cuántos habitantes tendrá España en 2050 según la proyección del INE?\n\n"
+    "Cubro inflación (IPC), paro, población, vivienda, salarios y las "
+    "proyecciones oficiales de población y hogares, en España, por comunidad "
+    "autónoma y por provincia. También respondo rankings de las 17 comunidades, "
+    "la variación mensual del IPC, la vivienda de segunda mano y la mediana "
+    "salarial. No hago predicciones: las proyecciones son las oficiales del "
+    "INE y van siempre etiquetadas como tales, y no cubro municipios. Cuando "
+    "la respuesta tiene una serie, te envío también el gráfico y el CSV con "
+    "los datos. También puedes verme en la web: "
+    "https://espana-en-datos-5q8.pages.dev"
 )
+
+
+def build_csv(result: dict) -> str:
+    """Mismo CSV que la web: Territorio;Periodo;Valor;Unidad;Estado.
+
+    Columnas y formato idénticos a la exportación de la web (campos entre
+    comillas, CRLF, BOM), para que el archivo se abra igual en Excel.
+    """
+    rows = [["Territorio", "Periodo", "Valor", "Unidad", "Estado"]]
+    for row in result.get("table") or []:
+        rows.append([row.get("territory", ""), row.get("period", ""), row.get("value", ""),
+                     row.get("unit", ""), row.get("status") or ""])
+    lines = []
+    for row in rows:
+        cells = []
+        for field in row:
+            value = str(field)
+            # La protección anti-fórmulas solo se aplica a los campos de
+            # texto, como en la exportación de la web: un valor numérico
+            # negativo (-0,5) es un número, no una fórmula, y con el
+            # apóstrofo Excel lo trataría como texto.
+            if isinstance(field, str) and value[:1] in ("=", "+", "@", "-"):
+                value = "'" + value
+            cells.append('"' + value.replace('"', '""') + '"')
+        lines.append(",".join(cells))
+    return "\ufeff" + "\r\n".join(lines) + "\r\n"
 
 
 def format_result(result: dict) -> str:
@@ -109,6 +140,40 @@ async def send_message(chat_id: int, text: str) -> None:
         LOGGER.warning("No se pudo enviar el mensaje de Telegram: %s", type(exc).__name__)
 
 
+async def send_photo(chat_id: int, image: bytes, caption: str) -> None:
+    """Envía el gráfico como foto. Sin token o sin imagen, no hace nada."""
+    token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    if not token or not image:
+        return
+    try:
+        async with httpx.AsyncClient(timeout=30) as client:
+            response = await client.post(
+                f"{TELEGRAM_API}/bot{token}/sendPhoto",
+                data={"chat_id": str(chat_id), "caption": caption[:1024]},
+                files={"photo": ("espana-en-datos.png", image, "image/png")},
+            )
+            response.raise_for_status()
+    except Exception as exc:
+        LOGGER.warning("No se pudo enviar el gráfico de Telegram: %s", type(exc).__name__)
+
+
+async def send_document(chat_id: int, content: str, filename: str) -> None:
+    """Envía el CSV con los datos. Sin token, no hace nada."""
+    token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    if not token:
+        return
+    try:
+        async with httpx.AsyncClient(timeout=30) as client:
+            response = await client.post(
+                f"{TELEGRAM_API}/bot{token}/sendDocument",
+                data={"chat_id": str(chat_id)},
+                files={"document": (filename, content.encode("utf-8"), "text/csv")},
+            )
+            response.raise_for_status()
+    except Exception as exc:
+        LOGGER.warning("No se pudo enviar el CSV de Telegram: %s", type(exc).__name__)
+
+
 def _rate_limited(chat_id: int) -> bool:
     """Mismo límite que la web (RATE por minuto), por chat en vez de por IP."""
     now = time.monotonic()
@@ -146,3 +211,10 @@ async def handle_update(update: dict, request) -> None:
         return
     result = await execute_query(text, request)
     await send_message(chat_id, format_result(result))
+    if result.get("status") == "ok" and result.get("table"):
+        from .chart import render_chart
+
+        image = render_chart(result)
+        if image:
+            await send_photo(chat_id, image, result.get("answer", "")[:1024])
+        await send_document(chat_id, build_csv(result), "espana-en-datos.csv")

@@ -20,7 +20,7 @@ from .analysis import calculate
 from .llm import resolve_ambiguous
 from .models import AnalysisResult
 from .recipes import RECIPES, Unresolved, intent_from_plan, route
-from .verifier import verify_claim
+from .verifier import detect_indicators, verify_claim, verify_multi_indicator
 
 ROOT = Path(__file__).resolve().parents[1]
 TTL = float(os.getenv("CACHE_TTL", "900"))
@@ -138,6 +138,28 @@ def calculations(rows, intent):
     return calculate(rows, intent)
 
 
+def base_change_warning(intent):
+    """Advierte si la ventana cruza un cambio de base o metodología."""
+    from .capabilities import REGISTRY
+
+    window = REGISTRY.windows.get(intent.recipe.key)
+    if window is None:
+        return None
+    if intent.date_range:
+        start_year, end_year = int(intent.date_range[0][:4]), int(intent.date_range[1][:4])
+    elif intent.years:
+        start_year, end_year = intent.years[0], intent.years[-1]
+    else:
+        return None
+    crossed = [year for year in window.base_changes if start_year < year <= end_year]
+    if not crossed:
+        return None
+    years = ", ".join(map(str, crossed))
+    return (f"La ventana cruza un cambio de base o de metodología ({years}) en "
+            f"{intent.recipe.label.lower()}: el INE enlaza la serie, pero la "
+            "metodología puede haber cambiado.")
+
+
 def build_result(intent, rows, source, trace):
     latest = [next(r for r in reversed(rows) if r["territory"] == territory)
               for territory in intent.territories]
@@ -154,8 +176,13 @@ def build_result(intent, rows, source, trace):
     if primary:
         answer += f' {primary["label"]}: {number(primary["value"])} {primary["unit"]}'.rstrip(".") + "."
     warnings = list(intent.resolved.compatibility) if intent.resolved else []
-    if intent.open_range and any(max(p)[:4] != str(intent.years[-1]) for p in periods):
+    base_warning = base_change_warning(intent)
+    if base_warning:
+        warnings.append(base_warning)
+    if intent.open_range and intent.years and any(max(p)[:4] != str(intent.years[-1]) for p in periods):
         warnings.append("Alguna serie aún no tiene observaciones para el año actual. Se muestra hasta el último dato publicado.")
+    if intent.open_range and intent.date_range and any(max(p) < intent.date_range[1] for p in periods):
+        warnings.append("Alguna serie aún no tiene observaciones hasta el mes actual. Se muestra hasta el último dato publicado.")
     if len(periods) > 1 and any(p != periods[0] for p in periods):
         warnings.append("Las series cubren periodos distintos. Las comparaciones territoriales usan únicamente fechas comunes.")
     return AnalysisResult(
@@ -284,6 +311,20 @@ async def telegram_webhook(request: Request):
 async def verify(body: ClaimRequest, request: Request):
     trace = []
     try:
+        indicators = detect_indicators(body.claim)
+        if len(indicators) >= 2:
+            # Verificador multi-indicador (Fase 4): una consulta por
+            # indicador, cada una con su propio contrato, y un veredicto
+            # conjunto sobre todas las cifras de la afirmación.
+            results = []
+            for key in indicators:
+                intent = route(body.claim, hint=key)
+                if SLOTS.locked():
+                    raise Unresolved("busy", "El servicio está atendiendo otras consultas.")
+                rows, source = await query_mcp(intent, trace, request)
+                results.append(build_result(intent, rows, source, trace))
+            verdict = verify_multi_indicator(body.claim, results)
+            return {**verdict.model_dump(mode="json"), "status": "ok", "result": results}
         intent = route(body.claim)
         if SLOTS.locked():
             raise Unresolved("busy", "El servicio está atendiendo otras consultas.")

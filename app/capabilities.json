@@ -31,6 +31,51 @@
     {"id":"wages.men.national","domain":"wages","operation":"EAES","table":"28191","level":"national","frequency":"Anual","unit":"Euros","synonyms":["ganancia media anual de hombres"],"filters":{"Sexo":"Hombres","Medidas y percentiles":"Media"},"territories":["España"],"decision":"candidate","compatibility":"Media en euros corrientes."},
     {"id":"wages.men.regional","domain":"wages","operation":"EAES","table":"28191","level":"regional","frequency":"Anual","unit":"Euros","synonyms":["ganancia media anual de hombres"],"filters":{"Sexo":"Hombres","Medidas y percentiles":"Media"},"territories":["Andalucía","Aragón","Asturias","Balears, Illes","Canarias","Cantabria","Castilla y León","Castilla-La Mancha","Cataluña","Comunitat Valenciana","Extremadura","Galicia","Madrid","Murcia","Navarra","País Vasco","La Rioja"],"decision":"candidate","compatibility":"Media en euros corrientes; Ceuta y Melilla no figuran en esta tabla."},
     {"id":"wages.median.national","domain":"wages","operation":"EAES","table":"28191","level":"national","frequency":"Anual","unit":"Euros","synonyms":["mediana salarial anual","salario mediano anual"],"filters":{"Sexo":"Ambos sexos","Medidas y percentiles":"Mediana"},"territories":["España"],"decision":"candidate","compatibility":"Mediana en euros corrientes; la mitad gana más y la mitad menos."},
-    {"id":"wages.median.regional","domain":"wages","operation":"EAES","table":"28191","level":"regional","frequency":"Anual","unit":"Euros","synonyms":["mediana salarial anual","salario mediano anual"],"filters":{"Sexo":"Ambos sexos","Medidas y percentiles":"Mediana"},"territories":["Andalucía","Aragón","Asturias","Balears, Illes","Canarias","Cantabria","Castilla y León","Castilla-La Mancha","Cataluña","Comunitat Valenciana","Extremadura","Galicia","Madrid","Murcia","Navarra","País Vasco","La Rioja"],"decision":"candidate","compatibility":"Mediana en euros corrientes; Ceuta y Melilla no figuran en esta tabla."}
-  ]
+    {"id":"wages.median.regional","domain":"wages","operation":"EAES","table":"28191","level":"regional","frequency":"Anual","unit":"Euros","synonyms":["mediana salarial anual","salario mediano anual"],"filters":{"Sexo":"Ambos sexos","Medidas y percentiles":"Mediana"},"territories":["Andalucía","Aragón","Asturias","Balears, Illes","Canarias","Cantabria","Castilla y León","Castilla-La Mancha","Cataluña","Comunitat Valenciana","Extremadura","Galicia","Madrid","Murcia","Navarra","País Vasco","La Rioja"],"decision":"candidate","compatibility":"Mediana en euros corrientes; Ceuta y Melilla no figuran en esta tabla."},
+    {"id":"projection.total.national","domain":"projection","operation":"PROP","table":"36643","level":"national","frequency":"Anual","unit":"Personas","synonyms":["población proyectada","habitantes futuros","proyección de población"],"filters":{"Sexo":"Total","Edad":"Todas las edades"},"decision":"baseline","compatibility":"Proyección oficial del INE (2026–2076): cifra proyectada, no un dato observado."},
+    {"id":"projection.total.regional","domain":"projection","operation":"PROP","table":"36680","level":"regional","frequency":"Anual","unit":"Personas","synonyms":["población proyectada por comunidad autónoma"],"filters":{"Sexo":"Total","Edad":"Todas las edades"},"decision":"candidate","compatibility":"Proyección oficial del INE (2026–2076): cifra proyectada, no un dato observado."},
+    {"id":"households.total.national","domain":"households","operation":"PROH","table":"54562","level":"national","frequency":"Anual","unit":"Hogares","synonyms":["hogares proyectados","número de hogares futuro","proyección de hogares"],"filters":{"Tamaño del hogar":"Total"},"decision":"baseline","compatibility":"Proyección oficial del INE (2026–2041): cifra proyectada, no un dato observado."},
+    {"id":"households.total.regional","domain":"households","operation":"PROH","table":"54562","level":"regional","frequency":"Anual","unit":"Hogares","synonyms":["hogares proyectados por comunidad autónoma"],"filters":{"Tamaño del hogar":"Total"},"decision":"candidate","compatibility":"Proyección oficial del INE (2026–2041): cifra proyectada, no un dato observado."}
+  ],
+  "windows": {
+  "ipc": {
+    "max_years": 15,
+    "base_changes": [
+      2002,
+      2007,
+      2012,
+      2017,
+      2022
+    ]
+  },
+  "epa": {
+    "max_years": 25,
+    "base_changes": [
+      2005,
+      2021
+    ]
+  },
+  "population": {
+    "max_years": 25,
+    "base_changes": []
+  },
+  "housing": {
+    "max_years": 25,
+    "base_changes": [
+      2015
+    ]
+  },
+  "wages": {
+    "max_years": 25,
+    "base_changes": []
+  },
+  "projection": {
+    "max_years": 50,
+    "base_changes": []
+  },
+  "households": {
+    "max_years": 15,
+    "base_changes": []
+  }
+}
 }

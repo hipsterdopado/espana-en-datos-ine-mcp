@@ -76,12 +76,14 @@ def ipc_plan(years=(2026,)):
                      analyses=("latest", "series"))
 
 
-def test_short_ipc_with_year_resolved_by_planner(monkeypatch):
+def test_short_ipc_month_resolves_deterministically(monkeypatch):
+    # Fase 4: «IPC noviembre 2026» ya lo resuelve el enrutador determinista
+    # con un rango mensual; el planificador no llega a intervenir.
     calls = install_fake_planner(monkeypatch, ipc_plan((2026,)))
     install_fake_query(monkeypatch, ipc_rows(), "79181")
     response = post_question("IPC noviembre 2026")
     assert response.status_code == 200
-    assert calls == ["IPC noviembre 2026"]
+    assert calls == []
     body = response.json()
     assert body["status"] == "ok"
     assert body["answer"].startswith("España: 4 % (2026-11-01)")
@@ -89,12 +91,13 @@ def test_short_ipc_with_year_resolved_by_planner(monkeypatch):
     assert body["source"]["url"] == "https://www.ine.es/jaxiT3/Tabla.htm?t=79181"
 
 
-def test_short_ipc_without_year_resolves_to_latest(monkeypatch):
+def test_short_ipc_month_without_year_resolves_to_latest(monkeypatch):
+    # Sin año, el mes es relleno y la pregunta equivale al último IPC.
     calls = install_fake_planner(monkeypatch, ipc_plan(()))
     install_fake_query(monkeypatch, ipc_rows(), "79181")
     response = post_question("IPC noviembre")
     assert response.status_code == 200
-    assert calls == ["IPC noviembre"]
+    assert calls == []
     body = response.json()
     assert body["status"] == "ok"
     assert body["answer"].startswith("España: 4 % (2026-11-01)")
@@ -127,7 +130,14 @@ def test_short_population_question_needs_no_planner(monkeypatch):
 
 
 def test_planner_unknown_keeps_original_unsupported(monkeypatch):
+    # El test solo era válido si el planificador llegaba a consultarse:
+    # sin la aserción sobre `calls`, pasaba igual aunque execute_query
+    # dejara de llamar al fallback. Ahora se exige que se consulte y que
+    # su «unknown» conserve la respuesta determinista original.
+    calls = []
+
     async def unknown_resolve(question, previous=None):
+        calls.append(question)
         return None, []
 
     monkeypatch.setattr(main, "resolve_ambiguous", unknown_resolve)
@@ -138,16 +148,27 @@ def test_planner_unknown_keeps_original_unsupported(monkeypatch):
         raise AssertionError("no debe consultar el INE")
 
     monkeypatch.setattr(ine, "query", failing_query)
-    response = post_question("IPC noviembre 2026")
+    response = post_question("Predice el IPC de España")
     assert response.status_code == 200
+    assert calls == ["Predice el IPC de España"]
     assert queried == []
     body = response.json()
     assert body["status"] == "unsupported"
-    assert body["answer"] == "La combinación solicitada no forma parte de las capacidades verificadas."
+    assert body["answer"] == "Solo se consultan observaciones publicadas por el INE."
 
 
 def test_no_llm_provider_keeps_original_unsupported(monkeypatch):
-    # resolve_ambiguous real, con LLM_PROVIDER=none: no hay planificador.
+    # Como el anterior: se espía el resolve_ambiguous real (LLM_PROVIDER
+    # =none por el fixture) para probar que el fallback se ejecuta y
+    # devuelve None, en vez de pasar por alto que nunca se llamara.
+    calls = []
+    real_resolve = main.resolve_ambiguous
+
+    async def spy_resolve(question, previous=None):
+        calls.append(question)
+        return await real_resolve(question, previous)
+
+    monkeypatch.setattr(main, "resolve_ambiguous", spy_resolve)
     queried = []
 
     async def failing_query(intent, trace):
@@ -155,12 +176,13 @@ def test_no_llm_provider_keeps_original_unsupported(monkeypatch):
         raise AssertionError("no debe consultar el INE")
 
     monkeypatch.setattr(ine, "query", failing_query)
-    response = post_question("IPC noviembre 2026")
+    response = post_question("Predice el IPC de España")
     assert response.status_code == 200
+    assert calls == ["Predice el IPC de España"]
     assert queried == []
     body = response.json()
     assert body["status"] == "unsupported"
-    assert body["answer"] == "La combinación solicitada no forma parte de las capacidades verificadas."
+    assert body["answer"] == "Solo se consultan observaciones publicadas por el INE."
 
 
 def test_short_prediction_still_rejected(monkeypatch):
@@ -172,6 +194,18 @@ def test_short_prediction_still_rejected(monkeypatch):
     body = response.json()
     assert body["status"] == "unsupported"
     assert body["answer"] == "Solo se consultan observaciones publicadas por el INE."
+
+
+def test_last_months_over_100_is_rejected_at_api_level(monkeypatch):
+    # «Últimos 150 meses» ya no cae en el ValidationError de PeriodSelection
+    # (que la API convertía en «ambiguous» / «El plan editado contiene
+    # valores incompatibles»): el enrutador lo rechaza con unsupported y
+    # el mensaje del límite de 100 periodos.
+    response = post_question("Inflación de España en los últimos 150 meses")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "unsupported"
+    assert body["answer"] == "El límite es de 100 periodos en una sola consulta."
 
 
 def test_plan_override_is_not_sent_to_planner(monkeypatch):

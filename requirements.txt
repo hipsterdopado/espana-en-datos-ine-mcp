@@ -3,3 +3,4 @@ uvicorn==0.56.0
 pydantic==2.14.4
 httpx==0.29.0
 mcp[cli]==2.3.0
+matplotlib==3.9.2
