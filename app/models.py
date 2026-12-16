@@ -1,4 +1,5 @@
 from enum import StrEnum
+import re
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -6,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Domain = Literal["ipc", "epa", "population", "housing", "wages", "rent",
                  "rent_reference", "mortgages", "sales", "pib", "ipca", "tourism", "arrivals",
-                 "employed", "active", "births", "deaths", "life_expectancy", "vegetative"]
+                 "employed", "active", "births", "deaths", "life_expectancy", "vegetative", "projection", "households"]
 TerritorialLevel = Literal["national", "regional", "province", "municipality"]
 Frequency = Literal["Mensual", "Trimestral", "Anual"]
 AnalysisKind = Literal[
@@ -29,13 +30,25 @@ class PeriodSelection(FrozenModel):
     count: int = Field(default=1, ge=1, le=100)
     open_range: bool = False
     frequency: Frequency | None = None
+    # Rango libre de fechas (ISO YYYY-MM-DD) para series largas y rangos
+    # mensuales: «entre marzo y junio de 2024», «desde marzo de 2020».
+    # Cuando está presente, «years» queda vacío y el rango manda.
+    date_range: tuple[str, str] | None = None
 
     @model_validator(mode="after")
     def ordered_unique_years(self):
         if self.years != tuple(sorted(set(self.years))):
             raise ValueError("Los años deben ser únicos y estar ordenados.")
-        if self.open_range and not self.years:
+        if self.open_range and not self.years and not self.date_range:
             raise ValueError("Un intervalo abierto necesita un año inicial.")
+        if self.date_range is not None:
+            start, end = self.date_range
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", start) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", end):
+                raise ValueError("El rango de fechas debe usar el formato AAAA-MM-DD.")
+            if start > end:
+                raise ValueError("La fecha inicial del rango no puede ser posterior a la final.")
+            if self.years:
+                raise ValueError("El rango de fechas sustituye a la lista de años.")
         return self
 
 
@@ -74,9 +87,9 @@ class ResolvedQuery(FrozenModel):
     frequency: Frequency
     registry_unit: Literal["Tasas", "Personas", "Euros", "Índice", "Hipotecas", "Vivienda",
                            "Viajeros", "Pernoctaciones", "Nacimientos", "Años",
-                           "Crecimiento por mil habitantes"]
+                           "Crecimiento por mil habitantes", "Hogares"]
     output_unit: Literal["%", "personas", "€", "hipotecas", "viviendas", "viajeros",
-                         "pernoctaciones", "nacimientos", "años", "por mil habitantes"]
+                         "pernoctaciones", "nacimientos", "años", "por mil habitantes", "hogares"]
     scale_factor: int = 1
     filters: tuple[Breakdown, ...]
     compatibility: tuple[str, ...] = ()

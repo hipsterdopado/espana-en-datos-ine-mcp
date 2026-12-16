@@ -1144,3 +1144,85 @@
   question: Defunciones en Madrid en 2024
   status: unsupported
   mode: guardrail
+- id: ipc-15
+  question: IPC de España entre marzo y junio de 2024
+  domain: ipc
+  territories:
+  - España
+  years: []
+  date_range:
+  - "2024-03-01"
+  - "2024-06-30"
+  mode: routing
+- id: ipc-16
+  question: Inflación de España en los últimos 12 meses
+  domain: ipc
+  territories:
+  - España
+  years: []
+  count: 12
+  mode: routing
+- id: epa-14
+  question: Tasa de paro de España desde 2010
+  domain: epa
+  territories:
+  - España
+  years:
+  - 2010
+  - 2011
+  - 2012
+  - 2013
+  - 2014
+  - 2015
+  - 2016
+  - 2017
+  - 2018
+  - 2019
+  - 2020
+  - 2021
+  - 2022
+  - 2023
+  - 2024
+  - 2025
+  - 2026
+  mode: routing
+- id: projection-01
+  question: ¿Cuántos habitantes tendrá España en 2050 según la proyección del INE?
+  domain: projection
+  territories:
+  - España
+  years:
+  - 2050
+  mode: routing
+- id: projection-02
+  question: Proyección de población de Madrid en 2040
+  domain: projection
+  territories:
+  - Madrid
+  years:
+  - 2040
+  mode: routing
+- id: households-01
+  question: ¿Cuántos hogares habrá en España en 2040 según la proyección del INE?
+  domain: households
+  territories:
+  - España
+  years:
+  - 2040
+  mode: routing
+- id: guard-28
+  question: ¿Cuánto subirá el IPC en 2027?
+  status: unsupported
+  mode: guardrail
+- id: guard-29
+  question: ¿Cuántos habitantes tendrá España en 2100?
+  status: unsupported
+  mode: guardrail
+- id: guard-30
+  question: Proyección de población de España
+  status: ambiguous
+  mode: guardrail
+- id: guard-31
+  question: ¿Cuántos hogares habrá en España en 2050?
+  status: unsupported
+  mode: guardrail

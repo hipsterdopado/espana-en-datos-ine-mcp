@@ -2776,5 +2776,144 @@
         ]
       }
     }
+  },
+  {
+    "id": "projection",
+    "label": "Población proyectada",
+    "question": "¿Cuántos habitantes tendrá España en 2050 según la proyección del INE?",
+    "result": {
+      "status": "ok",
+      "answer": "España: 54 558 627,778841 personas (2050-01-01).",
+      "interpretation": "Población residente proyectada · España (ámbito estatal) · 2050 · frecuencia anual · Proyección oficial del INE (no un dato observado)",
+      "answer_inputs": [
+        "o1"
+      ],
+      "series": [
+        {
+          "name": "España",
+          "points": [
+            {
+              "id": "o1",
+              "territory": "España",
+              "period": "2050-01-01",
+              "value": 54558627.778841,
+              "unit": "personas",
+              "status": "Definitivo"
+            }
+          ]
+        }
+      ],
+      "table": [
+        {
+          "id": "o1",
+          "territory": "España",
+          "period": "2050-01-01",
+          "value": 54558627.778841,
+          "unit": "personas",
+          "status": "Definitivo"
+        }
+      ],
+      "chart": {
+        "type": "bar",
+        "title": "Población residente proyectada"
+      },
+      "source": {
+        "operation": "Proyecciones de Población",
+        "operation_id": "326",
+        "table": "Población residente en España a 1 de enero, por sexo, edad y año",
+        "table_id": "36643",
+        "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=36643",
+        "filters": {
+          "España": [
+            "Total",
+            "Todas las edades"
+          ]
+        },
+        "filter_ids": {
+          "España": [
+            "18:451",
+            "356:15668"
+          ]
+        },
+        "capability_ids": [
+          "projection.total.national"
+        ],
+        "frequency": "Anual",
+        "period": "2050-01-01 a 2050-01-01",
+        "retrieved_at": "2026-12-15T23:41:05.983146+00:00",
+        "cached": true
+      },
+      "calculations": [
+        {
+          "id": "c-latest-o1",
+          "kind": "latest",
+          "label": "Último valor · España",
+          "inputs": [
+            "o1"
+          ],
+          "value": 54558627.778841,
+          "unit": "personas",
+          "period": "2050-01-01"
+        }
+      ],
+      "warnings": [
+        "Proyección oficial del INE (2026–2076): cifra proyectada, no un dato observado."
+      ],
+      "trace": [
+        {
+          "tool": "ine_select_operation",
+          "input": "Proyecciones de Población",
+          "output": "Respuesta recibida",
+          "duration_ms": 2295
+        },
+        {
+          "tool": "ine_select_multiple_tables",
+          "input": "Operación 326",
+          "output": "Respuesta recibida",
+          "duration_ms": 3498
+        },
+        {
+          "tool": "ine_select_multiple_table_groups",
+          "input": "Tabla 36643",
+          "output": "Respuesta recibida",
+          "duration_ms": 618
+        },
+        {
+          "tool": "ine_select_multiple_values",
+          "input": "2 dimensiones",
+          "output": "Respuesta recibida",
+          "duration_ms": 1136
+        },
+        {
+          "tool": "ine_select_multiple_table_data",
+          "input": "Tabla 36643 · 1 selecciones",
+          "output": "1 observaciones utilizables",
+          "duration_ms": 495
+        }
+      ],
+      "plan": {
+        "indicator": "projection",
+        "territories": [
+          "España"
+        ],
+        "territorial_level": "national",
+        "breakdowns": [],
+        "period": {
+          "years": [
+            2050
+          ],
+          "count": 1,
+          "open_range": false,
+          "frequency": null,
+          "date_range": null
+        },
+        "comparison": false,
+        "ranking": false,
+        "analyses": [
+          "latest",
+          "series"
+        ]
+      }
+    }
   }
 ]
