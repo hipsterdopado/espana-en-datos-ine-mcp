@@ -13,8 +13,9 @@ from app.verifier import verify_claim, verify_multi_indicator
 from evals.cases_v2 import ROUTING_CASES
 
 
-def test_registry_has_32_capabilities_and_windows():
-    assert len(REGISTRY.capabilities) == 32
+def test_registry_has_41_capabilities_and_windows():
+    # 37 en main (Fase 2) + 4 de Fase 4 (proyección de población y de hogares).
+    assert len(REGISTRY.capabilities) == 41
     assert {item.id for item in REGISTRY.capabilities} >= {
         "projection.total.national", "projection.total.regional",
         "households.total.national", "households.total.regional"}

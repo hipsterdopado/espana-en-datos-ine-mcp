@@ -5,8 +5,9 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
-Domain = Literal["ipc", "epa", "population", "housing", "wages", "projection", "households"]
-TerritorialLevel = Literal["national", "regional", "province"]
+Domain = Literal["ipc", "epa", "population", "housing", "wages", "rent",
+                 "rent_reference", "mortgages", "sales", "projection", "households"]
+TerritorialLevel = Literal["national", "regional", "province", "municipality"]
 Frequency = Literal["Mensual", "Trimestral", "Anual"]
 AnalysisKind = Literal[
     "latest", "series", "absolute_change", "percentage_change", "percentage_points",
@@ -83,10 +84,13 @@ class ResolvedQuery(FrozenModel):
     operation: str
     table: str = Field(pattern=r"^\d+$")
     frequency: Frequency
-    registry_unit: Literal["Tasas", "Personas", "Euros", "Hogares"]
-    output_unit: Literal["%", "personas", "€", "hogares"]
+    registry_unit: Literal["Tasas", "Personas", "Euros", "Índice", "Hipotecas", "Vivienda", "Hogares"]
+    output_unit: Literal["%", "personas", "€", "hipotecas", "viviendas", "hogares"]
     filters: tuple[Breakdown, ...]
     compatibility: tuple[str, ...] = ()
+    # Términos de búsqueda de tablas propios de la capacidad (p. ej. el
+    # padrón municipal, DPOP); si es None, se usa el `search` de la receta.
+    search: tuple[str, ...] | None = None
 
     @property
     def cache_key(self) -> str:

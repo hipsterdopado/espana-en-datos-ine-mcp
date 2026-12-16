@@ -1,6 +1,8 @@
 """Deterministic planner evaluation with more than 200 explicit generated cases."""
 from datetime import UTC, datetime
 
+from app.recipes import MUNICIPALITIES
+
 
 TERRITORIES = (
     ("España", "España"), ("Andalucía", "Andalucía"), ("Aragón", "Aragón"),
@@ -18,6 +20,11 @@ TEMPLATES = {
     "population": ("Población de {territory} en {year}", "Habitantes de {territory} en {year}"),
     "housing": ("IPV de {territory} en {year}", "Precio de vivienda de {territory} en {year}"),
     "wages": ("Salario medio anual de {territory} en {year}", "Sueldo medio anual de {territory} en {year}"),
+    # Fase 2: el alquiler, las hipotecas y las compraventas cubren España y
+    # todas las comunidades; el IRAV es solo nacional y no entra aquí.
+    "rent": ("Alquiler de {territory} en {year}", "Variación anual del alquiler de {territory} en {year}"),
+    "mortgages": ("Hipotecas de {territory} en {year}", "Hipotecas constituidas en {territory} en {year}"),
+    "sales": ("Compraventa de viviendas de {territory} en {year}", "Viviendas vendidas en {territory} en {year}"),
 }
 
 FUTURE = datetime.now(UTC).year + 1
@@ -48,11 +55,15 @@ GUARD_CASES = tuple(
                                      if domain != "population")
 ) + tuple(
     {"id": f"unknown-{index}", "question": f"{word} de Gondor en 2024", "status": "ambiguous"}
-    for index, word in enumerate(("IPC", "Paro", "Población", "Vivienda", "Salario"))
+    for index, word in enumerate(("IPC", "Paro", "Población", "Vivienda", "Salario",
+                                  "Alquiler", "Hipotecas", "Compraventa"))
 ) + tuple(
     {"id": f"municipality-{index}", "question": f"Población del municipio de {alias} en 2024",
      "status": "unsupported"}
-    for index, (alias, _) in enumerate(TERRITORIES)
+    # Madrid y Murcia son municipios verificados desde la Fase 2 y resuelven;
+    # el resto de comunidades no son municipios y se siguen rechazando.
+    for index, (alias, canonical) in enumerate(
+        (item for item in TERRITORIES if item[1] not in MUNICIPALITIES.values()))
 )
 
 assert len(ROUTING_CASES) + len(GUARD_CASES) >= 200

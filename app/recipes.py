@@ -38,6 +38,21 @@ RECIPES = (
     Recipe("housing", "Vivienda", "Variación anual del IPV", "IPV", "Índice de Precios de la Vivienda",
            r"ipv|vivienda|viviendas", "vivienda nueva",
            "¿Cómo ha evolucionado el precio de la vivienda en España?", "%"),
+    Recipe("rent", "Alquiler", "Variación anual del IPVA", "IPVA", "Índice de Precios de Vivienda en Alquiler",
+           r"alquiler|alquileres|arrendamiento|arrendamientos", "vivienda en alquiler",
+           "¿Cuánto ha subido el alquiler en España?", "%"),
+    Recipe("rent_reference", "Índice de referencia del alquiler", "Variación anual del IRAV", "IRAV",
+           "Índice de Referencia de Arrendamientos de Vivienda",
+           r"irav|referencia", "arrendamientos de vivienda",
+           "¿Cuál es la variación anual del índice de referencia del alquiler?", "%"),
+    Recipe("mortgages", "Hipotecas", "Hipotecas constituidas sobre viviendas", "HPT",
+           "Estadística de Hipotecas",
+           r"hipoteca|hipotecas", "hipotecas",
+           "¿Cuántas hipotecas se firmaron en España en 2025?", "hipotecas"),
+    Recipe("sales", "Compraventas", "Compraventa de viviendas", "ETDP",
+           "Estadística de Transmisión de Derechos de la Propiedad",
+           r"compraventa|compraventas|vend\w*", "compraventa",
+           "¿Cuántas viviendas se vendieron en España en 2025?", "viviendas"),
     Recipe("wages", "Salarios", "Ganancia media anual", "EAES", "Encuesta Anual de Estructura Salarial",
            r"salario|salarios|sueldo|sueldos|salarial", "medias y percentiles",
            "¿Cuál fue el salario medio anual en España en 2023?", "€"),
@@ -96,6 +111,37 @@ PROVINCES = {
     "zaragoza": "Zaragoza", "ceuta": "Ceuta", "melilla": "Melilla",
 }
 
+# Municipios con población verificada en el padrón (DPOP, tabla 29005):
+# nombre normalizado -> nombre oficial del INE. Solo estos nombres resuelven
+# a nivel municipal; los homónimos exigen provincia y los no listados se
+# rechazan. Debe coincidir con los territorios de `population.total.municipality`.
+MUNICIPALITIES = {
+    "ronda": "Ronda", "madrid": "Madrid", "marbella": "Marbella",
+    "sevilla": "Sevilla", "malaga": "Málaga", "barcelona": "Barcelona",
+    "zaragoza": "Zaragoza", "vitoria-gasteiz": "Vitoria-Gasteiz",
+    "arriate": "Arriate", "murcia": "Murcia",
+}
+# Nombres que solo son municipio (no son comunidad ni provincia): valen sin
+# decir «municipio». Los demás exigen «municipio de …» explícito.
+BARE_MUNICIPALITIES = frozenset({"ronda", "marbella", "arriate", "vitoria-gasteiz"})
+
+
+def extract_municipalities(q):
+    """Municipios verificados mencionados en la pregunta normalizada.
+
+    Devuelve una tupla de nombres oficiales o ``None``. Un nombre vale
+    explícito tras «municipio/ciudad (de)» o, si solo es municipio, también
+    sin esa palabra. «Por municipio» es un desglose, no un municipio.
+    """
+    names = "|".join(re.escape(name) for name in sorted(MUNICIPALITIES, key=len, reverse=True))
+    explicit = tuple(dict.fromkeys(
+        MUNICIPALITIES[m.group(1)] for m in re.finditer(
+            rf"\b(?:municipio|ciudad)\s+(?:de\s+)?(?:el\s+|la\s+)?({names})\b", q)))
+    bare_names = "|".join(re.escape(name) for name in sorted(BARE_MUNICIPALITIES, key=len, reverse=True))
+    bare = tuple(dict.fromkeys(
+        MUNICIPALITIES[m.group()] for m in re.finditer(rf"\b(?:{bare_names})\b", q)))
+    found = tuple(dict.fromkeys((*explicit, *bare)))
+    return found or None
 PROJECTION_DOMAINS = ("projection", "households")
 # Horizonte verificado en vivo de las proyecciones oficiales: PROP cubre
 # 2026–2076 (tablas 36643/36680) y PROH 2026–2041 (tabla 54562).
@@ -208,9 +254,8 @@ class Intent:
         area = ", ".join(self.territories)
         if self.resolved is None:
             return f"{self.recipe.indicator} · {area} (ámbito estatal o autonómico) · {period}"
-        level = {"national": "estatal", "regional": "autonómico", "province": "provincial"}[
-            self.resolved.plan.territorial_level
-        ]
+        level = {"national": "estatal", "regional": "autonómico", "province": "provincial",
+                 "municipality": "municipal"}[self.resolved.plan.territorial_level]
         breakdown = " · ".join(item.value for item in self.resolved.plan.breakdowns
                                if item.dimension not in ("Tipo de dato", "Medidas y percentiles")
                                or item.value not in ("Variación mensual", "Mediana"))
@@ -275,29 +320,69 @@ def route(question, hint=None, previous_plan=None):
                       plan.period.open_range, resolved, plan.period.date_range)
     if not matches and hint:
         matches = [r for r in RECIPES if r.key == hint]
+    # Desambiguación por especificidad: «vivienda» es genérica frente a
+    # alquiler, hipotecas o compraventas, y el IPVA frente al IRAV.
+    if len(matches) > 1:
+        specific = re.search(r"alquiler|arrendamiento|hipoteca|compraventa|vend", q)
+        if specific and not re.search(r"\bipv\b|precio de (?:la )?vivienda|"
+                                      r"indice de precios de la vivienda", q):
+            matches = [r for r in matches if r.key != "housing"]
+        if re.search(r"irav|indice de referencia", q):
+            matches = [r for r in matches if r.key != "rent"]
     if hint and any(r.key == hint for r in matches):
         # El verificador multi-indicador y el clasificador Gemini pasan una
         # pista cuando la pregunta mezcla dos indicadores: la pista desempata.
         matches = [r for r in matches if r.key == hint]
     if len(matches) != 1:
-        raise Unresolved("ambiguous", "Indica un indicador: inflación, tasa de paro, población, precio de vivienda, salario medio anual o proyección oficial (población u hogares).")
+        raise Unresolved("ambiguous", "Indica un indicador: inflación, tasa de paro, población, precio de vivienda, alquiler, hipotecas, compraventas, salario medio anual o proyección oficial (población u hogares).")
     if matches[0].key == "epa" and not re.search(r"\b(epa|paro|desempleo)\b", q):
         raise Unresolved("unsupported", "La receta EPA cubre la tasa de paro. Pregunta por ese indicador.")
-    if re.search(r"\b(municipio|barrio|ciudad|alquiler|pib|net[oa])\b", q):
-        raise Unresolved("unsupported", "La combinación solicitada no forma parte de las capacidades verificadas.")
     if not forced and re.search(r"\b(predic\w*|pronostic\w*|prevision\w*|forecast|"
-                                r"sera|seran|habra|pasara|subira|bajara|crecera|caera|manana|ano que viene|futuro)\b", q):
+                                r"sera|seran|habra|tendra|tendran|pasara|subira|bajara|crecera|caera|manana|"
+                                r"ano que viene|futuro)\b", q):
         raise Unresolved("unsupported", "Solo se consultan observaciones publicadas por el INE.")
+    if re.search(r"\bpor municipios?\b", q):
+        raise Unresolved("unsupported", "El desglose por municipio no forma parte de las capacidades verificadas.")
+    municipalities = extract_municipalities(q)
+    if municipalities is None and re.search(r"\b(municipio|ciudad)\b", q):
+        # «Municipio de <comunidad>» es una contradicción, no una ambigüedad:
+        # una comunidad no es un municipio y no hay nada que desambiguar.
+        # El nombre puede tener varias palabras («Castilla y León»), así que
+        # se busca cualquier alias de comunidad tras «municipio/ciudad».
+        tail = re.split(r"\b(?:municipio|ciudad)\b", q, maxsplit=1)[1]
+        region_names = "|".join(re.escape(alias) for alias in sorted(REGIONS, key=len, reverse=True))
+        if re.search(rf"\b(?:{region_names})\b", tail):
+            raise Unresolved("unsupported", "Ese territorio es una comunidad autónoma, no un municipio.")
+        raise Unresolved("ambiguous", "Indica un municipio verificado; si el nombre se repite en varias provincias, añade la provincia.")
+    if re.search(r"\b(barrio|distrito|pib|net[oa])\b", q):
+        raise Unresolved("unsupported", "La combinación solicitada no forma parte de las capacidades verificadas.")
+    # Desgloses no verificados de los dominios nuevos: se rechazan antes de
+    # inspeccionar los complementos, para que el estado sea «unsupported».
+    key = matches[0].key
+    if key == "rent":
+        if re.search(r"\b(m2|m²|metros? cuadrados?|euros? por metro)\b", q):
+            raise Unresolved("unsupported", "El IPVA no publica niveles en euros por metro cuadrado; solo el índice y su variación anual.")
+        if re.search(r"\b(unifamiliar|colectiva|antiguedad)\b", q):
+            raise Unresolved("unsupported", "Ese desglose del alquiler no está verificado.")
+    if key == "mortgages" and re.search(r"\b(importe|capital|tipo de interes|interes medio|"
+                                        r"plazo medio|canceladas?|cambios registrales)\b", q):
+        raise Unresolved("unsupported", "Ese desglose de hipotecas no está verificado; el importe se publica en miles de euros.")
+    if key == "sales" and re.search(r"\b(segunda mano|nuevas?|libre|protegida)\b", q):
+        raise Unresolved("unsupported", "Ese régimen o estado de la vivienda no está verificado para las compraventas.")
     province_mode = bool(re.search(r"\bprovincias?\b", q))
-    names = dict(REGIONS)
+    territory_aliases = dict(REGIONS)
     if province_mode:
         # En modo provincial mandan los nombres de provincia del INE
         # (Barcelona, Alicante/Alacant, Araba/Álava...), que en varios
         # casos difieren del nombre de la comunidad.
-        names.update(PROVINCES)
-    territory_names = "|".join(re.escape(alias) for alias in sorted(names, key=len, reverse=True))
+        territory_aliases.update(PROVINCES)
+    if municipalities:
+        territory_aliases.update(MUNICIPALITIES)
+    territory_names = "|".join(re.escape(alias) for alias in sorted(territory_aliases, key=len, reverse=True))
     territory_pattern = rf"\b(?:{territory_names})\b"
-    territories = tuple(dict.fromkeys(names[match.group()] for match in re.finditer(territory_pattern, q)))
+    territories = tuple(dict.fromkeys(territory_aliases[match.group()] for match in re.finditer(territory_pattern, q)))
+    if municipalities:
+        territories = municipalities
     mentioned_territory = bool(territories)
     # Remove statistic phrases before inspecting prepositional complements.
     area_text = re.sub(r"\b(?:tasa de paro|precio de (?:la )?vivienda|"
@@ -310,6 +395,9 @@ def route(question, hint=None, previous_plan=None):
                            "indicador", "que", "cuanto", "funcion", "comparacion", "alimentos",
                            "bebidas", "mujeres", "hombres", "menores", "jovenes", "nueva",
                            "segunda", "mano", "mensual", "mediana", "provincia", "edad", "anos",
+                           "vivienda", "viviendas", "hipoteca", "hipotecas", "compraventa",
+                           "compraventas", "alquiler", "alquileres", "arrendamiento",
+                           "referencia", "municipio", "ciudad",
                            "hogares", "proyeccion",
                            "ultimos", "ultimo", "meses", "mes",
                            *MONTHS}
@@ -320,8 +408,10 @@ def route(question, hint=None, previous_plan=None):
             or (unknown_comparison and unknown_comparison[1] not in allowed_complements)):
         raise Unresolved("ambiguous", "Indica España o el nombre de una comunidad autónoma.")
     territories = territories or ("España",)
-    level = "province" if province_mode else (
-        "national" if territories == ("España",) else "regional"
+    level = "municipality" if municipalities else (
+        "province" if province_mode else (
+            "national" if territories == ("España",) else "regional"
+        )
     )
     years = years_mentioned
     if years and years[-1] > current_year and not forced:
@@ -351,7 +441,6 @@ def route(question, hint=None, previous_plan=None):
         raise Unresolved("ambiguous", "Indica otro año o territorio para comparar.")
     trend = re.search(r"evoluci|evolucio|histor|tendencia|compara|cambio|variacion", q)
     breakdowns = []
-    key = matches[0].key
     if key == "ipc" and re.search(r"\balimentos?\b|bebidas no alcoholicas", q):
         breakdowns.append(Breakdown(dimension="Grupos ECOICOP ver.2",
                                     value="Alimentos y bebidas no alcohólicas"))

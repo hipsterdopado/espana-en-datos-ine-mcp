@@ -163,11 +163,10 @@ def test_source_carries_status_and_table_update():
     assert "Tabla actualizada por el INE:" in text
 
 
-def test_guards_still_reject_municipalities_predictions_and_rent():
+def test_guards_still_reject_predictions():
+    # Fase 2 implementó municipios (Ronda) y alquiler: ya no se rechazan.
     for question in (
-        "Precio de alquiler de vivienda en España",
         "Predice el paro de España",
-        "Población del municipio de Ronda en 2024",
         "¿Qué pasará con el IPC mañana?",
     ):
         with pytest.raises(Unresolved):

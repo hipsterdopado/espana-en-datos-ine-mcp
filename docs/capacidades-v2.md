@@ -13,16 +13,16 @@ Fases 0 y 1, con consultas al MCP oficial el 10 de diciembre de 2026 (Fase 0) y 
 | EPA | Tasa de paro, % | España y comunidades, anual | Menores de 25 años con tabla nacional-autonómica; extracción grabada en España y Andalucía. Mujeres de 20 a 24 años en Andalucía | El seguimiento territorial conserva tabla y definición; el MCP resuelve el valor territorial en cada ejecución. [72988](https://www.ine.es/jaxiT3/Tabla.htm?t=72988) |
 | Población | Población residente, personas | España y comunidades, trimestral | Total nacional y mujeres de 25 años en la Comunidad de Madrid | Mantener total y proponer sexo y edad simple para combinaciones verificadas. [59583](https://www.ine.es/jaxiT3/Tabla.htm?t=59583) · [59238](https://www.ine.es/jaxiT3/Tabla.htm?t=59238) |
 | Población | Población residente, personas | Provincia, trimestral | Total en cualquier provincia | Generalizada a las 50 provincias. [59589](https://www.ine.es/jaxiT3/Tabla.htm?t=59589) |
-| Población | Población residente, personas | Municipio, anual a 1 de enero | Total en el municipio de Madrid | Aplazar. El catálogo consultado contiene 83 municipios y el contrato prueba Madrid. [79543](https://www.ine.es/jaxiT3/Tabla.htm?t=79543) |
-| Vivienda | Variación anual del IPV, % | España y comunidades, trimestral | Vivienda nueva en España y vivienda de segunda mano en España y Madrid sobre la tabla de la receta general | Proponer vivienda nueva y segunda mano. [80270](https://www.ine.es/jaxiT3/Tabla.htm?t=80270) |
-| Salarios | Ganancia media anual, euros corrientes | España y comunidades, anual | Media de mujeres en Galicia, de hombres en España y Galicia, y mediana en España y Galicia sobre la tabla de la receta total | Proponer sexo y mediana. [28191](https://www.ine.es/jaxiT3/Tabla.htm?t=28191) |
+| Población | Población residente, personas | Municipio, anual a 1 de enero | Total en diez municipios verificados (Ronda, Madrid, Marbella, Sevilla, Málaga, Barcelona, Zaragoza, Vitoria-Gasteiz, Arriate y Murcia) | Candidata municipal (Fase 2). La tabla 79543 de ECP (83 municipios) queda sustituida por el padrón completo DPOP. [29005](https://www.ine.es/jaxiT3/Tabla.htm?t=29005) |
+| Vivienda | Variación anual del IPV, % | España y comunidades, trimestral | Vivienda nueva en España y vivienda de segunda mano en España y en cualquier comunidad sobre la tabla de la receta general | Proponer vivienda nueva y segunda mano. [80270](https://www.ine.es/jaxiT3/Tabla.htm?t=80270) |
+| Salarios | Ganancia media anual, euros corrientes | España y comunidades, anual | Media de mujeres en Galicia, de hombres en España y en cualquier comunidad, y mediana en España y en cualquier comunidad sobre la tabla de la receta total | Proponer sexo y mediana. [28191](https://www.ine.es/jaxiT3/Tabla.htm?t=28191) |
 | Población proyectada | Población residente proyectada, personas | España y comunidades, anual | Total en España y en Madrid y Andalucía, años 2040 y 2050 | Proyección oficial del INE (2026–2076), no un dato observado: la respuesta va siempre etiquetada como proyección. [36643](https://www.ine.es/jaxiT3/Tabla.htm?t=36643) · [36680](https://www.ine.es/jaxiT3/Tabla.htm?t=36680) |
 | Hogares proyectados | Hogares proyectados, hogares | España y comunidades, anual | Total en España y en Madrid, año 2040 | Proyección oficial del INE (2026–2041), no un dato observado: la respuesta va siempre etiquetada como proyección. [54562](https://www.ine.es/jaxiT3/Tabla.htm?t=54562) |
 
 ## Fase 4: series largas, rangos libres y proyecciones
 
-El registro pasa de 28 a **32 capacidades** (7 dominios, 14 tablas) y la
-grabación de evidencia de 28 a **36 casos**. Detalle en
+El registro pasa de 37 a **41 capacidades** (11 dominios, 20 tablas) y la
+grabación de evidencia de 49 a **56 casos**. Detalle en
 [docs/fase-4.md](fase-4.md): rangos libres con meses (`date_range`),
 «últimos N meses/años», topes de ventana por dominio con aviso de cambio de
 base, verificador de rankings y multi-indicador, gráficos y CSV en Telegram,
