@@ -14,8 +14,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from starlette.datastructures import UploadFile
 
 from . import ine
+from .alerts import AlertCreate
 from .analysis import calculate
 from .llm import resolve_ambiguous
 from .models import AnalysisResult
@@ -85,7 +87,9 @@ app.add_middleware(CORSMiddleware,
 @app.middleware("http")
 async def security_headers(request, call_next):
     length = request.headers.get("content-length")
-    if length and length.isdecimal() and int(length) > 16_384:
+    # El audio de voz puede pesar hasta 5 MB; el resto sigue en 16 KB.
+    limit = 5_000_000 if request.url.path == "/api/voice/ask" else 16_384
+    if length and length.isdecimal() and int(length) > limit:
         return JSONResponse({"status": "request_too_large", "answer": "La solicitud es demasiado grande."},
                             status_code=413)
     response = await call_next(request)
@@ -107,6 +111,29 @@ class Question(BaseModel):
 class ClaimRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     claim: str = Field(min_length=3, max_length=800)
+
+
+class ExplorerDataRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    operation_id: str = Field(min_length=1, max_length=12)
+    tv: list[list[str]] = Field(min_length=1, max_length=5)
+    nult: int = Field(default=1, ge=1, le=6)
+
+
+def _rate_limited(request: Request) -> bool:
+    """Límite por IP y minuto, compartido por /api/query y el explorador."""
+    now = time.monotonic()
+    ip = request.client.host if request.client else "unknown"
+    if ip not in VISITS and len(VISITS) >= 4096:
+        VISITS.popitem(last=False)
+    visits = VISITS.setdefault(ip, deque())
+    VISITS.move_to_end(ip)
+    while visits and now - visits[0] >= 60:
+        visits.popleft()
+    if len(visits) >= RATE:
+        return True
+    visits.append(now)
+    return False
 
 
 @app.get("/health")
@@ -238,20 +265,91 @@ async def execute_query(question: str, request: Request, context: dict | None = 
 
 @app.post("/api/query")
 async def query(body: Question, request: Request):
-    now = time.monotonic()
-    ip = request.client.host if request.client else "unknown"
-    if ip not in VISITS and len(VISITS) >= 4096:
-        VISITS.popitem(last=False)
-    visits = VISITS.setdefault(ip, deque())
-    VISITS.move_to_end(ip)
-    while visits and now - visits[0] >= 60:
-        visits.popleft()
-    if len(visits) >= RATE:
+    if _rate_limited(request):
         return JSONResponse({"status": "rate_limited", "answer": "Hay demasiadas consultas. Inténtalo en un minuto."},
                             status_code=429, headers={"Retry-After": "60"})
-    visits.append(now)
     return await execute_query(body.question, request, context=body.context,
                                plan_override=body.plan_override, reset_context=body.reset_context)
+
+
+EXPLORER_WARNING = ("Explorador del catálogo: datos sin verificar. Sirven para descubrir "
+                    "qué publica el INE, no para afirmar cifras: ningún resultado de "
+                    "aquí pasa por el registro de capacidades ni por el verificador.")
+
+
+def _explorer_response(payload):
+    return {"status": "ok", "verified": False, "warning": EXPLORER_WARNING, **payload}
+
+
+@app.get("/api/explorer/operations")
+async def explorer_operations(request: Request, q: str | None = None):
+    if _rate_limited(request):
+        return JSONResponse({"status": "rate_limited", "answer": "Hay demasiadas consultas. Inténtalo en un minuto."},
+                            status_code=429, headers={"Retry-After": "60"})
+    from . import explorer
+
+    try:
+        operations = await explorer.list_operations(q)
+    except Unresolved as exc:
+        return {"status": exc.status, "answer": str(exc), "verified": False}
+    return _explorer_response({"operations": operations})
+
+
+@app.get("/api/explorer/operations/{operation_id}/tables")
+async def explorer_tables(request: Request, operation_id: str, q: str | None = None, top_n: int = 100):
+    if _rate_limited(request):
+        return JSONResponse({"status": "rate_limited", "answer": "Hay demasiadas consultas. Inténtalo en un minuto."},
+                            status_code=429, headers={"Retry-After": "60"})
+    from . import explorer
+
+    try:
+        tables = await explorer.list_tables(operation_id, q, top_n)
+    except Unresolved as exc:
+        return {"status": exc.status, "answer": str(exc), "verified": False}
+    return _explorer_response({"tables": tables})
+
+
+@app.get("/api/explorer/tables/{table_id}/groups")
+async def explorer_groups(request: Request, table_id: str, operation_id: str):
+    if _rate_limited(request):
+        return JSONResponse({"status": "rate_limited", "answer": "Hay demasiadas consultas. Inténtalo en un minuto."},
+                            status_code=429, headers={"Retry-After": "60"})
+    from . import explorer
+
+    try:
+        groups = await explorer.list_groups(operation_id, table_id)
+    except Unresolved as exc:
+        return {"status": exc.status, "answer": str(exc), "verified": False}
+    return _explorer_response({"groups": groups})
+
+
+@app.get("/api/explorer/tables/{table_id}/values")
+async def explorer_values(request: Request, table_id: str, operation_id: str, group_id: str,
+                          q: str | None = None, top_n: int = 100):
+    if _rate_limited(request):
+        return JSONResponse({"status": "rate_limited", "answer": "Hay demasiadas consultas. Inténtalo en un minuto."},
+                            status_code=429, headers={"Retry-After": "60"})
+    from . import explorer
+
+    try:
+        values = await explorer.list_values(operation_id, table_id, group_id, q, top_n)
+    except Unresolved as exc:
+        return {"status": exc.status, "answer": str(exc), "verified": False}
+    return _explorer_response({"values": values})
+
+
+@app.post("/api/explorer/tables/{table_id}/data")
+async def explorer_data(request: Request, table_id: str, body: ExplorerDataRequest):
+    if _rate_limited(request):
+        return JSONResponse({"status": "rate_limited", "answer": "Hay demasiadas consultas. Inténtalo en un minuto."},
+                            status_code=429, headers={"Retry-After": "60"})
+    from . import explorer
+
+    try:
+        series = await explorer.preview_data(body.operation_id, table_id, body.tv, body.nult)
+    except Unresolved as exc:
+        return {"status": exc.status, "answer": str(exc), "verified": False}
+    return _explorer_response({"series": series})
 
 
 @app.post("/telegram/webhook")
@@ -295,6 +393,141 @@ async def verify(body: ClaimRequest, request: Request):
         verdict = {"claim": body.claim, "verdict": "no_verificable", "explanation": str(exc),
                    "observation_ids": [], "calculation_ids": []}
         return {**verdict, "status": exc.status, "result": None}
+
+
+@app.get("/api/alerts")
+def alerts_list():
+    from . import alerts
+
+    return {"status": "ok", "alerts": [item.model_dump(mode="json") for item in alerts.list_alerts()]}
+
+
+@app.post("/api/alerts")
+async def alerts_create(body: AlertCreate, request: Request):
+    from . import alerts
+
+    try:
+        # La pregunta debe resolverse contra el registro antes de guardarla.
+        route(body.question)
+    except Unresolved as exc:
+        return JSONResponse({"status": exc.status, "answer": str(exc)}, status_code=422)
+    try:
+        alert = alerts.create_alert(body)
+    except ValueError as exc:
+        return JSONResponse({"status": "unsupported", "answer": str(exc)}, status_code=422)
+    return {"status": "ok", "alert": alert.model_dump(mode="json")}
+
+
+@app.delete("/api/alerts/{alert_id}")
+def alerts_delete(alert_id: str):
+    from . import alerts
+
+    if not alerts.delete_alert(alert_id):
+        return JSONResponse({"status": "no_data", "answer": "No existe una alerta con ese identificador."},
+                            status_code=404)
+    return {"status": "ok"}
+
+
+@app.post("/api/alerts/check")
+async def alerts_check(request: Request):
+    from . import alerts
+
+    result = await alerts.check_alerts(execute_query, request)
+    return {"status": "ok", "delivery": "pending",
+            "note": ("Las alertas vencidas se devuelven sin enviar: el envío por "
+                     "Telegram o WhatsApp lo hace el proceso documentado en docs/alertas.md."),
+            **result}
+
+
+@app.get("/api/voice/status")
+def voice_status():
+    from . import voice
+
+    return {"status": "ok", **voice.status()}
+
+
+@app.post("/api/voice/ask")
+async def voice_ask(request: Request):
+    """Pregunta por voz: transcribe con ElevenLabs y responde el pipeline."""
+    from . import voice
+
+    try:
+        form = await request.form()
+    except Exception:
+        return JSONResponse({"status": "unsupported", "answer": "No se recibió el audio."},
+                            status_code=400)
+    upload = form.get("audio")
+    if not isinstance(upload, UploadFile):
+        return JSONResponse({"status": "unsupported", "answer": "Falta el campo de audio."},
+                            status_code=400)
+    try:
+        audio = await upload.read()
+        text = await voice.transcribe(audio, upload.filename or "pregunta.webm")
+    except voice.VoiceUnavailable as exc:
+        return JSONResponse({"status": "voice_unavailable", "answer": str(exc)}, status_code=503)
+    except voice.VoiceError as exc:
+        return JSONResponse({"status": "voice_error", "answer": str(exc)}, status_code=502)
+    if len(text) > 400:
+        return {"status": "unsupported", "answer": "La pregunta transcrita es demasiado larga.",
+                "transcript": text}
+    result = await execute_query(text, request)
+    return {"status": "ok", "transcript": text, "result": result}
+
+
+class VoiceSpeakRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    answer: str = Field(min_length=1, max_length=2000)
+    interpretation: str = Field(default="", max_length=2000)
+
+
+@app.post("/api/voice/speak")
+async def voice_speak(body: VoiceSpeakRequest):
+    """Sintetiza el resumen hablado de un resultado ya validado."""
+    from fastapi.responses import Response
+
+    from . import voice
+
+    try:
+        audio = await voice.speak(voice.spoken_summary(body.model_dump()))
+    except voice.VoiceUnavailable as exc:
+        return JSONResponse({"status": "voice_unavailable", "answer": str(exc)}, status_code=503)
+    except voice.VoiceError as exc:
+        return JSONResponse({"status": "voice_error", "answer": str(exc)}, status_code=502)
+    return Response(content=audio, media_type="audio/mpeg")
+
+
+@app.get("/whatsapp/webhook")
+async def whatsapp_verify(request: Request):
+    """Verificación del webhook de Meta: devuelve el challenge si el token coincide."""
+    from fastapi.responses import PlainTextResponse
+
+    mode = request.query_params.get("hub.mode")
+    token = request.query_params.get("hub.verify_token")
+    challenge = request.query_params.get("hub.challenge")
+    expected = os.getenv("WHATSAPP_VERIFY_TOKEN", "")
+    if mode == "subscribe" and expected and token == expected and challenge:
+        return PlainTextResponse(challenge)
+    return JSONResponse({"ok": False}, status_code=403)
+
+
+@app.post("/whatsapp/webhook")
+async def whatsapp_webhook(request: Request):
+    """Webhook de WhatsApp. Sin el secreto de la app no se procesa nada (403)."""
+    from . import whatsapp
+
+    secret = os.getenv("WHATSAPP_APP_SECRET", "")
+    body = await request.body()
+    header = request.headers.get("X-Hub-Signature-256", "")
+    if not secret or not whatsapp.verify_signature(secret, body, header):
+        return JSONResponse({"ok": False}, status_code=403)
+    try:
+        payload = await request.json()
+    except Exception:
+        return JSONResponse({"ok": False}, status_code=400)
+    if not isinstance(payload, dict):
+        return {"ok": True}
+    await whatsapp.handle_update(payload, request)
+    return {"ok": True}
 
 
 if os.getenv("SERVE_FRONTEND", "1") == "1":

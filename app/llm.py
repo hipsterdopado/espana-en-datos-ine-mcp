@@ -20,7 +20,7 @@ import httpx
 from pydantic import ValidationError
 
 from .models import QueryPlan
-from .recipes import RECIPES, REGIONS, Unresolved, intent_from_plan, normalize, route
+from .recipes import CITIES, RECIPES, REGIONS, Unresolved, intent_from_plan, normalize, route
 
 LOGGER = logging.getLogger(__name__)
 
@@ -47,10 +47,17 @@ Indicadores posibles (campo "indicator"):
   provincia de Madrid.
 - "housing": variación anual del precio de la vivienda. Desglose verificado: vivienda nueva en España.
 - "wages": ganancia media anual. Desglose verificado: mujeres en Galicia.
+- "census": población según el censo (CENSOP). Sin desgloses verificados: solo el total.
+- "dwellings": viviendas según el censo de 2011 (CENSOPV). Desglose verificado:
+  tipo de vivienda (total, principal, secundaria, vacía, familiar, colectiva, no principal).
+- "urban": población residente en una ciudad verificada (Indicadores Urbanos, UA).
+  Sin desgloses verificados: solo la población residente total.
 
 Territorios válidos: España y las comunidades autónomas españolas con su nombre oficial
 (p. ej. "Madrid", "Cataluña", "Andalucía", "Balears, Illes", "Comunitat Valenciana", "País Vasco").
 La provincia solo está verificada para Madrid (población e IPC) con "territorial_level": "province".
+Las ciudades solo están verificadas para Madrid, Barcelona, Sevilla y Valencia
+(con "territorial_level": "city" y el nombre oficial, p. ej. "València").
 
 Devuelve SOLO un objeto JSON con esta forma:
 {"indicator": "ipc", "territories": ["España"], "territorial_level": "national",
@@ -60,13 +67,21 @@ Devuelve SOLO un objeto JSON con esta forma:
 
 Reglas:
 - "territorial_level": "national" solo con ["España"]; "regional" para comunidades; "province" solo Madrid.
+  "city" solo para Madrid, Barcelona, Sevilla y Valencia (nombre oficial, p. ej. "València").
+  El censo y las viviendas del censo usan "national" o "regional" como los demás dominios.
 - "breakdowns": [] salvo los desgloses verificados indicados, con dimension y value exactos:
   IPC alimentos: {"dimension": "Grupos ECOICOP ver.2", "value": "Alimentos y bebidas no alcohólicas"};
   paro menores de 25: {"dimension": "Edad", "value": "Menores de 25 años"};
   paro mujeres 20-24: {"dimension": "Sexo", "value": "Mujeres"} y {"dimension": "Edad", "value": "De 20 a 24 años"};
   población mujeres 25: {"dimension": "Edad simple", "value": "25 años"} y {"dimension": "Sexo", "value": "Mujeres"};
   vivienda nueva: {"dimension": "General, vivienda nueva y de segunda mano", "value": "Vivienda nueva"};
-  salario mujeres: {"dimension": "Sexo", "value": "Mujeres"}.
+  salario mujeres: {"dimension": "Sexo", "value": "Mujeres"};
+  viviendas del censo: {"dimension": "Tipo de vivienda", "value": "Total viviendas"}
+  o "Vivienda principal" (también "Vivienda secundaria", "Vivienda vacía",
+  "Vivienda familiar", "Vivienda colectiva" o "Vivienda no principal");
+  censo de población y población urbana: {"dimension": "Sexo", "value": "Total"} para el censo;
+  para lo urbano, {"dimension": "Indicadores", "value": "Población residente (Personas)"}
+  y {"dimension": "Sexo", "value": "Total"}.
 - "period.years": solo años mencionados en la pregunta, ordenados. Sin año: [] y "count": 1
   (6 si pide evolución o tendencia). "open_range": true solo si dice "desde <año>".
 - "analyses": subconjunto de ["latest", "series", "absolute_change", "percentage_change",
@@ -120,9 +135,10 @@ def _parse_plan(text):
 def _check_fidelity(plan, question):
     """Guardas deterministas: el plan no puede inventar territorio ni años."""
     q = normalize(question)
-    known = set(REGIONS.values())
-    mentioned = {REGIONS[m.group()] for m in re.finditer(
-        r"\b(?:" + "|".join(re.escape(a) for a in sorted(REGIONS, key=len, reverse=True)) + r")\b", q)}
+    known = set(REGIONS.values()) | set(CITIES.values())
+    aliases = {**REGIONS, **CITIES}
+    mentioned = {aliases[m.group()] for m in re.finditer(
+        r"\b(?:" + "|".join(re.escape(a) for a in sorted(aliases, key=len, reverse=True)) + r")\b", q)}
     for territory in plan.territories:
         if territory not in known:
             raise ValueError(f"Territorio no reconocido: {territory}")

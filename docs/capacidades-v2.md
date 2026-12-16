@@ -15,6 +15,9 @@ Fases 0 y 1, con consultas al MCP oficial el 10 de diciembre de 2026. **Candidat
 | Población | Población residente, personas | Municipio, anual a 1 de enero | Total en el municipio de Madrid | Aplazar. El catálogo consultado contiene 83 municipios y el contrato prueba Madrid. [79543](https://www.ine.es/jaxiT3/Tabla.htm?t=79543) |
 | Vivienda | Variación anual del IPV, % | España y comunidades, trimestral | Vivienda nueva en España sobre la tabla de la receta general | Proponer vivienda nueva. Segunda mano consta como etiqueta, pendiente de contrato de extracción. [80270](https://www.ine.es/jaxiT3/Tabla.htm?t=80270) |
 | Salarios | Ganancia media anual, euros corrientes | España y comunidades, anual | Media de mujeres en Galicia sobre la tabla de la receta total | Proponer sexo. Percentiles y mediana quedan fuera de esta decisión. [28191](https://www.ine.es/jaxiT3/Tabla.htm?t=28191) |
+| Censo | Población según el censo, personas | España y comunidades, anual (2021–2026) | Total en España y Andalucía | Candidata. No mezclar con la Estadística Continua de Población (ECP). El desglose por sexo no tiene contrato. [67988](https://www.ine.es/jaxiT3/Tabla.htm?t=67988) |
+| Viviendas del censo | Viviendas, recuento | España y comunidades, anual | Total en España y Andalucía; los seis tipos de vivienda en Andalucía | Candidata. Solo hay datos del censo de 2011. [3457](https://www.ine.es/jaxiT3/Tabla.htm?t=3457) |
+| Indicadores urbanos | Población residente, personas | Ciudad, anual (2010–2025) | Total en Madrid, Barcelona, Sevilla y Valencia | Candidata. Ámbito NAC-MUN (113 ciudades); Ronda no figura entre ellas. Solo la población residente total tiene contrato. [69301](https://www.ine.es/jaxiT3/Tabla.htm?t=69301) |
 
 ## Límites confirmados
 
@@ -33,7 +36,13 @@ Fases 0 y 1, con consultas al MCP oficial el 10 de diciembre de 2026. **Candidat
 
 El registro de aplicación versionado contiene tablas, etiquetas exactas, unidad, frecuencia, nivel, sinónimos, territorios probados y controles de compatibilidad. La grabación de evaluación conserva las cinco llamadas con parámetros y respuestas, la fecha, los pares `FK_Variable:Id`, la URL y las observaciones por caso. Los identificadores de extracción se construyen exclusivamente con los valores devueltos en la cuarta llamada; no se guardan ni se inventan en el plan. [Registro](../app/capabilities.json) · [Grabación oficial](../evals/capabilities-evidence.json.gz)
 
-Los **13 casos** devolvieron una serie cada uno, con **5–6 observaciones** de los últimos seis periodos solicitados. El recorrido completo tardó entre **3,2 y 35,5 segundos** en esta ejecución, con los mayores tiempos en consultas EPA. La muestra EPA llega a 2025 y la de salarios a 2024. Las demás fechas y estados precisos están en la grabación. Estos tiempos describen la ejecución observada, con tres consultas concurrentes.
+Los **26 casos** devolvieron una serie cada uno (13 de las Fases 0–1 y
+13 de la Fase 5), con **5–6 observaciones** de los últimos seis
+periodos solicitados, salvo las capacidades de un solo periodo
+(viviendas del censo, solo 2011) y los ejemplos de un solo año. La
+muestra EPA llega a 2025 y la de salarios a 2024. Las demás fechas y
+estados precisos están en la grabación. Estos tiempos describen la
+ejecución observada, con tres consultas concurrentes.
 
 ```sh
 python -m pytest -q

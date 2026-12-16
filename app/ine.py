@@ -93,7 +93,17 @@ def select_table(tables, intent):
 
 
 def aliases_for(group, territory, recipe):
+    if recipe == "urban" and re.search(r"indicador", group):
+        # UA 69301: la tabla ofrece 13 indicadores; solo la población
+        # residente total tiene contrato verificado en esta fase.
+        return ["Población residente (Personas)"]
+    if recipe == "dwellings" and re.search(r"tipo de vivienda", group):
+        return ["Total viviendas"]
     if "provincia" in group:
+        if territory == "España":
+            # La dimensión mezcla comunidades y provincias; en el ámbito
+            # nacional el valor es «Total Nacional», no «España».
+            return ["Total Nacional", "Nacional", "España", "Total"]
         return [territory, f"{territory}, Provincia de"]
     if re.search(r"comunidades|autonom|territori|geograf|nacional y|total nacional|ccaa", group):
         if territory == "España":
@@ -140,7 +150,8 @@ def observations(segments, intent, filters):
         if intent.resolved is None:
             raise Unresolved("ine_error", "La consulta no tiene un plan resuelto.")
         expected_units = {"Tasas": {"tasas", "porcentaje", "tanto por ciento"},
-                          "Personas": {"personas"}, "Euros": {"euros"}}
+                          "Personas": {"personas"}, "Euros": {"euros"},
+                          "Vivienda": {"vivienda", "viviendas"}}
         unit = name(item.get("Unidad") or {})
         scale = (item.get("Escala") or {}).get("Factor")
         label = name(item)
