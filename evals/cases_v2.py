@@ -18,6 +18,10 @@ TEMPLATES = {
     "population": ("Población de {territory} en {year}", "Habitantes de {territory} en {year}"),
     "housing": ("IPV de {territory} en {year}", "Precio de vivienda de {territory} en {year}"),
     "wages": ("Salario medio anual de {territory} en {year}", "Sueldo medio anual de {territory} en {year}"),
+    # El censo tiene datos anuales 2021-2026; las viviendas del censo solo
+    # 2011, así que no entran en esta matriz de años 2024/2025.
+    "census": ("Población de {territory} según el censo en {year}",
+               "Habitantes de {territory} según el censo en {year}"),
 }
 
 ROUTING_CASES = tuple(

@@ -4,8 +4,8 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
-Domain = Literal["ipc", "epa", "population", "housing", "wages"]
-TerritorialLevel = Literal["national", "regional", "province"]
+Domain = Literal["ipc", "epa", "population", "housing", "wages", "census", "dwellings", "urban"]
+TerritorialLevel = Literal["national", "regional", "province", "city"]
 Frequency = Literal["Mensual", "Trimestral", "Anual"]
 AnalysisKind = Literal[
     "latest", "series", "absolute_change", "percentage_change", "percentage_points",
@@ -57,6 +57,8 @@ class QueryPlan(FrozenModel):
             raise ValueError("El nivel nacional solo admite España.")
         if self.territorial_level == "province" and "España" in self.territories:
             raise ValueError("España no es una provincia.")
+        if self.territorial_level == "city" and "España" in self.territories:
+            raise ValueError("España no es una ciudad: el nivel urbano solo admite ciudades verificadas.")
         if self.ranking and len(self.territories) < 2:
             raise ValueError("Un ranking necesita al menos dos territorios.")
         if len(set(self.analyses)) != len(self.analyses):
@@ -70,8 +72,8 @@ class ResolvedQuery(FrozenModel):
     operation: str
     table: str = Field(pattern=r"^\d+$")
     frequency: Frequency
-    registry_unit: Literal["Tasas", "Personas", "Euros"]
-    output_unit: Literal["%", "personas", "€"]
+    registry_unit: Literal["Tasas", "Personas", "Euros", "Vivienda"]
+    output_unit: Literal["%", "personas", "€", "viviendas"]
     filters: tuple[Breakdown, ...]
     compatibility: tuple[str, ...] = ()
 

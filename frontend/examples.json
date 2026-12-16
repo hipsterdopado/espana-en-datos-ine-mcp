@@ -1242,5 +1242,424 @@
         ]
       }
     }
+  },
+  {
+    "id": "census",
+    "label": "Censo de población",
+    "question": "¿Cuánta población había en Andalucía según el censo en 2024?",
+    "result": {
+      "status": "ok",
+      "answer": "Andalucía: 8 631 862 personas (2024-01-01).",
+      "interpretation": "Población según el censo · Andalucía (ámbito autonómico) · 2024 · frecuencia anual",
+      "answer_inputs": [
+        "o1"
+      ],
+      "series": [
+        {
+          "name": "Andalucía",
+          "points": [
+            {
+              "id": "o1",
+              "territory": "Andalucía",
+              "period": "2024-01-01",
+              "value": 8631862.0,
+              "unit": "personas",
+              "status": "Definitivo"
+            }
+          ]
+        }
+      ],
+      "table": [
+        {
+          "id": "o1",
+          "territory": "Andalucía",
+          "period": "2024-01-01",
+          "value": 8631862.0,
+          "unit": "personas",
+          "status": "Definitivo"
+        }
+      ],
+      "chart": {
+        "type": "bar",
+        "title": "Población según el censo"
+      },
+      "source": {
+        "operation": "Censo de Población",
+        "operation_id": "463",
+        "table": "Población según comunidad autónoma y provincia y sexo",
+        "table_id": "67988",
+        "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=67988",
+        "filters": {
+          "Andalucía": [
+            "Andalucía",
+            "Total"
+          ]
+        },
+        "filter_ids": {
+          "Andalucía": [
+            "70:8997",
+            "18:451"
+          ]
+        },
+        "capability_ids": [
+          "census.population.regional"
+        ],
+        "frequency": "Anual",
+        "period": "2024-01-01 a 2024-01-01",
+        "retrieved_at": "2026-12-15T23:31:11.739962+00:00",
+        "cached": true
+      },
+      "calculations": [
+        {
+          "id": "c-latest-o1",
+          "kind": "latest",
+          "label": "Último valor · Andalucía",
+          "inputs": [
+            "o1"
+          ],
+          "value": 8631862.0,
+          "unit": "personas",
+          "period": "2024-01-01"
+        }
+      ],
+      "warnings": [
+        "Censo de población; no mezclar con la Estadística Continua de Población (ECP). Ceuta y Melilla no se verificaron como territorios."
+      ],
+      "trace": [
+        {
+          "tool": "ine_select_operation",
+          "input": "Censo de Población",
+          "output": "Respuesta recibida",
+          "duration_ms": 2648
+        },
+        {
+          "tool": "ine_select_multiple_tables",
+          "input": "Operación 463",
+          "output": "Respuesta recibida",
+          "duration_ms": 19211
+        },
+        {
+          "tool": "ine_select_multiple_table_groups",
+          "input": "Tabla 67988",
+          "output": "Respuesta recibida",
+          "duration_ms": 525
+        },
+        {
+          "tool": "ine_select_multiple_values",
+          "input": "2 dimensiones",
+          "output": "Respuesta recibida",
+          "duration_ms": 758
+        },
+        {
+          "tool": "ine_select_multiple_table_data",
+          "input": "Tabla 67988 · 1 selecciones",
+          "output": "1 observaciones utilizables",
+          "duration_ms": 419
+        }
+      ],
+      "plan": {
+        "indicator": "census",
+        "territories": [
+          "Andalucía"
+        ],
+        "territorial_level": "regional",
+        "breakdowns": [],
+        "period": {
+          "years": [
+            2024
+          ],
+          "count": 1,
+          "open_range": false,
+          "frequency": null
+        },
+        "comparison": false,
+        "ranking": false,
+        "analyses": [
+          "latest",
+          "series"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dwellings",
+    "label": "Viviendas del censo",
+    "question": "¿Cuántas viviendas principales había en Andalucía según el censo?",
+    "result": {
+      "status": "ok",
+      "answer": "Andalucía: 3 087 222 viviendas (2011-01-01).",
+      "interpretation": "Viviendas según el censo · Vivienda principal · Andalucía (ámbito autonómico) · últimos periodos disponibles · frecuencia anual",
+      "answer_inputs": [
+        "o1"
+      ],
+      "series": [
+        {
+          "name": "Andalucía",
+          "points": [
+            {
+              "id": "o1",
+              "territory": "Andalucía",
+              "period": "2011-01-01",
+              "value": 3087222.0,
+              "unit": "viviendas",
+              "status": "Definitivo"
+            }
+          ]
+        }
+      ],
+      "table": [
+        {
+          "id": "o1",
+          "territory": "Andalucía",
+          "period": "2011-01-01",
+          "value": 3087222.0,
+          "unit": "viviendas",
+          "status": "Definitivo"
+        }
+      ],
+      "chart": {
+        "type": "bar",
+        "title": "Viviendas según el censo"
+      },
+      "source": {
+        "operation": "Censos de Población y Viviendas",
+        "operation_id": "8",
+        "table": "Viviendas según tamaño del municipio por tipo de vivienda (por comunidades autónomas y provincias)",
+        "table_id": "3457",
+        "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=3457",
+        "filters": {
+          "Andalucía": [
+            "Andalucía",
+            "Vivienda principal"
+          ]
+        },
+        "filter_ids": {
+          "Andalucía": [
+            "70:8997",
+            "545:283864"
+          ]
+        },
+        "capability_ids": [
+          "dwellings.principal.regional"
+        ],
+        "frequency": "Anual",
+        "period": "2011-01-01 a 2011-01-01",
+        "retrieved_at": "2026-12-15T23:30:53.158741+00:00",
+        "cached": true
+      },
+      "calculations": [
+        {
+          "id": "c-latest-o1",
+          "kind": "latest",
+          "label": "Último valor · Andalucía",
+          "inputs": [
+            "o1"
+          ],
+          "value": 3087222.0,
+          "unit": "viviendas",
+          "period": "2011-01-01"
+        }
+      ],
+      "warnings": [
+        "Solo el censo de 2011: el último periodo publicado es 2011."
+      ],
+      "trace": [
+        {
+          "tool": "ine_select_operation",
+          "input": "Censos de Población y Viviendas",
+          "output": "Respuesta recibida",
+          "duration_ms": 2738
+        },
+        {
+          "tool": "ine_select_multiple_tables",
+          "input": "Operación 8",
+          "output": "Respuesta recibida",
+          "duration_ms": 374
+        },
+        {
+          "tool": "ine_select_multiple_table_groups",
+          "input": "Tabla 3457",
+          "output": "Respuesta recibida",
+          "duration_ms": 524
+        },
+        {
+          "tool": "ine_select_multiple_values",
+          "input": "2 dimensiones",
+          "output": "Respuesta recibida",
+          "duration_ms": 960
+        },
+        {
+          "tool": "ine_select_multiple_table_data",
+          "input": "Tabla 3457 · 1 selecciones",
+          "output": "1 observaciones utilizables",
+          "duration_ms": 576
+        }
+      ],
+      "plan": {
+        "indicator": "dwellings",
+        "territories": [
+          "Andalucía"
+        ],
+        "territorial_level": "regional",
+        "breakdowns": [
+          {
+            "dimension": "Tipo de vivienda",
+            "value": "Vivienda principal"
+          }
+        ],
+        "period": {
+          "years": [],
+          "count": 1,
+          "open_range": false,
+          "frequency": null
+        },
+        "comparison": false,
+        "ranking": false,
+        "analyses": [
+          "latest",
+          "series"
+        ]
+      }
+    }
+  },
+  {
+    "id": "urban",
+    "label": "Indicadores urbanos",
+    "question": "¿Cuántos habitantes tiene la ciudad de Madrid en 2025?",
+    "result": {
+      "status": "ok",
+      "answer": "Madrid: 3 477 497 personas (2025-01-01).",
+      "interpretation": "Población residente en la ciudad · Madrid (ámbito urbano) · 2025 · frecuencia anual",
+      "answer_inputs": [
+        "o1"
+      ],
+      "series": [
+        {
+          "name": "Madrid",
+          "points": [
+            {
+              "id": "o1",
+              "territory": "Madrid",
+              "period": "2025-01-01",
+              "value": 3477497.0,
+              "unit": "personas",
+              "status": "Definitivo"
+            }
+          ]
+        }
+      ],
+      "table": [
+        {
+          "id": "o1",
+          "territory": "Madrid",
+          "period": "2025-01-01",
+          "value": 3477497.0,
+          "unit": "personas",
+          "status": "Definitivo"
+        }
+      ],
+      "chart": {
+        "type": "bar",
+        "title": "Población residente en la ciudad"
+      },
+      "source": {
+        "operation": "Indicadores Urbanos",
+        "operation_id": "10",
+        "table": "Demografía",
+        "table_id": "69301",
+        "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=69301",
+        "filters": {
+          "Madrid": [
+            "Madrid",
+            "Población residente (Personas)",
+            "Total"
+          ]
+        },
+        "filter_ids": {
+          "Madrid": [
+            "19:2813",
+            "479:21523",
+            "18:451"
+          ]
+        },
+        "capability_ids": [
+          "urban.population.city"
+        ],
+        "frequency": "Anual",
+        "period": "2025-01-01 a 2025-01-01",
+        "retrieved_at": "2026-12-15T23:30:50.904450+00:00",
+        "cached": true
+      },
+      "calculations": [
+        {
+          "id": "c-latest-o1",
+          "kind": "latest",
+          "label": "Último valor · Madrid",
+          "inputs": [
+            "o1"
+          ],
+          "value": 3477497.0,
+          "unit": "personas",
+          "period": "2025-01-01"
+        }
+      ],
+      "warnings": [
+        "Ámbito NAC-MUN de Indicadores Urbanos (113 ciudades); Ronda no figura entre ellas. Solo la población residente total tiene contrato."
+      ],
+      "trace": [
+        {
+          "tool": "ine_select_operation",
+          "input": "Indicadores Urbanos",
+          "output": "Respuesta recibida",
+          "duration_ms": 2999
+        },
+        {
+          "tool": "ine_select_multiple_tables",
+          "input": "Operación 10",
+          "output": "Respuesta recibida",
+          "duration_ms": 1200
+        },
+        {
+          "tool": "ine_select_multiple_table_groups",
+          "input": "Tabla 69301",
+          "output": "Respuesta recibida",
+          "duration_ms": 533
+        },
+        {
+          "tool": "ine_select_multiple_values",
+          "input": "3 dimensiones",
+          "output": "Respuesta recibida",
+          "duration_ms": 1292
+        },
+        {
+          "tool": "ine_select_multiple_table_data",
+          "input": "Tabla 69301 · 1 selecciones",
+          "output": "1 observaciones utilizables",
+          "duration_ms": 490
+        }
+      ],
+      "plan": {
+        "indicator": "urban",
+        "territories": [
+          "Madrid"
+        ],
+        "territorial_level": "city",
+        "breakdowns": [],
+        "period": {
+          "years": [
+            2025
+          ],
+          "count": 1,
+          "open_range": false,
+          "frequency": null
+        },
+        "comparison": false,
+        "ranking": false,
+        "analyses": [
+          "latest",
+          "series"
+        ]
+      }
+    }
   }
 ]

@@ -11,11 +11,11 @@ class Capability(BaseModel):
 
     id: str
     domain: Domain
-    operation: Literal["IPC", "EPA", "ECP", "IPV", "EAES"]
+    operation: Literal["IPC", "EPA", "ECP", "IPV", "EAES", "CENSOP", "CENSOPV", "UA"]
     table: str = Field(pattern=r"^\d+$")
-    level: Literal["national", "regional", "province", "municipality"]
+    level: Literal["national", "regional", "province", "municipality", "city"]
     frequency: Frequency
-    unit: Literal["Tasas", "Personas", "Euros"]
+    unit: Literal["Tasas", "Personas", "Euros", "Vivienda"]
     synonyms: tuple[str, ...]
     filters: dict[str, str]
     territories: tuple[str, ...] | None = None
@@ -51,6 +51,15 @@ def _required_filters(plan: QueryPlan) -> dict[str, str]:
         "population": {"Edad simple": "Todas las edades", "Sexo": "Total"},
         "housing": {"General, vivienda nueva y de segunda mano": "General", "Índices y tasas": "Variación anual"},
         "wages": {"Sexo": "Ambos sexos", "Medidas y percentiles": "Media"},
+        # Censo de población (CENSOP 67988): solo el total por sexo; el
+        # desglose por sexo no tiene contrato en esta fase.
+        "census": {"Sexo": "Total"},
+        # Censo de viviendas (CENSOPV 3457): el total por defecto; el tipo
+        # de vivienda llega como desglose verificado del plan.
+        "dwellings": {"Tipo de vivienda": "Total viviendas"},
+        # Indicadores urbanos (UA 69301): solo la población residente
+        # total; el resto de indicadores de la tabla no tiene contrato.
+        "urban": {"Indicadores": "Población residente (Personas)", "Sexo": "Total"},
     }
     return {**defaults[plan.indicator], **requested}
 
@@ -85,7 +94,7 @@ def resolve_plan(plan: QueryPlan) -> ResolvedQuery:
             f"La capacidad verificada tiene frecuencia {frequency.lower()}, no {plan.period.frequency.lower()}.",
         )
     unit = units.pop()
-    output_units = {"Tasas": "%", "Personas": "personas", "Euros": "€"}
+    output_units = {"Tasas": "%", "Personas": "personas", "Euros": "€", "Vivienda": "viviendas"}
     return ResolvedQuery(
         plan=plan,
         capability_ids=tuple(dict.fromkeys(item.id for item in capabilities)),

@@ -42,9 +42,33 @@ CASES = (
     ("population", "59589", "Sevilla", {}),
     ("ipc", "76154", "Barcelona", {}),
     ("ipc", "76154", "Sevilla", {}),
+    # Cobertura de evidencia de las 7 capacidades base sin caso propio.
+    ("ipc", "79182", "Madrid", {}),
+    ("epa", "72988", "Andalucía", {"edad": "Total"}),
+    ("population", "59238", "Madrid", {}),
+    ("housing", "80270", "España", {}),
+    ("housing", "80270", "Madrid", {}),
+    ("wages", "28191", "España", {}),
+    ("wages", "28191", "Galicia", {}),
+    # Fase 5: censos, viviendas del censo e indicadores urbanos.
+    ("census", "67988", "España", {}),
+    ("census", "67988", "Andalucía", {}),
+    ("dwellings", "3457", "España", {"tipo de vivienda": "Total viviendas"}),
+    ("dwellings", "3457", "Andalucía", {"tipo de vivienda": "Vivienda principal"}),
+    ("dwellings", "3457", "Andalucía", {"tipo de vivienda": "Vivienda secundaria"}),
+    ("dwellings", "3457", "Andalucía", {"tipo de vivienda": "Vivienda vacía"}),
+    ("dwellings", "3457", "Andalucía", {"tipo de vivienda": "Vivienda familiar"}),
+    ("dwellings", "3457", "Andalucía", {"tipo de vivienda": "Vivienda colectiva"}),
+    ("dwellings", "3457", "Andalucía", {"tipo de vivienda": "Vivienda no principal"}),
+    ("urban", "69301", "Madrid", {}),
+    ("urban", "69301", "Barcelona", {}),
+    ("urban", "69301", "Sevilla", {}),
+    ("urban", "69301", "València", {}),
 )
 TABLE_SEARCH = {"ipc": ["general grupos"], "epa": ["tasas paro"], "population": ["población residente"],
-          "housing": ["vivienda nueva"], "wages": ["medias y percentiles"]}
+          "housing": ["vivienda nueva"], "wages": ["medias y percentiles"],
+          "census": ["población comunidad autónoma provincia sexo"],
+          "dwellings": ["viviendas"], "urban": ["indicadores urbanos"]}
 
 
 async def discover(case):
@@ -80,7 +104,10 @@ async def discover(case):
             label = name(group)
             aliases = aliases_for(label, territory, key)
             if "provincia" in label or "municipio" in label:
-                aliases = [territory, f"{territory}, Comunidad de"]
+                # En el ámbito nacional el valor es «Total Nacional», no
+                # «España»: aliases_for ya lo contempla para España.
+                aliases = aliases_for(label, territory, key) if territory == "España" else [
+                    territory, f"{territory}, Comunidad de"]
             for pattern, requested in dimensions.items():
                 if re.search(pattern, label) and not re.search("comunidades|autonom", label):
                     aliases = [requested]
