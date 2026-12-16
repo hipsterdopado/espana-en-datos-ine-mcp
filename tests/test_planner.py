@@ -28,6 +28,38 @@ from app.recipes import Unresolved, route
      ("housing.new.national",), "80270", "Trimestral"),
     ("Salario medio anual de mujeres en Galicia en 2023",
      ("wages.women.regional",), "28191", "Anual"),
+    ("¿Cuántos viajeros hubo en hoteles en España?",
+     ("tourism.travellers.national",), "2074", "Mensual"),
+    ("Pernoctaciones en hoteles en Madrid",
+     ("tourism.nights.regional",), "2074", "Mensual"),
+    ("¿Cuántos turistas llegaron a España?",
+     ("arrivals.total.national",), "10823", "Mensual"),
+    ("Llegadas de turistas a Baleares",
+     ("arrivals.total.regional",), "10823", "Mensual"),
+    ("¿Cuántos ocupados hay en España?",
+     ("employed.total.national",), "65302", "Trimestral"),
+    ("¿Cuántos hombres ocupados hay en España?",
+     ("employed.men.national",), "65302", "Trimestral"),
+    ("Mujeres activas en España",
+     ("active.women.national",), "65293", "Trimestral"),
+    ("Hombres activos en Andalucía",
+     ("active.men.regional",), "65293", "Trimestral"),
+    ("Tasa de paro de mujeres en España",
+     ("epa.women.national",), "72988", "Anual"),
+    ("Paro de hombres en Andalucía",
+     ("epa.men.regional",), "72988", "Anual"),
+    ("¿Cuántos nacimientos hubo en España en 2024?",
+     ("births.total.national",), "6507", "Anual"),
+    ("¿Cuántas defunciones hubo en España en 2024?",
+     ("deaths.total.national",), "58701", "Anual"),
+    ("¿Cuál es la esperanza de vida en España?",
+     ("life.total.national",), "27153", "Anual"),
+    ("¿Cuál es la esperanza de vida en Madrid?",
+     ("life.total.regional",), "27154", "Anual"),
+    ("¿Cuál es el saldo vegetativo por mil habitantes en España?",
+     ("vegetative.total.national",), "1416", "Anual"),
+    ("Saldo vegetativo por mil habitantes en Madrid",
+     ("vegetative.total.regional",), "1450", "Anual"),
 ])
 def test_verified_capabilities_resolve_before_mcp(question, capabilities, table, frequency):
     resolved = route(question).resolved
@@ -46,6 +78,18 @@ def test_verified_capabilities_resolve_before_mcp(question, capabilities, table,
     "Salario medio anual en Ceuta",
     "IPC trimestral de España",
     "Ranking del IPC en España",
+    "Defunciones en Madrid en 2024",
+    "¿Cuál es la ocupación hotelera en España?",
+    "¿Cuántos ocupados menores de 25 años hay en España?",
+    "Activos menores de 25 años en España",
+    "Esperanza de vida de mujeres en España",
+    "Nacimientos de niñas en España",
+    "Predice el saldo vegetativo en España",
+    "¿Cuánto crecerá el paro en 2027?",
+    "¿Cuántos turistas llegaron a Ceuta?",
+    "Turistas internacionales en Galicia",
+    "Saldo vegetativo en España y Madrid",
+    "Esperanza de vida en España y Madrid",
 ])
 def test_unverified_or_ambiguous_plans_are_rejected(question):
     with pytest.raises(Unresolved):
@@ -61,10 +105,13 @@ def test_models_are_strict_and_claim_verdict_is_typed():
 
 
 def test_application_registry_is_versioned_and_excludes_deferred_capabilities():
-    assert REGISTRY.version == 2
+    assert REGISTRY.version == 3
     assert REGISTRY.evidence == "evals/capabilities-evidence.json.gz"
     public = [item for item in REGISTRY.capabilities if item.decision != "deferred"]
-    assert public and all(item.filters and item.table.isdecimal() for item in public)
+    assert public and all(isinstance(item.filters, dict) and item.table.isdecimal() for item in public)
+    # Las tablas de saldo vegetativo no tienen dimensión de indicador: sus
+    # filtros son vacíos y solo fijan el territorio.
+    assert any(not item.filters for item in public if item.domain == "vegetative")
     assert not any(item.level == "municipality" for item in public)
 
 
@@ -121,6 +168,26 @@ class EvidenceReplay:
      "General, vivienda nueva y de segunda mano", "Vivienda nueva", "housing.new.national"),
     ("Salario medio anual de mujeres en Galicia", "28191", "Galicia",
      "Sexo", "Mujeres", "wages.women.regional"),
+    ("¿Cuántos viajeros hubo en hoteles en España?", "2074", "España",
+     "Viajeros y pernoctaciones", "Viajero", "tourism.travellers.national"),
+    ("Pernoctaciones en hoteles en Madrid", "2074", "Madrid",
+     "Viajeros y pernoctaciones", "Pernoctaciones", "tourism.nights.regional"),
+    ("¿Cuántos turistas llegaron a España?", "10823", "España",
+     "Tipo de dato", "Dato base", "arrivals.total.national"),
+    ("¿Cuántos ocupados hay en España?", "65302", "España",
+     "Sexo", "Ambos sexos", "employed.total.national"),
+    ("¿Cuántos hombres ocupados hay en España?", "65302", "España",
+     "Sexo", "Hombres", "employed.men.national"),
+    ("Mujeres activas en España", "65293", "España",
+     "Sexo", "Mujeres", "active.women.national"),
+    ("¿Cuántos nacimientos hubo en España en 2024?", "6507", "España",
+     "Sexo", "Total", "births.total.national"),
+    ("¿Cuántas defunciones hubo en España en 2024?", "58701", "España",
+     "Nacionalidad", "Total", "deaths.total.national"),
+    ("¿Cuál es la esperanza de vida en España?", "27153", "España",
+     "Funciones", "Esperanza de vida", "life.total.national"),
+    ("¿Cuál es el saldo vegetativo por mil habitantes en España?", "1416", "España",
+     "Totales Territoriales", "Total Nacional", "vegetative.total.national"),
 ])
 def test_candidate_contract_executes_in_mcp_order_from_official_evidence(
         question, table, territory, filter_name, filter_value, capability):

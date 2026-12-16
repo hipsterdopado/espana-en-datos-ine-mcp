@@ -11,11 +11,14 @@ class Capability(BaseModel):
 
     id: str
     domain: Domain
-    operation: Literal["IPC", "EPA", "ECP", "IPV", "EAES"]
+    operation: Literal["IPC", "EPA", "ECP", "IPV", "EAES", "EOH", "FR", "MNPN", "MNPD", "TM", "IDB"]
     table: str = Field(pattern=r"^\d+$")
     level: Literal["national", "regional", "province", "municipality"]
     frequency: Frequency
-    unit: Literal["Tasas", "Personas", "Euros"]
+    unit: Literal["Tasas", "Personas", "Euros", "Viajeros", "Pernoctaciones", "Nacimientos", "Años",
+                  "Crecimiento por mil habitantes"]
+    # Factor de escala de la serie del INE (1, o 1000 cuando la tabla publica miles).
+    scale_factor: int = Field(default=1, ge=1)
     synonyms: tuple[str, ...]
     filters: dict[str, str]
     territories: tuple[str, ...] | None = None
@@ -51,6 +54,14 @@ def _required_filters(plan: QueryPlan) -> dict[str, str]:
         "population": {"Edad simple": "Todas las edades", "Sexo": "Total"},
         "housing": {"General, vivienda nueva y de segunda mano": "General", "Índices y tasas": "Variación anual"},
         "wages": {"Sexo": "Ambos sexos", "Medidas y percentiles": "Media"},
+        "tourism": {"Viajeros y pernoctaciones": "Viajero", "Residencia": "Total"},
+        "arrivals": {"Tipo de dato": "Dato base"},
+        "employed": {"Sexo": "Ambos sexos", "Edad": "Total"},
+        "active": {"Sexo": "Ambos sexos", "Edad": "Total"},
+        "births": {"Sexo": "Total"},
+        "deaths": {"Nacionalidad": "Total"},
+        "life_expectancy": {"Sexo": "Total", "Edad": "0 años", "Funciones": "Esperanza de vida"},
+        "vegetative": {},
     }
     return {**defaults[plan.indicator], **requested}
 
@@ -76,7 +87,8 @@ def resolve_plan(plan: QueryPlan) -> ResolvedQuery:
     frequencies = {item.frequency for item in capabilities}
     units = {item.unit for item in capabilities}
     operations = {item.operation for item in capabilities}
-    if not all(len(values) == 1 for values in (tables, frequencies, units, operations)):
+    scales = {item.scale_factor for item in capabilities}
+    if not all(len(values) == 1 for values in (tables, frequencies, units, operations, scales)):
         raise Unresolved("unsupported", "Las selecciones no comparten una tabla y frecuencia compatibles.")
     frequency = frequencies.pop()
     if plan.period.frequency is not None and plan.period.frequency != frequency:
@@ -85,7 +97,9 @@ def resolve_plan(plan: QueryPlan) -> ResolvedQuery:
             f"La capacidad verificada tiene frecuencia {frequency.lower()}, no {plan.period.frequency.lower()}.",
         )
     unit = units.pop()
-    output_units = {"Tasas": "%", "Personas": "personas", "Euros": "€"}
+    output_units = {"Tasas": "%", "Personas": "personas", "Euros": "€", "Viajeros": "viajeros",
+                    "Pernoctaciones": "pernoctaciones", "Nacimientos": "nacimientos", "Años": "años",
+                    "Crecimiento por mil habitantes": "por mil habitantes"}
     return ResolvedQuery(
         plan=plan,
         capability_ids=tuple(dict.fromkeys(item.id for item in capabilities)),
@@ -94,6 +108,7 @@ def resolve_plan(plan: QueryPlan) -> ResolvedQuery:
         frequency=frequency,
         registry_unit=unit,
         output_unit=output_units[unit],
+        scale_factor=scales.pop(),
         filters=tuple(Breakdown(dimension=key, value=value) for key, value in required.items()),
         compatibility=tuple(dict.fromkeys(item.compatibility for item in capabilities)),
     )

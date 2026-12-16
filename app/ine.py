@@ -94,7 +94,17 @@ def select_table(tables, intent):
 
 def aliases_for(group, territory, recipe):
     if "provincia" in group:
-        return [territory, f"{territory}, Provincia de"]
+        if re.search(r"comunidades|autonom", group):
+            # Dimensión mixta (CCAA y provincias): preferir el valor autonómico;
+            # en una CCAA uniprovincial la provincia coincide en cifras, pero el
+            # contrato regional exige el valor de la comunidad.
+            aliases = [f"{territory}, Comunidad de", f"Comunidad de {territory}",
+                       territory, f"{territory}, Provincia de"]
+        else:
+            aliases = [territory, f"{territory}, Provincia de"]
+        if territory == "España":
+            aliases.append("Total Nacional")
+        return aliases
     if re.search(r"comunidades|autonom|territori|geograf|nacional y|total nacional|ccaa", group):
         if territory == "España":
             return ["Total Nacional", "Nacional", "España", "Total"]
@@ -140,13 +150,30 @@ def observations(segments, intent, filters):
         if intent.resolved is None:
             raise Unresolved("ine_error", "La consulta no tiene un plan resuelto.")
         expected_units = {"Tasas": {"tasas", "porcentaje", "tanto por ciento"},
-                          "Personas": {"personas"}, "Euros": {"euros"}}
+                          "Personas": {"personas"}, "Euros": {"euros"},
+                          "Viajeros": {"viajeros"}, "Pernoctaciones": {"pernoctaciones"},
+                          "Nacimientos": {"nacimientos"}, "Años": {"anos"},
+                          "Crecimiento por mil habitantes": {"crecimiento por mil habitantes"}}
         unit = name(item.get("Unidad") or {})
         scale = (item.get("Escala") or {}).get("Factor")
-        label = name(item)
-        if unit not in expected_units[intent.resolved.registry_unit] or scale not in (None, "1E0"):
+        scale_factors = {"1E0": 1, None: 1, "1E3": 1000}
+        if unit not in expected_units[intent.resolved.registry_unit] or scale not in scale_factors:
             raise Unresolved("ine_error", "La unidad o la escala del INE no coincide con el indicador.")
-        if any(normalize(value) not in label for value in filters[territory]):
+        if scale_factors[scale] != intent.resolved.scale_factor:
+            raise Unresolved("ine_error", "La escala de la serie no coincide con el registro verificado.")
+        label = name(item)
+        # El INE abrevia a veces la categoría en el nombre de la serie
+        # («Total Nacional» aparece como «Nacional»; «Madrid, Comunidad de»
+        # como «Madrid (Comunidad de)»; «Viajero» como «Viajeros»), así que
+        # se comprueba por palabras con tolerancia de prefijo, no por
+        # subcadena exacta.
+        label_words = re.findall(r"[a-z0-9]+", label)
+
+        def matches(word):
+            return any(w.startswith(word) or word.startswith(w) for w in label_words)
+
+        if any(not all(matches(word) for word in re.findall(r"[a-z0-9]+", normalize(value)))
+               for value in filters[territory]):
             raise Unresolved("ine_error", "La serie devuelta por el INE no coincide con las categorías elegidas.")
         for point in item.get("Data", []):
             value = point.get("Valor")
@@ -178,8 +205,10 @@ def observations(segments, intent, filters):
             if intent.years and int(date[:4]) not in intent.years:
                 continue
             status = point.get("TipoDato", {}).get("Nombre") or point.get("Estatus")
+            # La serie puede venir en miles (EPA): se convierte a personas con
+            # el factor declarado en el registro y verificado arriba.
             row = Observation(id=f"o{len(rows)+1}", territory=territory, period=date,
-                              value=value, unit=intent.resolved.output_unit,
+                              value=value * scale_factors[scale], unit=intent.resolved.output_unit,
                               status=status if isinstance(status, str) else None)
             rows.append(row.model_dump())
     for territory in intent.territories:
@@ -221,7 +250,7 @@ async def fetch(client, intent, trace):
         raise Unresolved("no_data", "La operación estadística no está disponible.")
     op_id = identifier(op)
     found = await call(1, {"operations": [{"operation_id": op_id, "queries": [recipe.search]}],
-                           "top_n": 500}, f"Operación {op_id}")
+                           "top_n": 500, "det": 2}, f"Operación {op_id}")
     table = select_table(checked(found["results_by_operation"])[0]["tables"], intent)
     table_id = identifier(table)
     found = await call(2, {"requests": [{"table_id": table_id}]}, f"Tabla {table_id}")

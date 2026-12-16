@@ -406,6 +406,236 @@
   years:
   - 2023
   mode: routing
+- id: tourism-01
+  question: ¿Cuántos viajeros hubo en hoteles en España?
+  domain: tourism
+  territories:
+  - España
+  years: []
+  mode: contract
+- id: tourism-02
+  question: ¿Cuántos viajeros hubo en hoteles en Andalucía?
+  domain: tourism
+  territories:
+  - Andalucía
+  years: []
+  mode: routing
+- id: tourism-03
+  question: Pernoctaciones en hoteles en Madrid
+  domain: tourism
+  territories:
+  - Madrid
+  years: []
+  mode: routing
+- id: tourism-04
+  question: ¿Cuántos viajeros hubo en hoteles en España en 2024?
+  domain: tourism
+  territories:
+  - España
+  years:
+  - 2024
+  mode: routing
+- id: tourism-05
+  question: Compara viajeros en hoteles en Madrid y Cataluña
+  domain: tourism
+  territories:
+  - Madrid
+  - Cataluña
+  years: []
+  mode: routing
+- id: arrivals-01
+  question: ¿Cuántos turistas llegaron a España?
+  domain: arrivals
+  territories:
+  - España
+  years: []
+  mode: contract
+- id: arrivals-02
+  question: ¿Cuántos turistas llegaron a Cataluña en 2024?
+  domain: arrivals
+  territories:
+  - Cataluña
+  years:
+  - 2024
+  mode: routing
+- id: arrivals-03
+  question: Llegadas de turistas a Baleares
+  domain: arrivals
+  territories:
+  - Balears, Illes
+  years: []
+  mode: routing
+- id: arrivals-04
+  question: Turistas internacionales en Canarias y Andalucía
+  domain: arrivals
+  territories:
+  - Canarias
+  - Andalucía
+  years: []
+  mode: routing
+- id: employed-01
+  question: ¿Cuántos ocupados hay en España?
+  domain: employed
+  territories:
+  - España
+  years: []
+  mode: contract
+- id: employed-02
+  question: ¿Cuántos ocupados hay en Andalucía?
+  domain: employed
+  territories:
+  - Andalucía
+  years: []
+  mode: routing
+- id: employed-03
+  question: Ocupadas en España
+  domain: employed
+  territories:
+  - España
+  years: []
+  mode: routing
+- id: employed-04
+  question: ¿Cuántos hombres ocupados hay en España?
+  domain: employed
+  territories:
+  - España
+  years: []
+  mode: routing
+- id: employed-05
+  question: Compara ocupados en Madrid y Cataluña en 2025
+  domain: employed
+  territories:
+  - Madrid
+  - Cataluña
+  years:
+  - 2025
+  mode: routing
+- id: active-01
+  question: ¿Cuántos activos hay en España?
+  domain: active
+  territories:
+  - España
+  years: []
+  mode: contract
+- id: active-02
+  question: ¿Cuántos activos hay en Cataluña?
+  domain: active
+  territories:
+  - Cataluña
+  years: []
+  mode: routing
+- id: active-03
+  question: Mujeres activas en España
+  domain: active
+  territories:
+  - España
+  years: []
+  mode: routing
+- id: active-04
+  question: Hombres activos en Andalucía
+  domain: active
+  territories:
+  - Andalucía
+  years: []
+  mode: routing
+- id: epa-11
+  question: Tasa de paro de mujeres en España
+  domain: epa
+  territories:
+  - España
+  years: []
+  mode: routing
+- id: epa-12
+  question: Paro de hombres en Andalucía
+  domain: epa
+  territories:
+  - Andalucía
+  years: []
+  mode: routing
+- id: births-01
+  question: ¿Cuántos nacimientos hubo en España en 2024?
+  domain: births
+  territories:
+  - España
+  years:
+  - 2024
+  mode: contract
+- id: births-02
+  question: ¿Cuántos nacimientos hubo en Andalucía en 2024?
+  domain: births
+  territories:
+  - Andalucía
+  years:
+  - 2024
+  mode: routing
+- id: births-03
+  question: Nacimientos en España en 2023
+  domain: births
+  territories:
+  - España
+  years:
+  - 2023
+  mode: routing
+- id: deaths-01
+  question: ¿Cuántas defunciones hubo en España en 2024?
+  domain: deaths
+  territories:
+  - España
+  years:
+  - 2024
+  mode: contract
+- id: deaths-02
+  question: ¿Cuántas defunciones hubo en España en 2023?
+  domain: deaths
+  territories:
+  - España
+  years:
+  - 2023
+  mode: routing
+- id: life_expectancy-01
+  question: ¿Cuál es la esperanza de vida en España?
+  domain: life_expectancy
+  territories:
+  - España
+  years: []
+  mode: contract
+- id: life_expectancy-02
+  question: ¿Cuál es la esperanza de vida en Madrid?
+  domain: life_expectancy
+  territories:
+  - Madrid
+  years: []
+  mode: routing
+- id: life_expectancy-03
+  question: Esperanza de vida en Madrid y Cataluña
+  domain: life_expectancy
+  territories:
+  - Madrid
+  - Cataluña
+  years: []
+  mode: routing
+- id: vegetative-01
+  question: ¿Cuál es el saldo vegetativo por mil habitantes en España?
+  domain: vegetative
+  territories:
+  - España
+  years: []
+  mode: contract
+- id: vegetative-02
+  question: Saldo vegetativo por mil habitantes en Madrid
+  domain: vegetative
+  territories:
+  - Madrid
+  years: []
+  mode: routing
+- id: vegetative-03
+  question: Crecimiento vegetativo en Cataluña en 2023
+  domain: vegetative
+  territories:
+  - Cataluña
+  years:
+  - 2023
+  mode: routing
 - id: guard-01
   question: ¿Cómo está España?
   status: ambiguous
@@ -444,5 +674,37 @@
   mode: guardrail
 - id: guard-10
   question: Salario mensual en España
+  status: unsupported
+  mode: guardrail
+- id: guard-11
+  question: Defunciones en Madrid en 2024
+  status: unsupported
+  mode: guardrail
+- id: guard-12
+  question: ¿Cuál es la ocupación hotelera en España?
+  status: ambiguous
+  mode: guardrail
+- id: guard-13
+  question: ¿Cuántos ocupados menores de 25 años hay en España?
+  status: unsupported
+  mode: guardrail
+- id: guard-14
+  question: Activos menores de 25 años en España
+  status: unsupported
+  mode: guardrail
+- id: guard-15
+  question: Esperanza de vida de mujeres en España
+  status: unsupported
+  mode: guardrail
+- id: guard-16
+  question: Nacimientos de niñas en España
+  status: unsupported
+  mode: guardrail
+- id: guard-17
+  question: Predice el saldo vegetativo en España
+  status: unsupported
+  mode: guardrail
+- id: guard-18
+  question: ¿Cuánto crecerá el paro en 2027?
   status: unsupported
   mode: guardrail

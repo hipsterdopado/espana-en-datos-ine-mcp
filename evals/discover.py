@@ -25,9 +25,43 @@ CASES = (
     ("population", "59589", "Madrid", {}),
     ("population", "79543", "Madrid", {}),
     ("ipc", "76154", "Madrid", {}),
+    ("tourism", "2074", "España", {"viajeros": "Viajero", "residencia": "Total"}),
+    ("tourism", "2074", "Andalucía", {"viajeros": "Viajero", "residencia": "Total"}),
+    ("tourism", "2074", "España", {"viajeros": "Pernoctaciones", "residencia": "Total"}),
+    ("tourism", "2074", "Madrid", {"viajeros": "Pernoctaciones", "residencia": "Total"}),
+    ("arrivals", "10823", "España", {"tipo de dato": "Dato base"}),
+    ("arrivals", "10823", "Madrid", {"tipo de dato": "Dato base"}),
+    ("employed", "65302", "España", {"sexo": "Ambos sexos", "edad": "Total"}),
+    ("employed", "65302", "Andalucía", {"sexo": "Ambos sexos", "edad": "Total"}),
+    ("employed", "65302", "España", {"sexo": "Mujeres", "edad": "Total"}),
+    ("employed", "65302", "Andalucía", {"sexo": "Mujeres", "edad": "Total"}),
+    ("employed", "65302", "España", {"sexo": "Hombres", "edad": "Total"}),
+    ("employed", "65302", "Andalucía", {"sexo": "Hombres", "edad": "Total"}),
+    ("active", "65293", "España", {"sexo": "Ambos sexos", "edad": "Total"}),
+    ("active", "65293", "Andalucía", {"sexo": "Ambos sexos", "edad": "Total"}),
+    ("active", "65293", "España", {"sexo": "Mujeres", "edad": "Total"}),
+    ("active", "65293", "Andalucía", {"sexo": "Mujeres", "edad": "Total"}),
+    ("active", "65293", "España", {"sexo": "Hombres", "edad": "Total"}),
+    ("active", "65293", "Andalucía", {"sexo": "Hombres", "edad": "Total"}),
+    ("epa", "72988", "España", {"sexo": "Mujeres", "edad": "Total"}),
+    ("epa", "72988", "Andalucía", {"sexo": "Mujeres", "edad": "Total"}),
+    ("epa", "72988", "España", {"sexo": "Hombres", "edad": "Total"}),
+    ("epa", "72988", "Andalucía", {"sexo": "Hombres", "edad": "Total"}),
+    ("births", "6507", "España", {"sexo": "Total"}),
+    ("births", "6507", "Madrid", {"sexo": "Total"}),
+    ("deaths", "58701", "España", {"nacionalidad": "Total"}),
+    ("life_expectancy", "27153", "España", {"sexo": "Total", "edad": "0 años",
+                                            "funciones": "Esperanza de vida"}),
+    ("life_expectancy", "27154", "Madrid", {"sexo": "Total", "edad": "0 años",
+                                            "funciones": "Esperanza de vida"}),
+    ("vegetative", "1416", "España", {}),
+    ("vegetative", "1450", "Madrid", {}),
 )
 TABLE_SEARCH = {"ipc": ["general grupos"], "epa": ["tasas paro"], "population": ["población residente"],
-          "housing": ["vivienda nueva"], "wages": ["medias y percentiles"]}
+          "housing": ["vivienda nueva"], "wages": ["medias y percentiles"],
+          "tourism": ["viajeros"], "arrivals": ["llegadas"], "employed": ["ocupados"],
+          "active": ["activos"], "births": ["nacimientos"], "deaths": ["defunciones"],
+          "life_expectancy": ["esperanza de vida"], "vegetative": ["saldo vegetativo"]}
 
 
 async def discover(case):
@@ -63,7 +97,12 @@ async def discover(case):
             label = name(group)
             aliases = aliases_for(label, territory, key)
             if "provincia" in label or "municipio" in label:
-                aliases = [territory, f"{territory}, Comunidad de"]
+                if re.search("comunidades|autonom", label):
+                    aliases = [f"{territory}, Comunidad de", territory]
+                else:
+                    aliases = [territory, f"{territory}, Comunidad de"]
+                if territory == "España":
+                    aliases.append("Total Nacional")
             for pattern, requested in dimensions.items():
                 if re.search(pattern, label) and not re.search("comunidades|autonom", label):
                     aliases = [requested]

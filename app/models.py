@@ -4,7 +4,8 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
-Domain = Literal["ipc", "epa", "population", "housing", "wages"]
+Domain = Literal["ipc", "epa", "population", "housing", "wages", "tourism", "arrivals",
+               "employed", "active", "births", "deaths", "life_expectancy", "vegetative"]
 TerritorialLevel = Literal["national", "regional", "province"]
 Frequency = Literal["Mensual", "Trimestral", "Anual"]
 AnalysisKind = Literal[
@@ -70,8 +71,11 @@ class ResolvedQuery(FrozenModel):
     operation: str
     table: str = Field(pattern=r"^\d+$")
     frequency: Frequency
-    registry_unit: Literal["Tasas", "Personas", "Euros"]
-    output_unit: Literal["%", "personas", "€"]
+    registry_unit: Literal["Tasas", "Personas", "Euros", "Viajeros", "Pernoctaciones",
+                           "Nacimientos", "Años", "Crecimiento por mil habitantes"]
+    output_unit: Literal["%", "personas", "€", "viajeros", "pernoctaciones", "nacimientos", "años",
+                         "por mil habitantes"]
+    scale_factor: int = 1
     filters: tuple[Breakdown, ...]
     compatibility: tuple[str, ...] = ()
 

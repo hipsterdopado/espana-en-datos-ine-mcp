@@ -42,11 +42,21 @@ Convierte la pregunta del usuario en un plan JSON. No des cifras ni explicacione
 Indicadores posibles (campo "indicator"):
 - "ipc": variación anual del IPC / inflación. Desglose verificado: IPC de alimentos en Madrid.
 - "epa": tasa de paro. Desgloses verificados: menores de 25 años (España y Andalucía);
-  mujeres de 20 a 24 años en Andalucía.
+  mujeres de 20 a 24 años en Andalucía; mujeres y hombres (total).
 - "population": población residente. Desgloses verificados: mujeres de 25 años en Madrid;
   provincia de Madrid.
 - "housing": variación anual del precio de la vivienda. Desglose verificado: vivienda nueva en España.
 - "wages": ganancia media anual. Desglose verificado: mujeres en Galicia.
+- "tourism": viajeros y pernoctaciones en hoteles. Desglose verificado: pernoctaciones.
+- "arrivals": turistas internacionales con pernoctación. Solo seis comunidades tienen
+  desglose propio: Andalucía, Balears (Illes), Canarias, Cataluña, Comunitat Valenciana y Madrid.
+- "employed": ocupados. Desgloses verificados: mujeres y hombres.
+- "active": activos. Desgloses verificados: mujeres y hombres.
+- "births": nacimientos.
+- "deaths": defunciones. Solo ámbito nacional.
+- "life_expectancy": esperanza de vida al nacer.
+- "vegetative": saldo vegetativo por mil habitantes (nacimientos menos defunciones por cada
+  mil habitantes; no es una cifra absoluta de personas).
 
 Territorios válidos: España y las comunidades autónomas españolas con su nombre oficial
 (p. ej. "Madrid", "Cataluña", "Andalucía", "Balears, Illes", "Comunitat Valenciana", "País Vasco").
@@ -66,7 +76,9 @@ Reglas:
   paro mujeres 20-24: {"dimension": "Sexo", "value": "Mujeres"} y {"dimension": "Edad", "value": "De 20 a 24 años"};
   población mujeres 25: {"dimension": "Edad simple", "value": "25 años"} y {"dimension": "Sexo", "value": "Mujeres"};
   vivienda nueva: {"dimension": "General, vivienda nueva y de segunda mano", "value": "Vivienda nueva"};
-  salario mujeres: {"dimension": "Sexo", "value": "Mujeres"}.
+  salario mujeres: {"dimension": "Sexo", "value": "Mujeres"};
+  pernoctaciones: {"dimension": "Viajeros y pernoctaciones", "value": "Pernoctaciones"};
+  paro, ocupados o activos por sexo: {"dimension": "Sexo", "value": "Mujeres"} o "Hombres".
 - "period.years": solo años mencionados en la pregunta, ordenados. Sin año: [] y "count": 1
   (6 si pide evolución o tendencia). "open_range": true solo si dice "desde <año>".
 - "analyses": subconjunto de ["latest", "series", "absolute_change", "percentage_change",
