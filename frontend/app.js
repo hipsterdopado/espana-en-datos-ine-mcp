@@ -12,6 +12,14 @@ const choices = [
   ["wages", "Salarios", "¿Cuál fue el salario medio anual en España en 2023?"],
   ["pib", "PIB y crecimiento", "¿Cuánto creció el PIB en España?"],
   ["ipca", "Inflación armonizada", "¿Cómo ha evolucionado la inflación armonizada en España?"],
+  ["tourism", "Turismo hotelero", "¿Cuántos viajeros hubo en hoteles en España?"],
+  ["arrivals", "Llegadas de turistas", "¿Cuántos turistas llegaron a España?"],
+  ["employed", "Ocupados", "¿Cuántos ocupados hay en España?"],
+  ["active", "Activos", "¿Cuántos activos hay en España?"],
+  ["births", "Nacimientos", "¿Cuántos nacimientos hubo en España en 2024?"],
+  ["deaths", "Defunciones", "¿Cuántas defunciones hubo en España en 2024?"],
+  ["life_expectancy", "Esperanza de vida", "¿Cuál es la esperanza de vida en España?"],
+  ["vegetative", "Saldo vegetativo", "¿Cuál es el saldo vegetativo por mil habitantes en España?"],
 ];
 const messages = {
   ambiguous: "Aclara la consulta", unsupported: "Fuera de la cobertura actual", no_data: "Sin datos",

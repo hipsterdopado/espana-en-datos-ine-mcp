@@ -47,6 +47,15 @@ Puedes cambiar `INE_MCP_COMMAND` por la ruta absoluta de `ine-mcp`. Las variable
 | Salarios | Ganancia media anual, total | [28191](https://www.ine.es/jaxiT3/Tabla.htm?t=28191) | [28191](https://www.ine.es/jaxiT3/Tabla.htm?t=28191) |
 | PIB | Crecimiento intertrimestral e interanual, serie trimestral (volumen encadenado) | [67822](https://www.ine.es/jaxiT3/Tabla.htm?t=67822) | PIB per cápita, precios corrientes, serie anual: [80110](https://www.ine.es/jaxiT3/Tabla.htm?t=80110) |
 | IPCA | Variación anual del índice general, serie mensual (solo nacional) | [67256](https://www.ine.es/jaxiT3/Tabla.htm?t=67256) | — |
+| Turismo hotelero | Viajeros y pernoctaciones en hoteles, serie mensual | [2074](https://www.ine.es/jaxiT3/Tabla.htm?t=2074) | [2074](https://www.ine.es/jaxiT3/Tabla.htm?t=2074) |
+| Llegadas de turistas | Turistas internacionales con pernoctación, serie mensual | [10823](https://www.ine.es/jaxiT3/Tabla.htm?t=10823) | [10823](https://www.ine.es/jaxiT3/Tabla.htm?t=10823) |
+| Ocupados | Ocupados (EPA), total, mujeres y hombres, serie trimestral | [65302](https://www.ine.es/jaxiT3/Tabla.htm?t=65302) | [65302](https://www.ine.es/jaxiT3/Tabla.htm?t=65302) |
+| Activos | Activos (EPA), total, mujeres y hombres, serie trimestral | [65293](https://www.ine.es/jaxiT3/Tabla.htm?t=65293) | [65293](https://www.ine.es/jaxiT3/Tabla.htm?t=65293) |
+| EPA | Tasa de paro de mujeres y de hombres, serie anual | [72988](https://www.ine.es/jaxiT3/Tabla.htm?t=72988) | [72988](https://www.ine.es/jaxiT3/Tabla.htm?t=72988) |
+| Nacimientos | Nacimientos por lugar de residencia de la madre, serie anual | [6507](https://www.ine.es/jaxiT3/Tabla.htm?t=6507) | [6507](https://www.ine.es/jaxiT3/Tabla.htm?t=6507) |
+| Defunciones | Defunciones, solo ámbito nacional, serie anual | [58701](https://www.ine.es/jaxiT3/Tabla.htm?t=58701) | — |
+| Esperanza de vida | Esperanza de vida al nacer, ambos sexos, serie anual | [27153](https://www.ine.es/jaxiT3/Tabla.htm?t=27153) | [27154](https://www.ine.es/jaxiT3/Tabla.htm?t=27154) |
+| Saldo vegetativo | Saldo vegetativo por mil habitantes, serie anual | [1416](https://www.ine.es/jaxiT3/Tabla.htm?t=1416) | [1450](https://www.ine.es/jaxiT3/Tabla.htm?t=1450) |
 
 Los botones abren instantáneas de observaciones reales en `frontend/examples.json`. Cada una conserva la fecha de consulta original. Regenera las instantáneas y las grabaciones de contrato con `python -m evals.record`.
 
