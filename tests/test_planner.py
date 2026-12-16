@@ -28,6 +28,23 @@ from app.recipes import Unresolved, route
      ("housing.new.national",), "80270", "Trimestral"),
     ("Salario medio anual de mujeres en Galicia en 2023",
      ("wages.women.regional",), "28191", "Anual"),
+    # Fase 2: padrón municipal, alquiler, IRAV, hipotecas y compraventas.
+    ("¿Cuántos habitantes tiene el municipio de Ronda?",
+     ("population.total.municipality",), "29005", "Anual"),
+    ("¿Cuánto ha subido el alquiler en España?",
+     ("rent.variation.national",), "59056", "Anual"),
+    ("Variación anual del alquiler en Madrid",
+     ("rent.variation.regional",), "59056", "Anual"),
+    ("Variación anual del alquiler en la provincia de Madrid",
+     ("rent.variation.province",), "59058", "Anual"),
+    ("Variación anual del alquiler en el municipio de Ronda",
+     ("rent.variation.municipality",), "59060", "Anual"),
+    ("¿Cuál es la variación anual del índice de referencia del alquiler?",
+     ("rent_reference.variation.national",), "72975", "Mensual"),
+    ("¿Cuántas hipotecas se firmaron en España en 2025?",
+     ("mortgages.constituted.national",), "76316", "Mensual"),
+    ("¿Cuántas viviendas se vendieron en España en 2025?",
+     ("sales.dwellings.national",), "49280", "Anual"),
 ])
 def test_verified_capabilities_resolve_before_mcp(question, capabilities, table, frequency):
     resolved = route(question).resolved
@@ -46,6 +63,13 @@ def test_verified_capabilities_resolve_before_mcp(question, capabilities, table,
     "Salario medio anual en Ceuta",
     "IPC trimestral de España",
     "Ranking del IPC en España",
+    # Fase 2: desgloses y combinaciones no verificadas de los dominios nuevos.
+    "Precio del alquiler por metro cuadrado en España",
+    "Alquiler en el municipio de Valencia",
+    "Hipotecas canceladas en España",
+    "Compraventa de viviendas de segunda mano en España",
+    "¿Cuánto subirá el alquiler en España?",
+    "Población del municipio de Gondor en 2024",
 ])
 def test_unverified_or_ambiguous_plans_are_rejected(question):
     with pytest.raises(Unresolved):
@@ -65,7 +89,10 @@ def test_application_registry_is_versioned_and_excludes_deferred_capabilities():
     assert REGISTRY.evidence == "evals/capabilities-evidence.json.gz"
     public = [item for item in REGISTRY.capabilities if item.decision != "deferred"]
     assert public and all(item.filters and item.table.isdecimal() for item in public)
-    assert not any(item.level == "municipality" for item in public)
+    # El nivel municipal es público desde la Fase 2, solo para las
+    # capacidades con evidencia en vivo del padrón y del IPVA municipal.
+    municipal = {item.id for item in public if item.level == "municipality"}
+    assert municipal == {"population.total.municipality", "rent.variation.municipality"}
 
 
 def test_invalid_plan_never_reaches_mcp(monkeypatch):
@@ -121,6 +148,27 @@ class EvidenceReplay:
      "General, vivienda nueva y de segunda mano", "Vivienda nueva", "housing.new.national"),
     ("Salario medio anual de mujeres en Galicia", "28191", "Galicia",
      "Sexo", "Mujeres", "wages.women.regional"),
+    # Fase 2: cada caso se ejecuta contra su evidencia grabada en vivo.
+    ("¿Cuántos habitantes tiene el municipio de Ronda?", "29005", "Ronda",
+     "Municipios", "Ronda", "population.total.municipality"),
+    ("¿Cuánto ha subido el alquiler en España?", "59056", "España",
+     "Tipo de dato", "Variación anual", "rent.variation.national"),
+    ("Variación anual del alquiler en Madrid", "59056", "Madrid",
+     "Tipo de dato", "Variación anual", "rent.variation.regional"),
+    ("Variación anual del alquiler en la provincia de Madrid", "59058", "Madrid",
+     "Tipo de dato", "Variación anual", "rent.variation.province"),
+    ("Variación anual del alquiler en el municipio de Ronda", "59060", "Ronda",
+     "Tipo de dato", "Variación anual", "rent.variation.municipality"),
+    ("¿Cuál es la variación anual del índice de referencia del alquiler?", "72975", "España",
+     "Tipo de dato", "Variación anual", "rent_reference.variation.national"),
+    # La evidencia se graba con los 6 últimos periodos: para una serie
+    # mensual como las hipotecas, la pregunta de contrato no fija año (en
+    # vivo el año se resuelve con un rango `date`; aquí se reemite la
+    # grabación, que solo cubre los últimos meses).
+    ("¿Cuántas hipotecas se firmaron en España?", "76316", "España",
+     "Número e importe", "Número de hipotecas", "mortgages.constituted.national"),
+    ("¿Cuántas viviendas se vendieron en España en 2025?", "49280", "España",
+     "Régimen y estado", "General", "sales.dwellings.national"),
 ])
 def test_candidate_contract_executes_in_mcp_order_from_official_evidence(
         question, table, territory, filter_name, filter_value, capability):

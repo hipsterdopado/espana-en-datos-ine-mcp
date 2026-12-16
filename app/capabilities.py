@@ -11,14 +11,18 @@ class Capability(BaseModel):
 
     id: str
     domain: Domain
-    operation: Literal["IPC", "EPA", "ECP", "IPV", "EAES"]
+    operation: Literal["IPC", "EPA", "ECP", "IPV", "EAES", "DPOP", "IPVA", "IRAV", "HPT", "ETDP"]
     table: str = Field(pattern=r"^\d+$")
     level: Literal["national", "regional", "province", "municipality"]
     frequency: Frequency
-    unit: Literal["Tasas", "Personas", "Euros"]
+    unit: Literal["Tasas", "Personas", "Euros", "Índice", "Hipotecas", "Vivienda"]
     synonyms: tuple[str, ...]
     filters: dict[str, str]
     territories: tuple[str, ...] | None = None
+    # Términos de búsqueda de tablas propios de la capacidad; si no se
+    # indican, se usa el `search` de la receta. Necesario cuando la tabla
+    # vive en otra operación que la receta (padrón municipal, DPOP).
+    search: tuple[str, ...] | None = None
     decision: Literal["baseline", "candidate", "deferred"]
     compatibility: str
 
@@ -48,16 +52,39 @@ def _required_filters(plan: QueryPlan) -> dict[str, str]:
     defaults = {
         "ipc": {"Grupos ECOICOP ver.2": "Índice general", "Tipo de dato": "Variación anual"},
         "epa": {"Sexo": "Ambos sexos", "Edad": "Total"},
-        "population": {"Edad simple": "Todas las edades", "Sexo": "Total"},
+        # La tabla municipal del padrón (DPOP 29005) no tiene dimensión de edad.
+        "population": {"Sexo": "Total"} if plan.territorial_level == "municipality" else {
+            "Edad simple": "Todas las edades", "Sexo": "Total"},
         "housing": {"General, vivienda nueva y de segunda mano": "General", "Índices y tasas": "Variación anual"},
         "wages": {"Sexo": "Ambos sexos", "Medidas y percentiles": "Media"},
+        # La tabla municipal del IPVA (59060) no tiene tipo de edificación.
+        "rent": {"Tipo de dato": "Variación anual"} if plan.territorial_level == "municipality" else {
+            "Tipo de edificación": "Total", "Tipo de dato": "Variación anual"},
+        "rent_reference": {"Tipo de dato": "Variación anual"},
+        "mortgages": {"Naturaleza de la finca": "Viviendas",
+                      "Número e importe": "Número de hipotecas"},
+        "sales": {"Régimen y estado": "General"},
     }
     return {**defaults[plan.indicator], **requested}
 
 
 def resolve_plan(plan: QueryPlan) -> ResolvedQuery:
-    from .recipes import Unresolved
+    from .recipes import MUNICIPALITIES, REGIONS, Unresolved
 
+    # El nivel territorial debe corresponder a la clase de territorio: un
+    # municipio no vale como comunidad ni viceversa. Sin esta guarda, una
+    # capacidad regional sin lista de territorios aceptaría cualquier nombre.
+    # España va siempre a nivel nacional aunque el plan sea regional.
+    kinds = {"national": {"España"}, "regional": set(REGIONS.values()) - {"España"},
+             "province": None, "municipality": set(MUNICIPALITIES.values())}
+    for territory in plan.territories:
+        level = "national" if territory == "España" else plan.territorial_level
+        allowed = kinds[level]
+        if allowed is not None and territory not in allowed:
+            raise Unresolved(
+                "unsupported",
+                "El territorio no corresponde al nivel territorial indicado.",
+            )
     required = _required_filters(plan)
     capabilities = []
     for territory in plan.territories:
@@ -85,7 +112,14 @@ def resolve_plan(plan: QueryPlan) -> ResolvedQuery:
             f"La capacidad verificada tiene frecuencia {frequency.lower()}, no {plan.period.frequency.lower()}.",
         )
     unit = units.pop()
-    output_units = {"Tasas": "%", "Personas": "personas", "Euros": "€"}
+    # La unidad registrada «Índice» cubre solo la variación anual del IPVA:
+    # el INE declara esa unidad también para la tasa, y los valores son %.
+    # El nivel del índice aún no tiene capacidad (requeriría otra unidad).
+    output_units = {"Tasas": "%", "Personas": "personas", "Euros": "€", "Índice": "%",
+                    "Hipotecas": "hipotecas", "Vivienda": "viviendas"}
+    searches = {item.search for item in capabilities if item.search is not None}
+    if len(searches) > 1:
+        raise Unresolved("unsupported", "Las selecciones no comparten los términos de búsqueda de la tabla.")
     return ResolvedQuery(
         plan=plan,
         capability_ids=tuple(dict.fromkeys(item.id for item in capabilities)),
@@ -96,4 +130,5 @@ def resolve_plan(plan: QueryPlan) -> ResolvedQuery:
         output_unit=output_units[unit],
         filters=tuple(Breakdown(dimension=key, value=value) for key, value in required.items()),
         compatibility=tuple(dict.fromkeys(item.compatibility for item in capabilities)),
+        search=searches.pop() if searches else None,
     )
