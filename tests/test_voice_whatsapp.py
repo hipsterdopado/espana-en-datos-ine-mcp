@@ -132,6 +132,24 @@ def test_voice_speak_returns_audio(monkeypatch):
     assert response.content == b"fake-mp3"
 
 
+def test_voice_ask_is_rate_limited(monkeypatch):
+    # Sin clave la primera llamada llega al 503; la segunda debe frenarse
+    # en el límite antes de tocar la API de pago.
+    monkeypatch.setattr(main, "RATE", 1)
+    assert call("post", "/api/voice/ask", files={"audio": ("pregunta.webm", b"fake-audio")}).status_code == 503
+    response = call("post", "/api/voice/ask", files={"audio": ("pregunta.webm", b"fake-audio")})
+    assert response.status_code == 429
+    assert response.json()["status"] == "rate_limited"
+
+
+def test_voice_speak_is_rate_limited(monkeypatch):
+    monkeypatch.setattr(main, "RATE", 1)
+    assert call("post", "/api/voice/speak", json={"answer": "España: 4 %."}).status_code == 503
+    response = call("post", "/api/voice/speak", json={"answer": "España: 4 %."})
+    assert response.status_code == 429
+    assert response.json()["status"] == "rate_limited"
+
+
 def test_elevenlabs_post_maps_auth_errors(monkeypatch):
     class FakeResponse:
         status_code = 401

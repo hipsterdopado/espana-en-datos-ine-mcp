@@ -9,10 +9,41 @@ from app.capabilities import REGISTRY
 
 with gzip.open(ROOT / REGISTRY.evidence, "rt", encoding="utf-8") as file:
     EVIDENCE = json.load(file)
-CAPABILITIES = [cap.model_dump() for cap in REGISTRY.capabilities if any(
-    item["table_id"] == cap.table and cap.filters.items() <= item.get("filters", {}).items()
-    for item in EVIDENCE
-)]
+
+
+def has_evidence(cap) -> bool:
+    """True si algún caso de evidencia corresponde a la capacidad.
+
+    «Corresponder» es el mismo criterio que usa el test parametrizado
+    de abajo: misma tabla y los filtros de la capacidad contenidos en
+    los filtros del caso. Un caso de la misma tabla con otros filtros
+    (p. ej. un desglose distinto) no cubre la capacidad.
+    """
+    return any(
+        item["table_id"] == cap.table
+        and cap.filters.items() <= item.get("filters", {}).items()
+        for item in EVIDENCE
+    )
+
+
+CAPABILITIES = [cap.model_dump() for cap in REGISTRY.capabilities if has_evidence(cap)]
+
+
+def test_every_capability_has_evidence():
+    """Toda capacidad del registro tiene su caso de evidencia.
+
+    Sin este test, el parametrizado de abajo filtra en silencio las
+    capacidades sin evidencia y la suite pasa en verde aunque falte
+    el .gz nuevo (eso pasó en la CI de la Fase 5: 466 tests en vez
+    de 477). Si falta evidencia, hay que regenerarla con
+    evals/discover.py contra el MCP oficial; nunca inventarla.
+    """
+    missing = [cap.id for cap in REGISTRY.capabilities if not has_evidence(cap)]
+    assert not missing, (
+        "Capacidades del registro sin caso de evidencia en "
+        f"{REGISTRY.evidence}: {', '.join(missing)}. "
+        "Regenera la evidencia con evals/discover.py; no inventes casos."
+    )
 
 
 @pytest.mark.parametrize("cap", CAPABILITIES, ids=lambda cap: cap["id"])

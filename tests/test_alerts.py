@@ -135,3 +135,15 @@ def test_check_endpoint_reports_pending_delivery(monkeypatch, alerts_file):
     assert data["status"] == "ok"
     assert data["delivery"] == "pending"
     assert data["checked"] == 1
+
+
+def test_check_endpoint_is_rate_limited(monkeypatch, alerts_file):
+    # Este módulo no limpia VISITS en su fixture: se limpia aquí para
+    # que el contador empiece a cero y no contamine otros tests.
+    main.VISITS.clear()
+    monkeypatch.setattr(main, "RATE", 1)
+    assert request("POST", "/api/alerts/check").status_code == 200
+    response = request("POST", "/api/alerts/check")
+    assert response.status_code == 429
+    assert response.json()["status"] == "rate_limited"
+    main.VISITS.clear()

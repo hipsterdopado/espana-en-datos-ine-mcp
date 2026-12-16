@@ -25,6 +25,14 @@ CASES = (
     ("population", "59589", "Madrid", {}),
     ("population", "79543", "Madrid", {}),
     ("ipc", "76154", "Madrid", {}),
+    # Cobertura de evidencia de las 7 capacidades base sin caso propio.
+    ("ipc", "79182", "Madrid", {}),
+    ("epa", "72988", "Andalucía", {"edad": "Total"}),
+    ("population", "59238", "Madrid", {}),
+    ("housing", "80270", "España", {}),
+    ("housing", "80270", "Madrid", {}),
+    ("wages", "28191", "España", {}),
+    ("wages", "28191", "Galicia", {}),
     # Fase 5: censos, viviendas del censo e indicadores urbanos.
     ("census", "67988", "España", {}),
     ("census", "67988", "Andalucía", {}),

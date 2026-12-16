@@ -121,7 +121,8 @@ class ExplorerDataRequest(BaseModel):
 
 
 def _rate_limited(request: Request) -> bool:
-    """Límite por IP y minuto, compartido por /api/query y el explorador."""
+    """Límite por IP y minuto, compartido por /api/query, el explorador,
+    la voz (API de pago por uso) y la comprobación de alertas."""
     now = time.monotonic()
     ip = request.client.host if request.client else "unknown"
     if ip not in VISITS and len(VISITS) >= 4096:
@@ -430,6 +431,9 @@ def alerts_delete(alert_id: str):
 
 @app.post("/api/alerts/check")
 async def alerts_check(request: Request):
+    if _rate_limited(request):
+        return JSONResponse({"status": "rate_limited", "answer": "Hay demasiadas consultas. Inténtalo en un minuto."},
+                            status_code=429, headers={"Retry-After": "60"})
     from . import alerts
 
     result = await alerts.check_alerts(execute_query, request)
@@ -449,6 +453,9 @@ def voice_status():
 @app.post("/api/voice/ask")
 async def voice_ask(request: Request):
     """Pregunta por voz: transcribe con ElevenLabs y responde el pipeline."""
+    if _rate_limited(request):
+        return JSONResponse({"status": "rate_limited", "answer": "Hay demasiadas consultas. Inténtalo en un minuto."},
+                            status_code=429, headers={"Retry-After": "60"})
     from . import voice
 
     try:
@@ -481,8 +488,11 @@ class VoiceSpeakRequest(BaseModel):
 
 
 @app.post("/api/voice/speak")
-async def voice_speak(body: VoiceSpeakRequest):
+async def voice_speak(body: VoiceSpeakRequest, request: Request):
     """Sintetiza el resumen hablado de un resultado ya validado."""
+    if _rate_limited(request):
+        return JSONResponse({"status": "rate_limited", "answer": "Hay demasiadas consultas. Inténtalo en un minuto."},
+                            status_code=429, headers={"Retry-After": "60"})
     from fastapi.responses import Response
 
     from . import voice
