@@ -5,7 +5,9 @@ dentro del mismo FastAPI del backend y se sirve por webhook en
 `POST /telegram/webhook`. Reutiliza el pipeline de `/api/query` (enrutador
 determinista + planificador Workers AI ante ambigüedad) y responde con la
 respuesta, la interpretación, los valores clave de la serie y la fuente
-oficial del INE. Sin gráficos en esta primera versión.
+oficial del INE. Cuando la consulta devuelve datos, envía además el gráfico
+como foto y el CSV con las observaciones (mismas columnas que la exportación
+de la web). Si la consulta falla, solo llega el texto del error.
 
 ## 1. Crear el bot con BotFather
 

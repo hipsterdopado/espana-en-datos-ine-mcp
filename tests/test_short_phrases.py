@@ -76,12 +76,14 @@ def ipc_plan(years=(2026,)):
                      analyses=("latest", "series"))
 
 
-def test_short_ipc_with_year_resolved_by_planner(monkeypatch):
+def test_short_ipc_month_resolves_deterministically(monkeypatch):
+    # Fase 4: «IPC noviembre 2026» ya lo resuelve el enrutador determinista
+    # con un rango mensual; el planificador no llega a intervenir.
     calls = install_fake_planner(monkeypatch, ipc_plan((2026,)))
     install_fake_query(monkeypatch, ipc_rows(), "79181")
     response = post_question("IPC noviembre 2026")
     assert response.status_code == 200
-    assert calls == ["IPC noviembre 2026"]
+    assert calls == []
     body = response.json()
     assert body["status"] == "ok"
     assert body["answer"].startswith("España: 4 % (2026-11-01)")
@@ -89,12 +91,13 @@ def test_short_ipc_with_year_resolved_by_planner(monkeypatch):
     assert body["source"]["url"] == "https://www.ine.es/jaxiT3/Tabla.htm?t=79181"
 
 
-def test_short_ipc_without_year_resolves_to_latest(monkeypatch):
+def test_short_ipc_month_without_year_resolves_to_latest(monkeypatch):
+    # Sin año, el mes es relleno y la pregunta equivale al último IPC.
     calls = install_fake_planner(monkeypatch, ipc_plan(()))
     install_fake_query(monkeypatch, ipc_rows(), "79181")
     response = post_question("IPC noviembre")
     assert response.status_code == 200
-    assert calls == ["IPC noviembre"]
+    assert calls == []
     body = response.json()
     assert body["status"] == "ok"
     assert body["answer"].startswith("España: 4 % (2026-11-01)")
@@ -138,12 +141,12 @@ def test_planner_unknown_keeps_original_unsupported(monkeypatch):
         raise AssertionError("no debe consultar el INE")
 
     monkeypatch.setattr(ine, "query", failing_query)
-    response = post_question("IPC noviembre 2026")
+    response = post_question("Predice el IPC de España")
     assert response.status_code == 200
     assert queried == []
     body = response.json()
     assert body["status"] == "unsupported"
-    assert body["answer"] == "La combinación solicitada no forma parte de las capacidades verificadas."
+    assert body["answer"] == "Solo se consultan observaciones publicadas por el INE."
 
 
 def test_no_llm_provider_keeps_original_unsupported(monkeypatch):
@@ -155,12 +158,12 @@ def test_no_llm_provider_keeps_original_unsupported(monkeypatch):
         raise AssertionError("no debe consultar el INE")
 
     monkeypatch.setattr(ine, "query", failing_query)
-    response = post_question("IPC noviembre 2026")
+    response = post_question("Predice el IPC de España")
     assert response.status_code == 200
     assert queried == []
     body = response.json()
     assert body["status"] == "unsupported"
-    assert body["answer"] == "La combinación solicitada no forma parte de las capacidades verificadas."
+    assert body["answer"] == "Solo se consultan observaciones publicadas por el INE."
 
 
 def test_short_prediction_still_rejected(monkeypatch):

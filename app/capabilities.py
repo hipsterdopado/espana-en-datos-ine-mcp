@@ -11,16 +11,31 @@ class Capability(BaseModel):
 
     id: str
     domain: Domain
-    operation: Literal["IPC", "EPA", "ECP", "IPV", "EAES"]
+    operation: Literal["IPC", "EPA", "ECP", "IPV", "EAES", "PROP", "PROH"]
     table: str = Field(pattern=r"^\d+$")
     level: Literal["national", "regional", "province", "municipality"]
     frequency: Frequency
-    unit: Literal["Tasas", "Personas", "Euros"]
+    unit: Literal["Tasas", "Personas", "Euros", "Hogares"]
     synonyms: tuple[str, ...]
     filters: dict[str, str]
     territories: tuple[str, ...] | None = None
     decision: Literal["baseline", "candidate", "deferred"]
     compatibility: str
+
+
+class WindowSpec(BaseModel):
+    """Ventana máxima y cambios de base de un dominio (Fase 4).
+
+    «max_years» es el lapso máximo admitido entre el primer y el último año
+    de una consulta (series largas y rangos libres). «base_changes» lista
+    los años en los que la metodología o la base del indicador cambió; si
+    una ventana los cruza, la respuesta lo advierte.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    max_years: int = Field(ge=1)
+    base_changes: tuple[int, ...] = ()
 
 
 class CapabilityRegistry(BaseModel):
@@ -31,6 +46,7 @@ class CapabilityRegistry(BaseModel):
     server_commit: str = Field(pattern=r"^[0-9a-f]{40}$")
     evidence: str
     capabilities: tuple[Capability, ...]
+    windows: dict[Domain, WindowSpec] = {}
 
     @model_validator(mode="after")
     def unique_ids(self):
@@ -51,6 +67,8 @@ def _required_filters(plan: QueryPlan) -> dict[str, str]:
         "population": {"Edad simple": "Todas las edades", "Sexo": "Total"},
         "housing": {"General, vivienda nueva y de segunda mano": "General", "Índices y tasas": "Variación anual"},
         "wages": {"Sexo": "Ambos sexos", "Medidas y percentiles": "Media"},
+        "projection": {"Sexo": "Total", "Edad": "Todas las edades"},
+        "households": {"Tamaño del hogar": "Total"},
     }
     return {**defaults[plan.indicator], **requested}
 
@@ -85,7 +103,7 @@ def resolve_plan(plan: QueryPlan) -> ResolvedQuery:
             f"La capacidad verificada tiene frecuencia {frequency.lower()}, no {plan.period.frequency.lower()}.",
         )
     unit = units.pop()
-    output_units = {"Tasas": "%", "Personas": "personas", "Euros": "€"}
+    output_units = {"Tasas": "%", "Personas": "personas", "Euros": "€", "Hogares": "hogares"}
     return ResolvedQuery(
         plan=plan,
         capability_ids=tuple(dict.fromkeys(item.id for item in capabilities)),

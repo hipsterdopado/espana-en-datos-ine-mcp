@@ -47,6 +47,9 @@ Indicadores posibles (campo "indicator"):
   provincia de Madrid.
 - "housing": variación anual del precio de la vivienda. Desglose verificado: vivienda nueva en España.
 - "wages": ganancia media anual. Desglose verificado: mujeres en Galicia.
+- "projection": población residente PROYECTADA por el INE (PROP, 2026-2076). Solo con año
+  futuro explícito en la pregunta; la respuesta la etiqueta siempre el sistema como proyección.
+- "households": hogares PROYECTADOS por el INE (PROH, 2026-2041). Solo con año futuro explícito.
 
 Territorios válidos: España y las comunidades autónomas españolas con su nombre oficial
 (p. ej. "Madrid", "Cataluña", "Andalucía", "Balears, Illes", "Comunitat Valenciana", "País Vasco").
@@ -55,7 +58,8 @@ La provincia solo está verificada para Madrid (población e IPC) con "territori
 Devuelve SOLO un objeto JSON con esta forma:
 {"indicator": "ipc", "territories": ["España"], "territorial_level": "national",
  "breakdowns": [{"dimension": "...", "value": "..."}],
- "period": {"years": [2024], "count": 1, "open_range": false, "frequency": null},
+ "period": {"years": [2024], "count": 1, "open_range": false, "frequency": null,
+            "date_range": null},
  "comparison": false, "ranking": false, "analyses": ["latest", "series"]}
 
 Reglas:
@@ -67,8 +71,17 @@ Reglas:
   población mujeres 25: {"dimension": "Edad simple", "value": "25 años"} y {"dimension": "Sexo", "value": "Mujeres"};
   vivienda nueva: {"dimension": "General, vivienda nueva y de segunda mano", "value": "Vivienda nueva"};
   salario mujeres: {"dimension": "Sexo", "value": "Mujeres"}.
+  Proyección de población y de hogares: "breakdowns": [].
 - "period.years": solo años mencionados en la pregunta, ordenados. Sin año: [] y "count": 1
   (6 si pide evolución o tendencia). "open_range": true solo si dice "desde <año>".
+  "period.date_range": ["AAAA-MM-DD", "AAAA-MM-DD"] solo para rangos con meses
+  («entre marzo y junio de 2024», «desde marzo de 2020»); en ese caso "years": [].
+  La ventana máxima es de 15 años para el IPC y de 25 para paro, población, vivienda y salarios.
+- "indicator" es "projection" solo si la pregunta pide población futura o dice «proyección»
+  (años 2026-2076), y "households" solo si pide hogares futuros o dice «proyección de hogares»
+  (años 2026-2041). Sin año futuro explícito, una proyección no se puede planificar:
+  devuelve {"indicator": "unknown"}. Nunca propongas una proyección para IPC, paro,
+  vivienda o salarios: esos indicadores no tienen futuro verificado.
 - "analyses": subconjunto de ["latest", "series", "absolute_change", "percentage_change",
   "percentage_points", "mean", "maximum", "minimum", "ranking", "base_100"].
 - No sustituyas un territorio no válido (municipio, barrio, otra provincia) por España ni por
@@ -119,6 +132,8 @@ def _parse_plan(text):
 
 def _check_fidelity(plan, question):
     """Guardas deterministas: el plan no puede inventar territorio ni años."""
+    from .recipes import PROJECTION_RANGE, is_projection
+
     q = normalize(question)
     known = set(REGIONS.values())
     mentioned = {REGIONS[m.group()] for m in re.finditer(
@@ -133,9 +148,22 @@ def _check_fidelity(plan, question):
     years_in_question = {int(y) for y in re.findall(r"\b\d{4}\b", q)}
     current_year = datetime.now(UTC).year
     for year in plan.period.years:
-        if year not in years_in_question or year > current_year:
-            raise ValueError("El plan incluye un año no mencionado o futuro.")
-    if plan.period.open_range and not re.search(r"\bdesde \d{4}\b", q):
+        if year not in years_in_question:
+            raise ValueError("El plan incluye un año no mencionado.")
+        if year > current_year and not is_projection(plan.indicator):
+            raise ValueError("El plan incluye un año futuro.")
+        if is_projection(plan.indicator):
+            start, end = PROJECTION_RANGE[plan.indicator]
+            if year < start or year > end:
+                raise ValueError("El plan incluye un año fuera del horizonte de la proyección.")
+    if plan.period.date_range is not None:
+        start, end = plan.period.date_range
+        if int(start[:4]) not in years_in_question:
+            raise ValueError("El rango incluye un año no mencionado.")
+        if int(end[:4]) not in years_in_question and not (
+                plan.period.open_range and int(end[:4]) == current_year):
+            raise ValueError("El rango incluye un año no mencionado.")
+    if plan.period.open_range and not re.search(r"\bdesde (?:\d{4}|[a-z]+ de \d{4})\b", q):
         raise ValueError("Intervalo abierto sin «desde <año>» en la pregunta.")
     if plan.period.count > 12:
         raise ValueError("El plan pide demasiados periodos.")

@@ -20,22 +20,32 @@ TEMPLATES = {
     "wages": ("Salario medio anual de {territory} en {year}", "Sueldo medio anual de {territory} en {year}"),
 }
 
+FUTURE = datetime.now(UTC).year + 1
+
 ROUTING_CASES = tuple(
     {"id": f"{domain}-{index}-{variant}", "question": template.format(territory=alias, year=year),
      "domain": domain, "territory": canonical, "year": year}
     for domain, templates in TEMPLATES.items()
     for index, (alias, canonical) in enumerate(TERRITORIES)
     for variant, (template, year) in enumerate(zip(templates, (2024, 2025), strict=True))
+) + (
+    # Fase 4: años futuros con población u hogares son proyecciones oficiales.
+    {"id": "projection-future", "question": f"Población de España en {FUTURE}",
+     "domain": "projection", "territory": "España", "year": FUTURE},
+    {"id": "households-future", "question": "Hogares de España en 2030",
+     "domain": "households", "territory": "España", "year": 2030},
 )
 
-FUTURE = datetime.now(UTC).year + 1
 GUARD_CASES = tuple(
     {"id": f"prediction-{index}", "question": f"Predice {word} de España", "status": "unsupported"}
     for index, word in enumerate(("el IPC", "el paro", "la población", "la vivienda", "el salario"))
 ) + tuple(
+    # Fase 4: un año futuro con población ya no es una predicción libre, sino
+    # la proyección oficial del INE. Los demás indicadores siguen sin futuro.
     {"id": f"future-{index}", "question": template.format(territory="España", year=FUTURE),
      "status": "unsupported"}
-    for index, template in enumerate(template[0] for template in TEMPLATES.values())
+    for index, template in enumerate(template[0] for domain, template in TEMPLATES.items()
+                                     if domain != "population")
 ) + tuple(
     {"id": f"unknown-{index}", "question": f"{word} de Gondor en 2024", "status": "ambiguous"}
     for index, word in enumerate(("IPC", "Paro", "Población", "Vivienda", "Salario"))
