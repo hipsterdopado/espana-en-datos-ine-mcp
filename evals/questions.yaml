@@ -339,6 +339,25 @@
   - Navarra
   - País Vasco
   - La Rioja
+  question: ¿Cuántos habitantes tiene el municipio de Ronda?
+  domain: population
+  territories:
+  - Ronda
+  years: []
+  mode: routing
+- id: population-14
+  question: Población del municipio de Madrid en 2024
+  domain: population
+  territories:
+  - Madrid
+  years:
+  - 2024
+  mode: routing
+- id: population-15
+  question: Habitantes de Marbella
+  domain: population
+  territories:
+  - Marbella
   years: []
   mode: routing
 - id: housing-01
@@ -527,6 +546,13 @@
   - España
   years: []
   mode: routing
+- id: rent-01
+  question: ¿Cuánto ha subido el alquiler en España?
+  domain: rent
+  territories:
+  - España
+  years: []
+  mode: routing
 - id: pib-01
   question: ¿Cuánto creció el PIB interanual en España?
   domain: pib
@@ -572,9 +598,45 @@
   - La Rioja
   years: []
   mode: routing
+- id: rent-02
+  question: ¿Cuánto ha subido el alquiler en Cataluña en 2024?
+  domain: rent
+  territories:
+  - Cataluña
+  years:
+  - 2024
+  mode: routing
+- id: rent-03
+  question: Variación anual del alquiler en el municipio de Ronda
+  domain: rent
+  territories:
+  - Ronda
+  years: []
+  mode: routing
+- id: rent-04
+  question: Variación anual del alquiler en la provincia de Madrid
+  domain: rent
+  territories:
+  - Madrid
+  years: []
+  mode: routing
+- id: rent-reference-01
+  question: ¿Cuál es la variación anual del índice de referencia del alquiler?
+  domain: rent_reference
+  territories:
+  - España
+  years: []
+  mode: routing
 - id: pib-03
   question: Crecimiento intertrimestral del PIB en España
   domain: pib
+  territories:
+  - España
+  years: []
+  mode: routing
+- id: rent-reference-02
+  question: Variación anual del IRAV
+  domain: rent_reference
   territories:
   - España
   years: []
@@ -586,6 +648,14 @@
   - España
   years: []
   mode: routing
+- id: mortgages-01
+  question: ¿Cuántas hipotecas se firmaron en España en 2025?
+  domain: mortgages
+  territories:
+  - España
+  years:
+  - 2025
+  mode: routing
 - id: pib-05
   question: ¿Cuánto creció el PIB en España en 2025?
   domain: pib
@@ -594,6 +664,14 @@
   years:
   - 2025
   mode: routing
+- id: mortgages-02
+  question: Hipotecas constituidas en Madrid en 2024
+  domain: mortgages
+  territories:
+  - Madrid
+  years:
+  - 2024
+  mode: routing
 - id: pib-06
   question: PIB per cápita de Madrid en 2024
   domain: pib
@@ -601,6 +679,14 @@
   - Madrid
   years:
   - 2024
+  mode: routing
+- id: sales-01
+  question: ¿Cuántas viviendas se vendieron en España en 2025?
+  domain: sales
+  territories:
+  - España
+  years:
+  - 2025
   mode: routing
 - id: pib-07
   question: Compara el PIB per cápita de Madrid y Cataluña en 2024
@@ -618,6 +704,14 @@
   - España
   years:
   - 2025
+  mode: routing
+- id: sales-02
+  question: Compraventa de viviendas en Cataluña en 2024
+  domain: sales
+  territories:
+  - Cataluña
+  years:
+  - 2024
   mode: routing
 - id: pib-09
   question: Evolución del PIB per cápita de Andalucía
@@ -745,7 +839,7 @@
   status: unsupported
   mode: guardrail
 - id: guard-09
-  question: Precio de alquiler de vivienda en España
+  question: ¿Cuánto cuesta el alquiler por metro cuadrado en España?
   status: unsupported
   mode: guardrail
 - id: guard-10
@@ -757,18 +851,34 @@
   status: ambiguous
   mode: guardrail
 - id: guard-12
-  question: Compara el IPCA de España con la eurozona
-  status: unsupported
+  question: Población del municipio de Valencia en 2024
+  status: ambiguous
   mode: guardrail
 - id: guard-13
-  question: ¿Cuánto crecerá el PIB en 2027?
+  question: ¿Cuántas hipotecas se firmarán en España en 2027?
   status: unsupported
   mode: guardrail
 - id: guard-14
+  question: ¿Cuántas viviendas de segunda mano se vendieron en España en 2025?
+  status: unsupported
+  mode: guardrail
+- id: guard-15
+  question: ¿Cuánto subirá el alquiler en España?
+  status: unsupported
+  mode: guardrail
+- id: guard-16
+  question: Compara el IPCA de España con la eurozona
+  status: unsupported
+  mode: guardrail
+- id: guard-17
+  question: ¿Cuánto crecerá el PIB en 2027?
+  status: unsupported
+  mode: guardrail
+- id: guard-18
   question: PIB de Gondor en 2024
   status: ambiguous
   mode: guardrail
-- id: guard-15
+- id: guard-19
   question: ¿Cuánto creció el PIB de Cataluña?
   status: unsupported
   mode: guardrail

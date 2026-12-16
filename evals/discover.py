@@ -23,7 +23,6 @@ CASES = (
     ("housing", "80270", "España", {"vivienda": "Vivienda nueva"}),
     ("wages", "28191", "Galicia", {"sexo": "Mujeres"}),
     ("population", "59589", "Madrid", {}),
-    ("population", "79543", "Madrid", {}),
     ("ipc", "76154", "Madrid", {}),
     # Fase 1 (quick wins): vivienda de segunda mano, variación mensual del
     # IPC, salarios de hombres y mediana, y generalización de candidatos.
@@ -42,6 +41,31 @@ CASES = (
     ("population", "59589", "Sevilla", {}),
     ("ipc", "76154", "Barcelona", {}),
     ("ipc", "76154", "Sevilla", {}),
+    # Fase 2: padrón municipal (DPOP; la tabla 79543 de ECP solo cubre 83
+    # municipios y queda sustituida) y vivienda en alquiler, hipotecas y
+    # compraventas. El quinto elemento es la operación cuando difiere de la
+    # receta y el sexto los términos de búsqueda de tablas.
+    ("population", "29005", "Ronda", {}, "DPOP", ["padrón", "municipio"]),
+    ("population", "29005", "Madrid", {}, "DPOP", ["padrón", "municipio"]),
+    ("population", "29005", "Marbella", {}, "DPOP", ["padrón", "municipio"]),
+    ("population", "29005", "Sevilla", {}, "DPOP", ["padrón", "municipio"]),
+    ("population", "29005", "Málaga", {}, "DPOP", ["padrón", "municipio"]),
+    ("population", "29005", "Barcelona", {}, "DPOP", ["padrón", "municipio"]),
+    ("population", "29005", "Zaragoza", {}, "DPOP", ["padrón", "municipio"]),
+    ("population", "29005", "Vitoria-Gasteiz", {}, "DPOP", ["padrón", "municipio"]),
+    ("population", "29005", "Arriate", {}, "DPOP", ["padrón", "municipio"]),
+    ("population", "29005", "Murcia", {}, "DPOP", ["padrón", "municipio"]),
+    ("rent", "59056", "España", {"edificaci": "Total", "dato": "Variación anual"}),
+    ("rent", "59056", "Madrid", {"edificaci": "Total", "dato": "Variación anual"}),
+    ("rent", "59056", "Cataluña", {"edificaci": "Total", "dato": "Variación anual"}),
+    ("rent", "59058", "Madrid", {"edificaci": "Total", "dato": "Variación anual"}),
+    ("rent", "59060", "Ronda", {"dato": "Variación anual"}),
+    ("rent", "59060", "Madrid", {"dato": "Variación anual"}),
+    ("rent_reference", "72975", "España", {"dato": "Variación anual"}),
+    ("mortgages", "76316", "España", {"naturaleza": "Viviendas", "importe": "Número de hipotecas"}),
+    ("mortgages", "76316", "Madrid", {"naturaleza": "Viviendas", "importe": "Número de hipotecas"}),
+    ("sales", "49280", "España", {"gimen": "General"}),
+    ("sales", "49280", "Madrid", {"gimen": "General"}),
     # Fase 3a: PIB (CNTR2010 trimestral, CRE per cápita) e IPCA nacional.
     ("pib", "67822", "España",
      {"tipo": "Datos ajustados de estacionalidad y calendario",
@@ -57,17 +81,26 @@ CASES = (
 )
 TABLE_SEARCH = {"ipc": ["general grupos"], "epa": ["tasas paro"], "population": ["población residente"],
           "housing": ["vivienda nueva"], "wages": ["medias y percentiles"],
+          "rent": ["vivienda en alquiler"], "rent_reference": ["arrendamientos de vivienda"],
+          "mortgages": ["hipotecas"], "sales": ["compraventa"],
           "pib": ["Contabilidad Nacional Trimestral"], "ipca": ["general grupos"]}
 
 
 async def discover(case):
     key, table_id, territory, dimensions = case[:4]
     # Quinto y sexto elementos opcionales: código de operación distinto del
-    # de la receta (el PIB usa CNTR2010 y CRE) y búsqueda de sus tablas.
+    # de la receta (el PIB usa CNTR2010 y CRE; el padrón, DPOP) y búsqueda
+    # de sus tablas.
     operation_code = case[4] if len(case) > 4 else None
     table_search = case[5] if len(case) > 5 else None
     recipe = next(r for r in RECIPES if r.key == key)
-    operation_text, search = recipe.search_terms(operation_code) if operation_code else (recipe.operation, None)
+    code = operation_code or recipe.code
+    if code == recipe.code or any(code == extra[0] for extra in recipe.extra_operations):
+        operation_text, _ = recipe.search_terms(code)
+    else:
+        # La operación la fija el caso (padrón DPOP, IPVA...): el texto de
+        # búsqueda de la operación es el propio código.
+        operation_text = code
     search = [table_search] if table_search else TABLE_SEARCH[key]
     started = time.monotonic()
     evidence = {"table_id": table_id, "domain": key, "territory": territory,
@@ -80,8 +113,8 @@ async def discover(case):
             raw = "".join(part.text for part in result.content if part.type == "text")
             return checked([json.loads(raw)])[0]
 
-        code = operation_code or recipe.code
-        operation = await call(0, {"queries": [operation_text, code]})
+        queries = [operation_text, code] if operation_text != code else [code]
+        operation = await call(0, {"queries": queries})
         selected = next(o for o in operation["operations"] if o.get("Codigo") == code)
         options = await call(1, {"operations": [{"operation_id": identifier(selected),
                                                  "queries": search}], "top_n": 500, "det": 2})
@@ -91,7 +124,10 @@ async def discover(case):
         group_data = await call(2, {"requests": [{"table_id": table_id}]})
         groups = checked(group_data["results_by_table"])[0]["selected_variables"]
         values_data = await call(3, {"det": 0, "requests": [
-            {"table_id": table_id, "group_id": identifier(group), "top_n": 300} for group in groups
+            # La dimensión municipal tiene miles de valores: se busca por nombre.
+            {"table_id": table_id, "group_id": identifier(group), "top_n": 300,
+             **({"queries": [territory]} if re.search(r"municipios?", name(group)) else {})}
+            for group in groups
         ]})
         values = {str(group["group_id"]): group for group in checked(values_data["results"])}
         pairs = []
@@ -139,11 +175,20 @@ async def discover(case):
 
 
 async def main():
+    import sys
+
+    # Modo «probar un caso suelto» (Fase 0): `python -m evals.discover 29005`
+    # re-graba solo las tablas indicadas y mezcla el resultado con la
+    # grabación anterior; sin argumentos re-graba los 33 casos.
+    wanted = set(sys.argv[1:])
+    cases = [case for case in CASES if not wanted or case[1] in wanted]
+    if wanted and not cases:
+        raise SystemExit(f"Sin casos para las tablas {sorted(wanted)}.")
     semaphore = asyncio.Semaphore(3)
     async def limited(case):
         async with semaphore:
             return await discover(case)
-    gathered = await asyncio.gather(*(limited(case) for case in CASES), return_exceptions=True)
+    gathered = await asyncio.gather(*(limited(case) for case in cases), return_exceptions=True)
     failures = [item for item in gathered if isinstance(item, Exception)]
     if failures:
         for failure in failures:
@@ -154,6 +199,10 @@ async def main():
     incomplete = [entry["table_id"] for entry in gathered if "result" not in entry]
     if incomplete:
         raise SystemExit(f"Extracción incompleta en {incomplete}. Se conserva la grabación anterior.")
+    if wanted:
+        with gzip.open(ROOT / "evals/capabilities-evidence.json.gz", "rt", encoding="utf-8") as file:
+            previous = json.load(file)
+        gathered = [entry for entry in previous if entry["table_id"] not in wanted] + gathered
     target = ROOT / "evals/capabilities-evidence.json.gz"
     target.write_bytes(gzip.compress(json.dumps(gathered, ensure_ascii=False).encode(), mtime=0))
 

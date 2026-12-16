@@ -93,6 +93,8 @@ def select_table(tables, intent):
 
 
 def aliases_for(group, territory, recipe):
+    if "municipio" in group:
+        return [territory]
     if "provincia" in group and not re.search(r"comunidades|autonom", group):
         return [territory, f"{territory}, Provincia de"]
     if re.search(r"comunidades|autonom|territori|geograf|nacional y|total nacional|ccaa", group):
@@ -120,7 +122,8 @@ def aliases_for(group, territory, recipe):
     if re.search(r"grupo|coicop|ecoicop", group) and recipe == "ipca":
         return ["Índice general", "General", "Total"]
     if re.search(r"tipo de dato|variacion|medida|indicador|tipo de indice|indices y tasas", group):
-        return ["Variación anual", "Variación interanual", "Tasa anual"] if recipe in ("ipc", "housing", "ipca") else [
+        return ["Variación anual", "Variación interanual", "Tasa anual"] if recipe in (
+            "ipc", "housing", "rent", "rent_reference", "ipca") else [
             "Tasa de paro", "Ganancia media anual", "Ganancia media anual por trabajador", "Total"]
     if re.search(r"grupo|coicop|ecoicop", group) and recipe == "ipc":
         return ["Índice general", "General", "Total"]
@@ -155,7 +158,9 @@ def observations(segments, intent, filters):
         if intent.resolved is None:
             raise Unresolved("ine_error", "La consulta no tiene un plan resuelto.")
         expected_units = {"Tasas": {"tasas", "porcentaje", "tanto por ciento"},
-                          "Personas": {"personas"}, "Euros": {"euros"}}
+                          "Personas": {"personas"}, "Euros": {"euros"},
+                          "Índice": {"índice", "indice"}, "Hipotecas": {"hipotecas"},
+                          "Vivienda": {"vivienda", "viviendas"}}
         unit = name(item.get("Unidad") or {})
         scale = (item.get("Escala") or {}).get("Factor")
         label = name(item)
@@ -230,14 +235,36 @@ async def fetch(client, intent, trace):
     recipe = intent.recipe
     if intent.resolved is None:
         raise Unresolved("ine_error", "La consulta no se validó contra el registro de capacidades.")
-    operation_text, table_search = recipe.search_terms(intent.resolved.operation)
-    found = await call(0, {"queries": [operation_text, intent.resolved.operation]}, operation_text)
-    op = next((o for o in found["operations"] if o.get("Codigo") == intent.resolved.operation), None)
-    if op is None:
-        raise Unresolved("no_data", "La operación estadística no está disponible.")
-    op_id = identifier(op)
-    found = await call(1, {"operations": [{"operation_id": op_id, "queries": [table_search]}],
-                           "top_n": 500}, f"Operación {op_id}")
+    # La operación la fija la capacidad resuelta, no la receta: el padrón
+    # municipal (DPOP) vive en otra operación que el resto de población (ECP).
+    code = intent.resolved.operation
+    if recipe.key in ("pib", "ipca"):
+        # Solo estas dos recetas se verificaron en vivo con el patrón de
+        # search_terms (las grabaciones de pib/ipca lo exigen: la llamada 0
+        # lleva [texto de operación, código] y la 1 va sin `det`). El resto
+        # usa el patrón código + `det: 2` (las grabaciones de ipc, epa,
+        # housing, population y wages lo exigen).
+        operation_text, table_search = recipe.search_terms(code)
+        found = await call(0, {"queries": [operation_text, code]}, operation_text)
+        op = next((o for o in found["operations"] if o.get("Codigo") == code), None)
+        if op is None:
+            raise Unresolved("no_data", "La operación estadística no está disponible.")
+        op_id = identifier(op)
+        found = await call(1, {"operations": [{"operation_id": op_id, "queries": [table_search]}],
+                               "top_n": 500}, f"Operación {op_id}")
+    else:
+        found = await call(0, {"queries": [code]}, code)
+        op = next((o for o in found["operations"] if o.get("Codigo") == code), None)
+        if op is None:
+            raise Unresolved("no_data", "La operación estadística no está disponible.")
+        op_id = identifier(op)
+        search = list(intent.resolved.search) if intent.resolved.search else [recipe.search]
+        # `det: 2` es necesario: sin él el catálogo solo busca en el nombre de
+        # la tabla y las del IPVA («Índices ... por tipo de edificación») no
+        # aparecen, porque «vivienda en alquiler» solo está en sus metadatos.
+        # Es el mismo `det` que usa el descubrimiento de evidencia.
+        found = await call(1, {"operations": [{"operation_id": op_id, "queries": search}],
+                               "top_n": 500, "det": 2}, f"Operación {op_id}")
     table = select_table(checked(found["results_by_operation"])[0]["tables"], intent)
     table_id = identifier(table)
     found = await call(2, {"requests": [{"table_id": table_id}]}, f"Tabla {table_id}")
@@ -245,23 +272,42 @@ async def fetch(client, intent, trace):
     if not 1 <= len(groups) <= 20:
         raise Unresolved("no_data", "La tabla tiene una estructura que esta consulta no admite.")
     groups_by_id = {identifier(group): name(group) for group in groups}
-    found = await call(3, {"det": 0, "requests": [
-        {"table_id": table_id, "group_id": gid, "top_n": 300} for gid in groups_by_id
-    ]}, f"{len(groups)} dimensiones")
-    values = checked(found["results"])
-    if {str(g["group_id"]) for g in values} != set(groups_by_id):
-        raise Unresolved("ine_error", "El INE no devolvió todas las dimensiones.")
-    geo_pattern = r"comunidades|autonom|territori|geograf|nacional y|total nacional|ccaa|provincias"
+    geo_pattern = r"comunidades|autonom|territori|geograf|nacional y|total nacional|ccaa|provincias?|municipios?"
     has_geo = any(re.search(geo_pattern, g) for g in groups_by_id.values())
     if not has_geo and intent.territories != ("España",):
         raise Unresolved("no_data", "La tabla no tiene una dimensión territorial compatible.")
+    municipal = intent.resolved.plan.territorial_level == "municipality"
+    value_requests = []
+    for gid, group_name in groups_by_id.items():
+        if municipal and re.search(geo_pattern, group_name):
+            # La dimensión municipal tiene miles de valores: se busca por nombre.
+            value_requests.extend(
+                {"table_id": table_id, "group_id": gid, "top_n": 300, "queries": [territory]}
+                for territory in intent.territories)
+        else:
+            value_requests.append({"table_id": table_id, "group_id": gid, "top_n": 300})
+    if len(value_requests) > 20:
+        raise Unresolved("unsupported", "La tabla tiene demasiadas dimensiones territoriales para esta consulta.")
+    found = await call(3, {"det": 0, "requests": value_requests}, f"{len(groups)} dimensiones")
+    responses = checked(found["results"])
+    if {str(g["group_id"]) for g in responses} != set(groups_by_id):
+        raise Unresolved("ine_error", "El INE no devolvió todas las dimensiones.")
+    values_by_group = {}
+    for request, response in zip(value_requests, responses, strict=True):
+        queries = tuple(request.get("queries") or ())
+        if queries:
+            values_by_group.setdefault(request["group_id"], {})[queries[0]] = response["selected_values"]
+        else:
+            values_by_group[request["group_id"]] = response["selected_values"]
     configured = {normalize(item.dimension): item.value for item in intent.resolved.filters}
     filters = {}
     requests = []
     for territory in intent.territories:
         selected = []
-        for group in values:
-            group_name = groups_by_id[str(group["group_id"])]
+        for gid, group_name in groups_by_id.items():
+            group_values = values_by_group[gid]
+            if isinstance(group_values, dict):
+                group_values = group_values[territory]
             if re.search(geo_pattern, group_name):
                 aliases = aliases_for(group_name, territory, recipe.key)
             else:
@@ -269,7 +315,7 @@ async def fetch(client, intent, trace):
                 if expected is None:
                     raise Unresolved("ine_error", "El registro no define todas las dimensiones de la tabla.")
                 aliases = [expected]
-            selected.append(resolve_filter(group["selected_values"], aliases))
+            selected.append(resolve_filter(group_values, aliases))
         filters[territory] = [label for _, label in selected]
         period = {"nult": intent.count}
         if intent.years:

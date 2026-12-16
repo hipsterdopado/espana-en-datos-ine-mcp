@@ -76,7 +76,8 @@ def plan_response(plan):
 
 def test_value_error_logs_type_and_reason(monkeypatch, cloudflare_env, caplog):
     """Un territorio inventado por el planificador registra tipo y motivo."""
-    plan = {**VALID_PLAN, "territories": ["Ronda"]}
+    # Gondor no es un territorio verificado (Ronda sí lo es desde la Fase 2).
+    plan = {**VALID_PLAN, "territories": ["Gondor"]}
     raw = json.dumps(plan)
     install_fake_client(monkeypatch, lambda *a: plan_response(plan))
     with caplog.at_level("WARNING", logger="app.llm"):
@@ -85,7 +86,7 @@ def test_value_error_logs_type_and_reason(monkeypatch, cloudflare_env, caplog):
     assert intent is None
     assert warnings
     assert "Workers AI planner fallback: ValueError" in caplog.text
-    assert "Territorio no reconocido: Ronda" in caplog.text
+    assert "Territorio no reconocido: Gondor" in caplog.text
     # Sin secretos ni contenido de la respuesta: solo el motivo fijo.
     assert "token-de-prueba" not in caplog.text
     assert ACCOUNT_ID not in caplog.text
