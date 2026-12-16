@@ -13,13 +13,13 @@ class Capability(BaseModel):
     domain: Domain
     operation: Literal["IPC", "EPA", "ECP", "IPV", "EAES", "DPOP", "IPVA", "IRAV", "HPT", "ETDP",
                       "CNTR2010", "CRE", "IPCA",
-                      "EOH", "FR", "MNPN", "MNPD", "TM", "IDB"]
+                      "EOH", "FR", "MNPN", "MNPD", "TM", "IDB", "PROP", "PROH"]
     table: str = Field(pattern=r"^\d+$")
     level: Literal["national", "regional", "province", "municipality"]
     frequency: Frequency
     unit: Literal["Tasas", "Personas", "Euros", "Índice", "Hipotecas", "Vivienda",
                   "Viajeros", "Pernoctaciones", "Nacimientos", "Años",
-                  "Crecimiento por mil habitantes"]
+                  "Crecimiento por mil habitantes", "Hogares"]
     # Factor de escala de la serie del INE (1, o 1000 cuando la tabla publica miles).
     scale_factor: int = Field(default=1, ge=1)
     synonyms: tuple[str, ...]
@@ -33,6 +33,21 @@ class Capability(BaseModel):
     compatibility: str
 
 
+class WindowSpec(BaseModel):
+    """Ventana máxima y cambios de base de un dominio (Fase 4).
+
+    «max_years» es el lapso máximo admitido entre el primer y el último año
+    de una consulta (series largas y rangos libres). «base_changes» lista
+    los años en los que la metodología o la base del indicador cambió; si
+    una ventana los cruza, la respuesta lo advierte.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    max_years: int = Field(ge=1)
+    base_changes: tuple[int, ...] = ()
+
+
 class CapabilityRegistry(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -41,6 +56,7 @@ class CapabilityRegistry(BaseModel):
     server_commit: str = Field(pattern=r"^[0-9a-f]{40}$")
     evidence: str
     capabilities: tuple[Capability, ...]
+    windows: dict[Domain, WindowSpec] = {}
 
     @model_validator(mode="after")
     def unique_ids(self):
@@ -82,6 +98,8 @@ def _required_filters(plan: QueryPlan) -> dict[str, str]:
         "deaths": {"Nacionalidad": "Total"},
         "life_expectancy": {"Sexo": "Total", "Edad": "0 años", "Funciones": "Esperanza de vida"},
         "vegetative": {},
+        "projection": {"Sexo": "Total", "Edad": "Todas las edades"},
+        "households": {"Tamaño del hogar": "Total"},
     }
     return {**defaults[plan.indicator], **requested}
 
@@ -137,7 +155,7 @@ def resolve_plan(plan: QueryPlan) -> ResolvedQuery:
     output_units = {"Tasas": "%", "Personas": "personas", "Euros": "€", "Índice": "%",
                     "Hipotecas": "hipotecas", "Vivienda": "viviendas", "Viajeros": "viajeros",
                     "Pernoctaciones": "pernoctaciones", "Nacimientos": "nacimientos", "Años": "años",
-                    "Crecimiento por mil habitantes": "por mil habitantes"}
+                    "Crecimiento por mil habitantes": "por mil habitantes", "Hogares": "hogares"}
     searches = {item.search for item in capabilities if item.search is not None}
     if len(searches) > 1:
         raise Unresolved("unsupported", "Las selecciones no comparten los términos de búsqueda de la tabla.")

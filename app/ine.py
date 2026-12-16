@@ -159,6 +159,30 @@ def resolve_filter(values, aliases):
     return f"{variable}:{identifier(value)}", value["Nombre"]
 
 
+def _expected_periods(date_range, frequency):
+    """Periodos que debe cubrir un rango libre según la frecuencia."""
+    start, end = date_range
+    start_year, start_month = int(start[:4]), int(start[5:7])
+    end_year, end_month = int(end[:4]), int(end[5:7])
+    expected = set()
+    if frequency == "Mensual":
+        year, month = start_year, start_month
+        while (year, month) <= (end_year, end_month):
+            expected.add(f"{year}-{month:02d}-01")
+            month += 1
+            if month == 13:
+                year, month = year + 1, 1
+    elif frequency == "Trimestral":
+        for year in range(start_year, end_year + 1):
+            for month in (1, 4, 7, 10):
+                if (start_year, start_month) <= (year, month) <= (end_year, end_month):
+                    expected.add(f"{year}-{month:02d}-01")
+    else:
+        for year in range(start_year, end_year + 1):
+            expected.add(f"{year}-01-01")
+    return expected
+
+
 def observations(segments, intent, filters):
     rows = []
     for territory, segment in zip(intent.territories, segments, strict=True):
@@ -173,7 +197,7 @@ def observations(segments, intent, filters):
         expected_units = {"Tasas": {"tasas", "porcentaje", "tanto por ciento"},
                           "Personas": {"personas"}, "Euros": {"euros"},
                           "Índice": {"índice", "indice"}, "Hipotecas": {"hipotecas"},
-                          "Vivienda": {"vivienda", "viviendas"},
+                          "Vivienda": {"vivienda", "viviendas"}, "Hogares": {"hogares"},
                           "Viajeros": {"viajeros"}, "Pernoctaciones": {"pernoctaciones"},
                           "Nacimientos": {"nacimientos"}, "Años": {"anos"},
                           "Crecimiento por mil habitantes": {"crecimiento por mil habitantes"}}
@@ -225,7 +249,12 @@ def observations(segments, intent, filters):
             )
             if not valid_period:
                 raise Unresolved("ine_error", "El periodo devuelto no coincide con la frecuencia verificada.")
-            if intent.years and int(date[:4]) not in intent.years:
+            if intent.date_range:
+                start, end = intent.date_range
+                point_date = date if len(date) > 4 else f"{date}-01-01"
+                if not start <= point_date <= end:
+                    continue
+            elif intent.years and int(date[:4]) not in intent.years:
                 continue
             status = point.get("TipoDato", {}).get("Nombre") or point.get("Estatus")
             # La serie puede venir en miles (EPA): se convierte a personas con
@@ -238,6 +267,17 @@ def observations(segments, intent, filters):
         periods = [r["period"] for r in rows if r["territory"] == territory]
         if not periods or len(set(periods)) != len(periods):
             raise Unresolved("no_data", "Faltan observaciones comparables para la selección solicitada.")
+        if intent.date_range:
+            frequency = intent.resolved.frequency if intent.resolved else "Anual"
+            expected_periods = _expected_periods(intent.date_range, frequency)
+            if intent.open_range:
+                # «Desde <mes>» llega hasta el mes actual, que el INE aún
+                # puede no haber publicado: se exige hasta el último dato.
+                observed_max = max(periods)
+                expected_periods = {p for p in expected_periods if p <= observed_max}
+            if not expected_periods.issubset(set(periods)):
+                raise Unresolved("no_data", "El INE no devolvió observaciones para todo el rango solicitado.")
+            continue
         observed_years = {int(p[:4]) for p in periods}
         expected_years = set(intent.years)
         if intent.open_range:
@@ -350,7 +390,10 @@ async def fetch(client, intent, trace):
             selected.append(resolve_filter(group_values, aliases))
         filters[territory] = [label for _, label in selected]
         period = {"nult": intent.count}
-        if intent.years:
+        if intent.date_range:
+            start, end = intent.date_range
+            period = {"date": f"{start.replace('-', '')}:{end.replace('-', '')}"}
+        elif intent.years:
             ranges = ",".join(f"{year}0101:{year}1231" for year in intent.years)
             period = {"date": ranges if len(ranges) <= 50 else
                       f"{intent.years[0]}0101:{intent.years[-1]}1231"}

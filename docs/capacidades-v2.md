@@ -34,10 +34,26 @@ Fases 0 y 1, con consultas al MCP oficial el 10 de diciembre de 2026 (Fase 0) y 
 Con consultas al MCP oficial el 15 de diciembre de 2026. El registro pasa a la versión 3 con **66 capacidades** (37 anteriores + 29 nuevas), **17 dominios**, **16 operaciones** y **27 tablas**, y la grabación a **83 casos** (54 anteriores + 29 nuevos de esta fase). Los 42 casos de esta fase devolvieron una serie cada uno con 1–6 observaciones. La EPA completa añade ocupados y activos (total, mujeres y hombres) y la tasa de paro por sexo; la demografía vital añade nacimientos, defunciones (solo nacional), esperanza de vida y saldo vegetativo por mil habitantes.
 
 Límites confirmados en esta fase: la ocupación hotelera (grado de ocupación, %) no es viajeros ni pernoctaciones y queda fuera; las defunciones no bajan a comunidad; las llegadas de turistas solo tienen desglose propio en seis comunidades; el crecimiento vegetativo absoluto (nacimientos menos defunciones en personas) no tiene tabla directa y se cubre como saldo por mil habitantes (IDB); los cruces de edad en ocupados y activos y de sexo en nacimientos, defunciones y esperanza de vida no están verificados y se rechazan.
+| Población proyectada | Población residente proyectada, personas | España y comunidades, anual | Total en España y en Madrid y Andalucía, años 2040 y 2050 | Proyección oficial del INE (2026–2076), no un dato observado: la respuesta va siempre etiquetada como proyección. [36643](https://www.ine.es/jaxiT3/Tabla.htm?t=36643) · [36680](https://www.ine.es/jaxiT3/Tabla.htm?t=36680) |
+| Hogares proyectados | Hogares proyectados, hogares | España y comunidades, anual | Total en España y en Madrid, año 2040 | Proyección oficial del INE (2026–2041), no un dato observado: la respuesta va siempre etiquetada como proyección. [54562](https://www.ine.es/jaxiT3/Tabla.htm?t=54562) |
+
+## Fase 4: series largas, rangos libres y proyecciones
+
+El registro pasa de 71 a **75 capacidades** (21 dominios, 21 operaciones, 33 tablas) y la
+grabación de evidencia de 83 a **90 casos**. Detalle en
+[docs/fase-4.md](fase-4.md): rangos libres con meses (`date_range`),
+«últimos N meses/años», topes de ventana por dominio con aviso de cambio de
+base, verificador de rankings y multi-indicador, gráficos y CSV en Telegram,
+y las proyecciones oficiales PROP/PROH como única excepción a la guarda de
+años futuros.
 
 ## Límites confirmados
 
 | Caso | Tratamiento |
+| --- | --- |
+| Series largas y cambios de base | Cada dominio tiene una ventana máxima en el registro (`windows` en `capabilities.json`: 15 años para el IPC, 25 para paro, población, vivienda y salarios). Si la ventana cruza un cambio de base o de metodología (IPC 2002–2022, EPA 2005 y 2021, IPV 2015), la respuesta lo advierte. |
+| Proyecciones oficiales | La única excepción a la guarda de años futuros: PROP cubre 2026–2076 y PROH 2026–2041, verificados en vivo. Fuera de ese horizonte, sin año, o para otros indicadores, la proyección se rechaza. Toda respuesta va etiquetada como proyección oficial, nunca como dato observado. |
+| Rankings | El verificador compara territorios en el último periodo común, pero la consulta sigue limitada a cuatro territorios: un ranking con un solo territorio no es verificable y se dice así. |
 | --- | --- |
 | «Paro juvenil» en España frente a una comunidad | Mostrar la definición «Menores de 25 años». La tabla nacional 72986 devuelve franjas distintas y carece de esa etiqueta exacta. La 72988 devuelve esa categoría para ambos territorios. |
 | «¿Y solo mujeres?» después de una comparación juvenil | El catálogo admite sexo y edad. El contrato de mujeres de 20 a 24 años en Andalucía verifica esa combinación concreta. El seguimiento con mujeres menores de 25 años en ambos territorios requerirá comprobar las observaciones de ese cruce. |

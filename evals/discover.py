@@ -109,6 +109,13 @@ CASES = (
                                             "funciones": "Esperanza de vida"}),
     ("vegetative", "1416", "España", {}),
     ("vegetative", "1450", "Madrid", {}),
+    ("ipc", "79181", "España", {}, {"date": "20160101:20261231"}),
+    ("ipc", "79181", "España", {}, {"date": "20240301:20240630"}),
+    ("projection", "36643", "España", {}, {"date": "20500101:20501231"}),
+    ("projection", "36680", "Madrid", {}, {"date": "20400101:20401231"}),
+    ("projection", "36680", "Andalucía", {}, {"date": "20400101:20401231"}),
+    ("households", "54562", "España", {}, {"date": "20400101:20401231"}),
+    ("households", "54562", "Madrid", {}, {"date": "20400101:20401231"}),
 )
 TABLE_SEARCH = {"ipc": ["general grupos"], "epa": ["tasas paro"], "population": ["población residente"],
           "housing": ["vivienda nueva"], "wages": ["medias y percentiles"],
@@ -117,16 +124,20 @@ TABLE_SEARCH = {"ipc": ["general grupos"], "epa": ["tasas paro"], "population": 
           "pib": ["Contabilidad Nacional Trimestral"], "ipca": ["general grupos"],
           "tourism": ["viajeros"], "arrivals": ["llegadas"], "employed": ["ocupados"],
           "active": ["activos"], "births": ["nacimientos"], "deaths": ["defunciones"],
-          "life_expectancy": ["esperanza de vida"], "vegetative": ["saldo vegetativo"]}
+          "life_expectancy": ["esperanza de vida"], "vegetative": ["saldo vegetativo"], "projection": ["población residente"], "households": ["hogares"]}
 
 
 async def discover(case):
     key, table_id, territory, dimensions = case[:4]
-    # Quinto y sexto elementos opcionales: código de operación distinto del
-    # de la receta (el PIB usa CNTR2010 y CRE; el padrón, DPOP) y búsqueda
-    # de sus tablas.
-    operation_code = case[4] if len(case) > 4 else None
-    table_search = case[5] if len(case) > 5 else None
+    fifth = case[4] if len(case) > 4 else None
+    if isinstance(fifth, dict):
+        period = fifth
+        operation_code = None
+        table_search = None
+    else:
+        period = {"nult": 6}
+        operation_code = fifth
+        table_search = case[5] if len(case) > 5 else None
     recipe = next(r for r in RECIPES if r.key == key)
     code = operation_code or recipe.code
     if code == recipe.code or any(code == extra[0] for extra in recipe.extra_operations):
@@ -138,7 +149,8 @@ async def discover(case):
     search = [table_search] if table_search else TABLE_SEARCH[key]
     started = time.monotonic()
     evidence = {"table_id": table_id, "domain": key, "territory": territory,
-                "requested_labels": dimensions, "verified_at": datetime.now(UTC).isoformat()}
+                "requested_labels": dimensions, "period": period,
+                "verified_at": datetime.now(UTC).isoformat()}
     async with asyncio.timeout(100), session() as client:
         recorder = Recorder(client)
 
@@ -196,7 +208,7 @@ async def discover(case):
             pairs.append(pair)
         else:
             evidence["filters"] = filters
-            payload = await call(4, {"requests": [{"table_id": table_id, "tv": pairs, "nult": 6}],
+            payload = await call(4, {"requests": [{"table_id": table_id, "tv": pairs, **period}],
                                      "det": 2, "tip": "AM"})
             segment = payload["results"][0]
             if "error" in segment:
@@ -240,7 +252,16 @@ async def main():
     if wanted:
         with gzip.open(ROOT / "evals/capabilities-evidence.json.gz", "rt", encoding="utf-8") as file:
             previous = json.load(file)
-        gathered = [entry for entry in previous if entry["table_id"] not in wanted] + gathered
+        keys = {(entry["table_id"], entry["territory"],
+                 json.dumps(entry["requested_labels"], sort_keys=True),
+                 json.dumps(entry.get("period", {"nult": 6}), sort_keys=True))
+                for entry in gathered}
+        merged = [entry for entry in previous
+                  if (entry["table_id"], entry["territory"],
+                      json.dumps(entry["requested_labels"], sort_keys=True),
+                      json.dumps(entry.get("period", {"nult": 6}), sort_keys=True)) not in keys]
+        merged.extend(gathered)
+        gathered = merged
     target = ROOT / "evals/capabilities-evidence.json.gz"
     target.write_bytes(gzip.compress(json.dumps(gathered, ensure_ascii=False).encode(), mtime=0))
 

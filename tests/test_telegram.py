@@ -35,6 +35,22 @@ def telegram_env(monkeypatch):
     main.VISITS.clear()
 
 
+@pytest.fixture(autouse=True)
+def attachments(monkeypatch):
+    """Fase 4: el bot adjunta gráfico y CSV; en tests se registran sin red."""
+    sent_files = {"photos": [], "documents": []}
+
+    async def fake_photo(chat_id, image, caption):
+        sent_files["photos"].append((chat_id, image, caption))
+
+    async def fake_document(chat_id, content, filename):
+        sent_files["documents"].append((chat_id, content, filename))
+
+    monkeypatch.setattr(telegram, "send_photo", fake_photo)
+    monkeypatch.setattr(telegram, "send_document", fake_document)
+    return sent_files
+
+
 @pytest.fixture
 def sent(monkeypatch):
     messages = []
@@ -73,6 +89,48 @@ def test_non_text_update_is_ignored(sent):
     assert response.status_code == 200
     assert response.json() == {"ok": True}
     assert sent == []
+
+
+def test_ok_result_sends_chart_and_csv(monkeypatch, sent, attachments):
+    rows = [{"id": f"o{i}", "territory": "España", "period": f"2024-{m:02d}-01",
+             "value": value, "unit": "%", "status": "Definitivo"}
+            for i, (m, value) in enumerate([(1, 3.2), (2, 3.4), (3, 3.1)], start=1)]
+    source = {"url": "https://www.ine.es/jaxiT3/Tabla.htm?t=79181", "operation": "test",
+              "table": "79181", "period": "2024", "filter_ids": {"España": []},
+              "retrieved_at": "2026-12-14T00:00:00+00:00", "cached": False}
+
+    async def fake_query(intent, trace):
+        return rows, source
+
+    monkeypatch.setattr(ine, "query", fake_query)
+    response = post_update({"update_id": 7, "message": {"chat": {"id": 123},
+                                                       "text": "IPC de España en 2024"}})
+    assert response.status_code == 200
+    assert len(sent) == 1
+    assert len(attachments["photos"]) == 1
+    chat_id, image, caption = attachments["photos"][0]
+    assert chat_id == 123
+    assert image.startswith(b"\x89PNG")
+    assert "España:" in caption
+    assert len(attachments["documents"]) == 1
+    chat_id, content, filename = attachments["documents"][0]
+    assert chat_id == 123
+    assert filename == "espana-en-datos.csv"
+    assert content.startswith("\ufeff\"Territorio\",\"Periodo\",\"Valor\",\"Unidad\",\"Estado\"")
+    assert '"España","2024-01-01","3.2","%","Definitivo"' in content
+
+
+def test_error_result_sends_only_text(monkeypatch, sent, attachments):
+    async def failing(intent, trace):
+        raise Unresolved("ine_error", "El INE no devolvió datos.")
+
+    monkeypatch.setattr(ine, "query", failing)
+    response = post_update({"update_id": 8, "message": {"chat": {"id": 123},
+                                                       "text": "Tasa de paro de España en 2024"}})
+    assert response.status_code == 200
+    assert len(sent) == 1
+    assert attachments["photos"] == []
+    assert attachments["documents"] == []
 
 
 def test_start_returns_help(sent):

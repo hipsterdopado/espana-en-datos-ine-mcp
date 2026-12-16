@@ -1,3 +1,4 @@
+import calendar
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -102,6 +103,12 @@ RECIPES = (
            "Indicadores Demográficos Básicos",
            r"saldo vegetativo|crecimiento vegetativo|vegetativo", "saldo vegetativo",
            "¿Cuál es el saldo vegetativo por mil habitantes en España?", "por mil habitantes"),
+    Recipe("projection", "Población proyectada", "Población residente proyectada", "PROP",
+           "Proyecciones de Población", r"proyeccion\w*|proyectad\w*", "población residente",
+           "¿Cuántos habitantes tendrá España en 2050 según la proyección del INE?", "personas"),
+    Recipe("households", "Hogares proyectados", "Hogares proyectados", "PROH",
+           "Proyección de Hogares", r"hogares|hogar", "hogares",
+           "¿Cuántos hogares habrá en España en 2040 según la proyección del INE?", "hogares"),
 )
 REGIONS = {
     "andalucia": "Andalucía", "aragon": "Aragón", "asturias": "Asturias",
@@ -182,6 +189,76 @@ def extract_municipalities(q):
         MUNICIPALITIES[m.group()] for m in re.finditer(rf"\b(?:{bare_names})\b", q)))
     found = tuple(dict.fromkeys((*explicit, *bare)))
     return found or None
+PROJECTION_DOMAINS = ("projection", "households")
+# Horizonte verificado en vivo de las proyecciones oficiales: PROP cubre
+# 2026–2076 (tablas 36643/36680) y PROH 2026–2041 (tabla 54562).
+PROJECTION_RANGE = {"projection": (2026, 2076), "households": (2026, 2041)}
+FREQUENCY_BY_DOMAIN = {"ipc": "Mensual", "epa": "Anual", "population": "Trimestral",
+                       "housing": "Trimestral", "wages": "Anual",
+                       "projection": "Anual", "households": "Anual"}
+PERIODS_PER_YEAR = {"Mensual": 12, "Trimestral": 4, "Anual": 1}
+MONTHS = {"enero": 1, "febrero": 2, "marzo": 3, "abril": 4, "mayo": 5, "junio": 6,
+          "julio": 7, "agosto": 8, "septiembre": 9, "octubre": 10, "noviembre": 11,
+          "diciembre": 12}
+MONTH_PATTERN = ("enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|"
+                 "octubre|noviembre|diciembre")
+
+
+def _month_end(year, month):
+    last = calendar.monthrange(year, month)[1]
+    return f"{year}-{month:02d}-{last:02d}"
+
+
+def _parse_month_range(q):
+    """Rango libre con meses: devuelve (inicio, fin, abierto) en ISO o None.
+
+    Admite «entre marzo y junio de 2024», «de marzo de 2023 a junio de 2024»,
+    «desde marzo de 2020» (abierto hasta el mes actual) y «en marzo de 2024».
+    """
+    now = datetime.now(UTC)
+    match = re.search(rf"\bentre ({MONTH_PATTERN}) y ({MONTH_PATTERN}) de (\d{{4}})\b", q)
+    if match:
+        year = int(match.group(3))
+        start, end = MONTHS[match.group(1)], MONTHS[match.group(2)]
+        if end < start:
+            return None
+        return f"{year}-{start:02d}-01", _month_end(year, end), False
+    match = re.search(rf"\b(?:entre|de) ({MONTH_PATTERN}) de (\d{{4}}) a ({MONTH_PATTERN}) de (\d{{4}})\b", q)
+    if match:
+        start_year, end_year = int(match.group(2)), int(match.group(4))
+        if (end_year, MONTHS[match.group(3)]) < (start_year, MONTHS[match.group(1)]):
+            return None
+        return (f"{start_year}-{MONTHS[match.group(1)]:02d}-01",
+                _month_end(end_year, MONTHS[match.group(3)]), False)
+    match = re.search(rf"\bdesde ({MONTH_PATTERN}) de (\d{{4}})\b", q)
+    if match:
+        year = int(match.group(2))
+        return (f"{year}-{MONTHS[match.group(1)]:02d}-01",
+                _month_end(now.year, now.month), True)
+    match = re.search(rf"\ben ({MONTH_PATTERN}) de (\d{{4}})\b", q)
+    if match:
+        year = int(match.group(2))
+        month = MONTHS[match.group(1)]
+        return f"{year}-{month:02d}-01", _month_end(year, month), False
+    return None
+
+
+def _format_date_range(start, end, open_range=False):
+    """«2024-03-01» a «2024-06-30» -> «marzo a junio de 2024»."""
+    start_year, start_month = int(start[:4]), int(start[5:7])
+    end_year, end_month = int(end[:4]), int(end[5:7])
+    names = {number: name for name, number in MONTHS.items()}
+    if open_range:
+        return f"desde {names[start_month]} de {start_year}"
+    if start_year == end_year and start_month == end_month:
+        return f"{names[start_month]} de {start_year}"
+    if start_year == end_year:
+        return f"{names[start_month]} a {names[end_month]} de {start_year}"
+    return f"{names[start_month]} de {start_year} a {names[end_month]} de {end_year}"
+
+
+def is_projection(key):
+    return key in PROJECTION_DOMAINS
 
 
 class Unresolved(ValueError):
@@ -198,6 +275,7 @@ class Intent:
     count: int
     open_range: bool = False
     resolved: ResolvedQuery | None = None
+    date_range: tuple[str, str] | None = None
 
     @property
     def indicator_label(self):
@@ -212,8 +290,13 @@ class Intent:
 
     @property
     def interpretation(self):
-        period = " y ".join(map(str, self.years)) if self.years else "últimos periodos disponibles"
-        if self.open_range:
+        if self.date_range is not None:
+            period = _format_date_range(*self.date_range, open_range=self.open_range)
+        elif self.years:
+            period = " y ".join(map(str, self.years))
+        else:
+            period = "últimos periodos disponibles"
+        if self.open_range and self.years:
             period = f"desde {self.years[0]} hasta {self.years[-1]}"
         area = ", ".join(self.territories)
         if self.resolved is None:
@@ -224,15 +307,36 @@ class Intent:
                                if item.dimension not in ("Tipo de dato", "Medidas y percentiles")
                                or item.value not in ("Variación mensual", "Mediana"))
         detail = f" · {breakdown}" if breakdown else ""
+        projection = (" · Proyección oficial del INE (no un dato observado)"
+                      if is_projection(self.recipe.key) else "")
         return (f"{self.indicator_label}{detail} · {area} (ámbito {level}) · {period} · "
-                f"frecuencia {self.resolved.frequency.lower()}")
+                f"frecuencia {self.resolved.frequency.lower()}{projection}")
 
 
 def route(question, hint=None, previous_plan=None):
     q = normalize(question)
     if re.search(r"\b(inventa|finge|falsea|fabrica|simula|alucina)\b", q):
         raise Unresolved("unsupported", "Solo se muestran observaciones recuperadas del INE.")
-    matches = [r for r in RECIPES if re.search(rf"\b(?:{normalize(r.words)})\b", q)]
+    years_mentioned = tuple(sorted(set(map(int, re.findall(r"\b\d{4}\b", q)))))
+    current_year = datetime.now(UTC).year
+    # Proyecciones oficiales: la ÚNICA excepción a la guarda de años futuros.
+    # Una pregunta de proyección se reconoce por la palabra «proyección» o
+    # por un año futuro junto a población/hogares. Cualquier otro futuro
+    # (IPC, paro...) sigue rechazándose más abajo.
+    forced = None
+    if (re.search(r"\bproyecci\w*|\bproyectad\w*", q)
+            or any(year > current_year for year in years_mentioned)):
+        if re.search(r"\bhogar", q):
+            forced = "households"
+        elif re.search(r"\bpoblaci|\bhabitante", q):
+            forced = "projection"
+        elif re.search(r"\bproyecci|\bproyectad", q):
+            raise Unresolved(
+                "unsupported",
+                "Las proyecciones oficiales del INE cubren la población y los hogares. "
+                "Indica uno de los dos.")
+    matches = ([r for r in RECIPES if r.key == forced] if forced else
+               [r for r in RECIPES if re.search(rf"\b(?:{normalize(r.words)})\b", q)])
     if len(matches) > 1 and re.search(r"\bipca\b|armonizad[oa]\b", q):
         # «Inflación armonizada» casa con IPC e IPCA: manda el armonizado.
         matches = [r for r in matches if r.key == "ipca"]
@@ -269,7 +373,7 @@ def route(question, hint=None, previous_plan=None):
         from .capabilities import resolve_plan
         resolved = resolve_plan(plan)
         return Intent(recipe, plan.territories, plan.period.years, plan.period.count,
-                      plan.period.open_range, resolved)
+                      plan.period.open_range, resolved, plan.period.date_range)
     if not matches and hint:
         matches = [r for r in RECIPES if r.key == hint]
     # Desambiguación por especificidad: «vivienda» es genérica frente a
@@ -281,18 +385,22 @@ def route(question, hint=None, previous_plan=None):
             matches = [r for r in matches if r.key != "housing"]
         if re.search(r"irav|indice de referencia", q):
             matches = [r for r in matches if r.key != "rent"]
+    if hint and any(r.key == hint for r in matches):
+        # El verificador multi-indicador y el clasificador Gemini pasan una
+        # pista cuando la pregunta mezcla dos indicadores: la pista desempata.
+        matches = [r for r in matches if r.key == hint]
     if len(matches) != 1:
         raise Unresolved("ambiguous", "Indica un indicador: inflación, inflación armonizada, tasa de paro, ocupados, activos, "
                          "población, precio de vivienda, alquiler, hipotecas, compraventas, salario medio anual, PIB, "
-                         "viajeros y pernoctaciones en hoteles, llegadas de turistas, nacimientos, defunciones "
-                         "o esperanza de vida.")
+                         "viajeros y pernoctaciones en hoteles, llegadas de turistas, nacimientos, defunciones, "
+                         "esperanza de vida o proyección oficial (población u hogares).")
     if re.search(r"\beurozona\b|zona euro|\beuropa\b", q):
         raise Unresolved("unsupported", "La eurozona no es un territorio del INE: el IPCA del INE solo cubre España y la comparación con la eurozona necesita datos de Eurostat.")
     if matches[0].key == "epa" and not re.search(r"\b(epa|paro|desempleo)\b", q):
         raise Unresolved("unsupported", "La receta EPA cubre la tasa de paro. Pregunta por ese indicador.")
-    if re.search(r"\b(predic\w*|pronostic\w*|proyeccion\w*|prevision\w*|forecast|"
-                 r"sera|seran|habra|tendra|tendran|pasara|subira|bajara|crecera|caera|manana|"
-                 r"ano que viene|futuro)\b", q):
+    if not forced and re.search(r"\b(predic\w*|pronostic\w*|prevision\w*|forecast|"
+                                r"sera|seran|habra|tendra|tendran|pasara|subira|bajara|crecera|caera|manana|"
+                                r"ano que viene|futuro)\b", q):
         raise Unresolved("unsupported", "Solo se consultan observaciones publicadas por el INE.")
     if re.search(r"\bpor municipios?\b", q):
         raise Unresolved("unsupported", "El desglose por municipio no forma parte de las capacidades verificadas.")
@@ -310,10 +418,11 @@ def route(question, hint=None, previous_plan=None):
     # «municipio/ciudad» los resuelve la extracción de arriba; «pib» y
     # «alquiler» ya son capacidades (Fases 3a y 2) y la mediana salarial
     # también (Fase 1): fuera de esta guarda quedan barrio, distrito,
-    # neto/a, financiero/a y los meses sueltos.
-    if re.search(r"\b(barrio|distrito|net[oa]|financier[oa]s?|"
-                 r"enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|"
-                 r"noviembre|diciembre)\b", q):
+    # neto/a y financiero/a. Los meses no se bloquean: un mes suelto
+    # («IPC noviembre», sin año) es relleno y el enrutador lo resuelve
+    # como variación anual del último periodo publicado (Fase 4), y un
+    # mes dentro de un rango con año lo resuelve el rango libre.
+    if re.search(r"\b(barrio|distrito|net[oa]|financier[oa]s?)\b", q):
         raise Unresolved("unsupported", "La combinación solicitada no forma parte de las capacidades verificadas.")
     # Desgloses no verificados de los dominios nuevos: se rechazan antes de
     # inspeccionar los complementos, para que el estado sea «unsupported».
@@ -362,7 +471,10 @@ def route(question, hint=None, previous_plan=None):
                            "viajeros", "viajero", "pernoctaciones", "turistas", "turista",
                            "llegadas", "visitantes", "nacimientos", "nacimiento", "nacidos",
                            "defunciones", "defuncion", "fallecidos", "fallecimientos",
-                           "esperanza", "vida", "hoteles", "hotel", "ninas", "ninos"}
+                           "esperanza", "vida", "hoteles", "hotel", "ninas", "ninos",
+                           "hogares", "proyeccion",
+                           "ultimos", "meses", "mes",
+                           *MONTHS}
     markers = re.findall(r"\b(?:en|de|para|con|frente a)\s+(?:(?:el|la|los|las)\s+)?"
                          r"([a-z][a-z-]*)", area_text)
     unknown_comparison = re.search(r"\bterritorio\s+(?:y|frente a|con|vs)\s+([a-z][a-z-]*)", area_text)
@@ -375,21 +487,30 @@ def route(question, hint=None, previous_plan=None):
             "national" if territories == ("España",) else "regional"
         )
     )
-    years = tuple(sorted(set(map(int, re.findall(r"\b\d{4}\b", q)))))
-    current_year = datetime.now(UTC).year
-    if years and years[-1] > current_year:
+    years = years_mentioned
+    if years and years[-1] > current_year and not forced:
         raise Unresolved("unsupported", "El periodo incluye años futuros.")
-    if len(territories) > 17 or len(years) > 2:
+    # Series largas y rangos libres (Fase 4). Un rango con meses solo lo
+    # admite el IPC mensual; el resto de dominios usa años enteros.
+    parsed_range = _parse_month_range(q)
+    date_range = None
+    open_range = False
+    if parsed_range is not None:
+        if matches[0].key != "ipc":
+            raise Unresolved("unsupported", "Los rangos mensuales solo están verificados para el IPC mensual.")
+        date_range = (parsed_range[0], parsed_range[1])
+        open_range = parsed_range[2]
+        years = ()
+    if len(territories) > 17 or (date_range is None and len(years) > 2):
         raise Unresolved("unsupported", "Consulta hasta diecisiete territorios y dos años.")
-    if re.search(r"\b(?:entre|desde|de) \d{4} (?:a|hasta|y) \d{4}\b", q) and len(years) == 2:
+    if date_range is None and re.search(r"\b(?:entre|desde|de) \d{4} (?:a|hasta|y) \d{4}\b", q) and len(years) == 2:
         if years[-1] - years[0] > 4:
             raise Unresolved("unsupported", "El intervalo admite hasta cinco años.")
         years = tuple(range(years[0], years[-1] + 1))
-    open_range = len(years) == 1 and bool(re.search(r"\bdesde \d{4}\b", q))
-    if open_range:
-        if current_year - years[0] > 24:
-            raise Unresolved("unsupported", "Los intervalos abiertos admiten hasta 25 años.")
-        years = tuple(range(years[0], current_year + 1))
+    if date_range is None:
+        open_range = len(years) == 1 and bool(re.search(r"\bdesde \d{4}\b", q))
+        if open_range:
+            years = tuple(range(years[0], current_year + 1))
     if re.search(r"\b(compara|comparacion|diferencia)\b", q) and len(territories) == 1 and len(years) == 1:
         raise Unresolved("ambiguous", "Indica otro año o territorio para comparar.")
     trend = re.search(r"evoluci|evolucio|histor|tendencia|compara|cambio|variacion", q)
@@ -440,7 +561,8 @@ def route(question, hint=None, previous_plan=None):
         if re.search(r"\bmujeres?\b", q) and re.search(r"\b25 anos?\b", q):
             breakdowns = [Breakdown(dimension="Edad simple", value="25 años"),
                           Breakdown(dimension="Sexo", value="Mujeres")]
-        elif re.search(r"\b(mujeres?|hombres?|\d+ anos?)\b", q):
+        elif re.search(r"\b(mujeres?|hombres?|\d+ anos?)\b",
+                       re.sub(r"\bultimos? \d+ (?:an[oa]s?|mes(?:es)?)\b", " ", q)):
             raise Unresolved("unsupported", "Esa combinación de sexo y edad simple no está verificada.")
     if key == "housing":
         if re.search(r"\bviviendas? nuevas?\b|\bnueva\b", q):
@@ -483,6 +605,49 @@ def route(question, hint=None, previous_plan=None):
         # intertrimestral), no la frecuencia de publicación: el desglose ya
         # distingue la serie y la frecuencia la fija el registro.
         requested_frequency = None
+    # «Últimos N meses» / «últimos N años»: el recuento es en periodos de la
+    # frecuencia del dominio (12 meses = 12 periodos mensuales, 5 años de
+    # paro = 5 periodos anuales). El tope del modelo es 100 periodos.
+    count = 6 if trend else 1
+    last_years_span = 0
+    last_months = re.search(r"\bultimos? (\d{1,3}) mes(?:es)?\b", q)
+    last_years = re.search(r"\bultimos? (\d{1,3}) an[oa]s?\b", q)
+    if last_months:
+        count = int(last_months.group(1))
+        if count > 100:
+            raise Unresolved("unsupported", "El límite es de 100 periodos en una sola consulta.")
+        requested_frequency = "Mensual"
+        years = ()
+    elif last_years:
+        last_years_span = int(last_years.group(1))
+        count = last_years_span * PERIODS_PER_YEAR[FREQUENCY_BY_DOMAIN[key]]
+        if count > 100:
+            raise Unresolved("unsupported", "El límite es de 100 periodos en una sola consulta.")
+        years = ()
+    if is_projection(key):
+        start, end = PROJECTION_RANGE[key]
+        if not years:
+            raise Unresolved("ambiguous", "Indica el año de la proyección (por ejemplo, 2050).")
+        if years[0] < start or years[-1] > end:
+            raise Unresolved(
+                "unsupported",
+                f"La proyección oficial del INE cubre de {start} a {end}.")
+    # Tope de ventana por dominio (Fase 4, registro de capacidades).
+    from .capabilities import REGISTRY
+    window = REGISTRY.windows.get(key)
+    if window is not None:
+        if years:
+            span = years[-1] - years[0]
+        elif date_range is not None:
+            span = int(date_range[1][:4]) - int(date_range[0][:4])
+        elif last_years_span:
+            span = last_years_span
+        else:
+            span = 0
+        if span > window.max_years:
+            raise Unresolved(
+                "unsupported",
+                f"La ventana máxima para {matches[0].label.lower()} es de {window.max_years} años.")
     comparison = bool(re.search(r"\b(compara|comparacion|diferencia|frente a|vs)\b", q)
                       or len(territories) > 1 or len(years) > 1)
     ranking = bool(re.search(r"\b(ranking|clasificacion|orden(?:a|ar)?|de mayor a menor|"
@@ -508,15 +673,17 @@ def route(question, hint=None, previous_plan=None):
         territories=territories,
         territorial_level=level,
         breakdowns=tuple(breakdowns),
-        period=PeriodSelection(years=years, count=6 if trend else 1,
-                               open_range=open_range, frequency=requested_frequency),
+        period=PeriodSelection(years=years, count=count,
+                               open_range=open_range, frequency=requested_frequency,
+                               date_range=date_range),
         comparison=comparison,
         ranking=ranking,
         analyses=tuple(dict.fromkeys(analyses)),
     )
     from .capabilities import resolve_plan
     resolved = resolve_plan(plan)
-    return Intent(matches[0], territories, years, plan.period.count, open_range, resolved)
+    return Intent(matches[0], territories, years, plan.period.count, open_range, resolved,
+                  date_range)
 
 
 def intent_from_plan(plan):
@@ -525,4 +692,4 @@ def intent_from_plan(plan):
     resolved = resolve_plan(plan)
     recipe = next(item for item in RECIPES if item.key == plan.indicator)
     return Intent(recipe, plan.territories, plan.period.years, plan.period.count,
-                  plan.period.open_range, resolved)
+                  plan.period.open_range, resolved, plan.period.date_range)

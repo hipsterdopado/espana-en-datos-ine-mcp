@@ -11,6 +11,13 @@ EXTRA = [
     "Salario medio anual de Galicia en 2023",
     "Precio de vivienda de Cataluña en 2025",
     "IPC de España en 1900",
+    # Fase 4: series largas, rangos libres y proyecciones oficiales.
+    "IPC de España entre marzo y junio de 2024",
+    "Inflación de España en los últimos 12 meses",
+    "Tasa de paro de España desde 2010",
+    "¿Cuántos habitantes tendrá España en 2050 según la proyección del INE?",
+    "¿Cuántos hogares habrá en España en 2040 según la proyección del INE?",
+    "Proyección de población de Madrid en 2040",
 ]
 
 
