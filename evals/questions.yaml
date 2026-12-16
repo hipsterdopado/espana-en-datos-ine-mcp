@@ -339,6 +339,25 @@
   - Navarra
   - País Vasco
   - La Rioja
+  question: ¿Cuántos habitantes tiene el municipio de Ronda?
+  domain: population
+  territories:
+  - Ronda
+  years: []
+  mode: routing
+- id: population-14
+  question: Población del municipio de Madrid en 2024
+  domain: population
+  territories:
+  - Madrid
+  years:
+  - 2024
+  mode: routing
+- id: population-15
+  question: Habitantes de Marbella
+  domain: population
+  territories:
+  - Marbella
   years: []
   mode: routing
 - id: housing-01
@@ -527,6 +546,13 @@
   - España
   years: []
   mode: routing
+- id: rent-01
+  question: ¿Cuánto ha subido el alquiler en España?
+  domain: rent
+  territories:
+  - España
+  years: []
+  mode: routing
 - id: wages-12
   question: Mediana salarial en España en 2023
   domain: wages
@@ -557,6 +583,74 @@
   - País Vasco
   - La Rioja
   years: []
+  mode: routing
+- id: rent-02
+  question: ¿Cuánto ha subido el alquiler en Cataluña en 2024?
+  domain: rent
+  territories:
+  - Cataluña
+  years:
+  - 2024
+  mode: routing
+- id: rent-03
+  question: Variación anual del alquiler en el municipio de Ronda
+  domain: rent
+  territories:
+  - Ronda
+  years: []
+  mode: routing
+- id: rent-04
+  question: Variación anual del alquiler en la provincia de Madrid
+  domain: rent
+  territories:
+  - Madrid
+  years: []
+  mode: routing
+- id: rent-reference-01
+  question: ¿Cuál es la variación anual del índice de referencia del alquiler?
+  domain: rent_reference
+  territories:
+  - España
+  years: []
+  mode: routing
+- id: rent-reference-02
+  question: Variación anual del IRAV
+  domain: rent_reference
+  territories:
+  - España
+  years: []
+  mode: routing
+- id: mortgages-01
+  question: ¿Cuántas hipotecas se firmaron en España en 2025?
+  domain: mortgages
+  territories:
+  - España
+  years:
+  - 2025
+  mode: routing
+- id: mortgages-02
+  question: Hipotecas constituidas en Madrid en 2024
+  domain: mortgages
+  territories:
+  - Madrid
+  years:
+  - 2024
+  mode: routing
+- id: sales-01
+  question: ¿Cuántas viviendas se vendieron en España en 2025?
+  domain: sales
+  territories:
+  - España
+  years:
+  - 2025
+  mode: routing
+- id: sales-02
+  question: Compraventa de viviendas en Cataluña en 2024
+  domain: sales
+  territories:
+  - Cataluña
+  years:
+  - 2024
   mode: routing
 - id: guard-01
   question: ¿Cómo está España?
@@ -591,7 +685,7 @@
   status: unsupported
   mode: guardrail
 - id: guard-09
-  question: Precio de alquiler de vivienda en España
+  question: ¿Cuánto cuesta el alquiler por metro cuadrado en España?
   status: unsupported
   mode: guardrail
 - id: guard-10
@@ -601,4 +695,19 @@
 - id: guard-11
   question: IPC de la provincia de Gondor en 2024
   status: ambiguous
+  mode: guardrail
+  question: Población del municipio de Valencia en 2024
+  status: ambiguous
+  mode: guardrail
+- id: guard-13
+  question: ¿Cuántas hipotecas se firmarán en España en 2027?
+  status: unsupported
+  mode: guardrail
+- id: guard-14
+  question: ¿Cuántas viviendas de segunda mano se vendieron en España en 2025?
+  status: unsupported
+  mode: guardrail
+- id: guard-15
+  question: ¿Cuánto subirá el alquiler en España?
+  status: unsupported
   mode: guardrail
