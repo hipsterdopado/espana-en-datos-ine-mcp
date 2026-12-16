@@ -98,7 +98,7 @@ El orden del protocolo es operación → catálogo de tablas → dimensiones →
 
 Cada consulta se convierte primero en un `QueryPlan` estricto y después en un `ResolvedQuery` validado contra [`app/capabilities.json`](app/capabilities.json). El registro decide operación, tabla, nivel territorial, desglose, frecuencia, unidad y compatibilidad antes de abrir el proceso MCP. Los identificadores `FK_Variable:Id` nunca proceden del texto ni de un LLM: se forman con la respuesta de valores del MCP y se verifican de nuevo en la extracción.
 
-Además de los cinco indicadores totales, el planificador admite únicamente los cruces registrados: IPC de alimentos en Madrid; paro de menores de 25 años con la misma tabla nacional-autonómica; paro de mujeres de 20 a 24 años en Andalucía; mujeres de 25 años residentes en Madrid; población e IPC de la provincia de Madrid; vivienda nueva nacional; y salario medio de mujeres en Galicia. Los demás territorios o desgloses no se sustituyen por España: se rechazan con un límite explícito. Los periodos mensuales, trimestrales y anuales se validan sin convertir su frecuencia.
+Además de los cinco indicadores totales, el planificador admite únicamente los cruces registrados: IPC de alimentos en cualquier comunidad autónoma; variación mensual del IPC en España y comunidades; paro de menores de 25 años con la misma tabla nacional-autonómica; paro de mujeres de 20 a 24 años en Andalucía; mujeres de 25 años residentes en Madrid; población e IPC de cualquier provincia; vivienda nueva nacional y vivienda de segunda mano en España y comunidades; salario medio de mujeres en Galicia, de hombres en España y comunidades, y mediana salarial en España y comunidades. Los rankings sin territorios cubren las 17 comunidades autónomas. Los demás territorios o desgloses no se sustituyen por España: se rechazan con un límite explícito. Los periodos mensuales, trimestrales y anuales se validan sin convertir su frecuencia.
 
 ### Análisis, conversación y verificación
 
@@ -113,7 +113,7 @@ python -m pytest -q
 python -m evals.live
 ```
 
-**370/370** pruebas reproducibles aprobadas. Incluyen **213 casos** en la matriz V2 de planificación y guardas, contratos oficiales grabados, análisis, seguimientos, verificador, seguridad, estructura accesible del frontend y el planificador Workers AI con HTTP simulado (éxito, JSON inválido, plan rechazado, 429, timeout y falta de credenciales), además de 10 casos de frases cortas resueltas por el planificador con las guardas intactas. **11/11** comprobaciones en vivo de la línea base siguen documentadas; no se repitieron en esta entrega porque el binario `ine-mcp` no está instalado en el entorno. [Informe](docs/evaluacion.md)
+**422/422** pruebas reproducibles aprobadas. Incluyen **213 casos** en la matriz V2 de planificación y guardas, contratos oficiales grabados, análisis, seguimientos, verificador, seguridad, estructura accesible del frontend y el planificador Workers AI con HTTP simulado (éxito, JSON inválido, plan rechazado, 429, timeout y falta de credenciales), además de 10 casos de frases cortas resueltas por el planificador con las guardas intactas y los casos de la Fase 1 (variación mensual del IPC, vivienda de segunda mano, salarios de hombres y mediana, provincias, ranking de las 17 CCAA y metadatos). **11/11** comprobaciones en vivo de la línea base pasaron en esta entrega con el servidor MCP instalado. [Informe](docs/evaluacion.md)
 
 ## Publicar gratis
 

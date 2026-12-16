@@ -32,8 +32,10 @@ HELP_TEXT = (
     "• ¿Cuál es la población de España en 2025?\n"
     "• ¿Cuánto subió la cesta de la compra en Madrid en 2024?\n"
     "• Tasa de paro de Andalucía en 2024\n\n"
-    "Cubro inflación (IPC), paro, población, vivienda y salarios, en España "
-    "y por comunidad autónoma. No hago predicciones ni cubro municipios. "
+    "Cubro inflación (IPC), paro, población, vivienda y salarios, en España, "
+    "por comunidad autónoma y por provincia. También respondo rankings de las "
+    "17 comunidades, la variación mensual del IPC, la vivienda de segunda mano "
+    "y la mediana salarial. No hago predicciones ni cubro municipios. "
     "También puedes verme en la web: https://espana-en-datos-5q8.pages.dev"
 )
 
@@ -53,6 +55,11 @@ def format_result(result: dict) -> str:
     parts = [result["answer"]]
     if result.get("interpretation"):
         parts.append(result["interpretation"])
+    source = result.get("source") or {}
+    if source.get("status"):
+        parts.append(f'Estado de los datos: {source["status"]}')
+    if source.get("table_updated"):
+        parts.append(f'Tabla actualizada por el INE: {source["table_updated"]}')
     for series in result.get("series") or []:
         points = series.get("points") or []
         if len(points) > 1:
@@ -63,7 +70,6 @@ def format_result(result: dict) -> str:
             )
     for warning in result.get("warnings") or []:
         parts.append(warning)
-    source = result.get("source") or {}
     if source.get("url"):
         parts.append(f'Fuente oficial: {source["url"]}')
     return "\n\n".join(parts)

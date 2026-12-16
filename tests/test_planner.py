@@ -28,6 +28,22 @@ from app.recipes import Unresolved, route
      ("housing.new.national",), "80270", "Trimestral"),
     ("Salario medio anual de mujeres en Galicia en 2023",
      ("wages.women.regional",), "28191", "Anual"),
+    ("IPC de alimentos en Cataluña",
+     ("ipc.food.regional",), "79182", "Mensual"),
+    ("Precio de vivienda de segunda mano en España",
+     ("housing.secondhand.national",), "80270", "Trimestral"),
+    ("Salario medio de hombres en Galicia",
+     ("wages.men.regional",), "28191", "Anual"),
+    ("¿Cuánto subió el IPC este mes?",
+     ("ipc.monthly.national",), "79181", "Mensual"),
+    ("Mediana salarial en España en 2023",
+     ("wages.median.national",), "28191", "Anual"),
+    ("Población de la provincia de Barcelona en 2024",
+     ("population.total.province",), "59589", "Trimestral"),
+    ("IPC de la provincia de Sevilla en 2024",
+     ("ipc.general.province.annual",), "76154", "Anual"),
+    ("¿Qué comunidad tiene el paro más alto?",
+     ("epa.total.regional",), "72988", "Anual"),
 ])
 def test_verified_capabilities_resolve_before_mcp(question, capabilities, table, frequency):
     resolved = route(question).resolved
@@ -38,11 +54,8 @@ def test_verified_capabilities_resolve_before_mcp(question, capabilities, table,
 
 
 @pytest.mark.parametrize("question", [
-    "IPC de alimentos en Cataluña",
     "Paro de mujeres menores de 25 años en Andalucía",
     "Población de mujeres de 30 años en Madrid",
-    "Precio de vivienda de segunda mano en España",
-    "Salario medio de hombres en Galicia",
     "Salario medio anual en Ceuta",
     "IPC trimestral de España",
     "Ranking del IPC en España",
@@ -82,7 +95,7 @@ def test_invalid_plan_never_reaches_mcp(monkeypatch):
 
     async def send():
         async with AsyncClient(transport=ASGITransport(app=main.app), base_url="http://test") as client:
-            return await client.post("/api/query", json={"question": "IPC de alimentos en Cataluña"})
+            return await client.post("/api/query", json={"question": "Paro de mujeres menores de 25 años en Andalucía"})
 
     response = asyncio.run(send())
     assert response.json()["status"] == "unsupported"
@@ -121,6 +134,20 @@ class EvidenceReplay:
      "General, vivienda nueva y de segunda mano", "Vivienda nueva", "housing.new.national"),
     ("Salario medio anual de mujeres en Galicia", "28191", "Galicia",
      "Sexo", "Mujeres", "wages.women.regional"),
+    ("IPC de alimentos en Cataluña", "79182", "Cataluña",
+     "Grupos ECOICOP ver.2", "Alimentos y bebidas no alcohólicas", "ipc.food.regional"),
+    ("Precio de vivienda de segunda mano en España", "80270", "España",
+     "General, vivienda nueva y de segunda mano", "Vivienda segunda mano", "housing.secondhand.national"),
+    ("Salario medio de hombres en Galicia", "28191", "Galicia",
+     "Sexo", "Hombres", "wages.men.regional"),
+    ("Mediana salarial en España", "28191", "España",
+     "Medidas y percentiles", "Mediana", "wages.median.national"),
+    ("¿Cuánto subió el IPC este mes?", "79181", "España",
+     "Tipo de dato", "Variación mensual", "ipc.monthly.national"),
+    ("Población de la provincia de Barcelona", "59589", "Barcelona",
+     "Provincias", "Barcelona", "population.total.province"),
+    ("IPC de la provincia de Sevilla", "76154", "Sevilla",
+     "Provincias", "Sevilla", "ipc.general.province.annual"),
 ])
 def test_candidate_contract_executes_in_mcp_order_from_official_evidence(
         question, table, territory, filter_name, filter_value, capability):

@@ -94,11 +94,15 @@ function show(result, focus = false) {
   el("trace").replaceChildren(...(result.trace ?? []).map((step) =>
     node("li", `${step.tool} · ${step.duration_ms} ms · ${step.input} · ${step.output}`)));
   if (source) {
-    el("source-fields").replaceChildren(...[
+    const sourceRows = [
       ["Operación", source.operation], ["Tabla", source.table],
       ["Filtros", Object.entries(source.filters).map(([name, values]) => `${name} · ${values.join(", ")}`).join(" / ")],
       ["Periodo observado", source.period],
-    ].flatMap(([label, value]) => [node("dt", label), node("dd", value)]));
+    ];
+    if (source.status) sourceRows.push(["Estado de los datos", source.status]);
+    if (source.table_updated) sourceRows.push(["Tabla actualizada por el INE", source.table_updated]);
+    el("source-fields").replaceChildren(...sourceRows
+      .flatMap(([label, value]) => [node("dt", label), node("dd", value)]));
     el("source-link").href = source.url;
     el("rows").replaceChildren(...result.table.map((row) => {
       const tr = node("tr", "");

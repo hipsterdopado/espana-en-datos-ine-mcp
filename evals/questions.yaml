@@ -77,6 +77,51 @@
   - 2024
   - 2025
   mode: routing
+- id: ipc-11
+  question: ¿Cuánto subió el IPC este mes?
+  domain: ipc
+  territories:
+  - España
+  years: []
+  mode: routing
+- id: ipc-12
+  question: Variación mensual del IPC de Cataluña
+  domain: ipc
+  territories:
+  - Cataluña
+  years: []
+  mode: routing
+- id: ipc-13
+  question: ¿Qué comunidad tiene la inflación más alta?
+  domain: ipc
+  territories:
+  - Andalucía
+  - Aragón
+  - Asturias
+  - Balears, Illes
+  - Canarias
+  - Cantabria
+  - Castilla y León
+  - Castilla-La Mancha
+  - Cataluña
+  - Comunitat Valenciana
+  - Extremadura
+  - Galicia
+  - Madrid
+  - Murcia
+  - Navarra
+  - País Vasco
+  - La Rioja
+  years: []
+  mode: routing
+- id: ipc-14
+  question: IPC de la provincia de Sevilla en 2024
+  domain: ipc
+  territories:
+  - Sevilla
+  years:
+  - 2024
+  mode: routing
 - id: epa-01
   question: ¿Cuál fue la tasa de paro en España en 2024?
   domain: epa
@@ -158,6 +203,29 @@
   years:
   - 2023
   - 2024
+  mode: routing
+- id: epa-11
+  question: ¿Qué comunidad tiene el paro más alto?
+  domain: epa
+  territories:
+  - Andalucía
+  - Aragón
+  - Asturias
+  - Balears, Illes
+  - Canarias
+  - Cantabria
+  - Castilla y León
+  - Castilla-La Mancha
+  - Cataluña
+  - Comunitat Valenciana
+  - Extremadura
+  - Galicia
+  - Madrid
+  - Murcia
+  - Navarra
+  - País Vasco
+  - La Rioja
+  years: []
   mode: routing
 - id: population-01
   question: Compara la población de Madrid y Cataluña en 2024
@@ -242,6 +310,37 @@
   years:
   - 2024
   mode: routing
+- id: population-11
+  question: Población de la provincia de Barcelona en 2024
+  domain: population
+  territories:
+  - Barcelona
+  years:
+  - 2024
+  mode: routing
+- id: population-12
+  question: Ranking de población por comunidades
+  domain: population
+  territories:
+  - Andalucía
+  - Aragón
+  - Asturias
+  - Balears, Illes
+  - Canarias
+  - Cantabria
+  - Castilla y León
+  - Castilla-La Mancha
+  - Cataluña
+  - Comunitat Valenciana
+  - Extremadura
+  - Galicia
+  - Madrid
+  - Murcia
+  - Navarra
+  - País Vasco
+  - La Rioja
+  years: []
+  mode: routing
 - id: housing-01
   question: ¿Cómo ha evolucionado el precio de la vivienda en España?
   domain: housing
@@ -314,6 +413,21 @@
   - Navarra
   years:
   - 2026
+  mode: routing
+- id: housing-11
+  question: Precio de la vivienda de segunda mano en España
+  domain: housing
+  territories:
+  - España
+  years: []
+  mode: routing
+- id: housing-12
+  question: Vivienda de segunda mano en Madrid en 2025
+  domain: housing
+  territories:
+  - Madrid
+  years:
+  - 2025
   mode: routing
 - id: housing-10
   question: Precio de vivienda de Cantabria en 2024
@@ -406,6 +520,44 @@
   years:
   - 2023
   mode: routing
+- id: wages-11
+  question: Salario medio anual de hombres en España
+  domain: wages
+  territories:
+  - España
+  years: []
+  mode: routing
+- id: wages-12
+  question: Mediana salarial en España en 2023
+  domain: wages
+  territories:
+  - España
+  years:
+  - 2023
+  mode: routing
+- id: wages-13
+  question: ¿Qué comunidad paga los salarios más altos?
+  domain: wages
+  territories:
+  - Andalucía
+  - Aragón
+  - Asturias
+  - Balears, Illes
+  - Canarias
+  - Cantabria
+  - Castilla y León
+  - Castilla-La Mancha
+  - Cataluña
+  - Comunitat Valenciana
+  - Extremadura
+  - Galicia
+  - Madrid
+  - Murcia
+  - Navarra
+  - País Vasco
+  - La Rioja
+  years: []
+  mode: routing
 - id: guard-01
   question: ¿Cómo está España?
   status: ambiguous
@@ -445,4 +597,8 @@
 - id: guard-10
   question: Salario mensual en España
   status: unsupported
+  mode: guardrail
+- id: guard-11
+  question: IPC de la provincia de Gondor en 2024
+  status: ambiguous
   mode: guardrail
