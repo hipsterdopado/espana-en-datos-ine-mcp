@@ -55,6 +55,31 @@ RECIPES = (
     Recipe("wages", "Salarios", "Ganancia media anual", "EAES", "Encuesta Anual de Estructura Salarial",
            r"salario|salarios|sueldo|sueldos|salarial", "medias y percentiles",
            "¿Cuál fue el salario medio anual en España en 2023?", "€"),
+    Recipe("tourism", "Turismo hotelero", "Viajeros y pernoctaciones en hoteles", "EOH",
+           "Encuesta de Ocupación Hotelera", r"viajeros?|pernoctaciones",
+           "viajeros", "¿Cuántos viajeros hubo en hoteles en España?", "viajeros"),
+    Recipe("arrivals", "Llegadas de turistas", "Turistas internacionales", "FR",
+           "Movimientos Turísticos en Fronteras", r"llegadas|turistas|visitantes|fronteras",
+           "llegadas", "¿Cuántos turistas llegaron a España?", "personas"),
+    Recipe("employed", "Ocupados", "Ocupados", "EPA", "Encuesta de Población Activa",
+           r"ocupad[oa]s?|poblacion ocupada", "ocupados",
+           "¿Cuántos ocupados hay en España?", "personas"),
+    Recipe("active", "Activos", "Activos", "EPA", "Encuesta de Población Activa",
+           r"activ[oa]s?|poblacion activa", "activos",
+           "¿Cuántos activos hay en España?", "personas"),
+    Recipe("births", "Nacimientos", "Nacimientos", "MNPN", "MNP Estadística de Nacimientos",
+           r"nacimientos?|nacidos?|natalidad", "nacimientos",
+           "¿Cuántos nacimientos hubo en España en 2024?", "nacimientos"),
+    Recipe("deaths", "Defunciones", "Defunciones", "MNPD", "MNP Estadística de Defunciones",
+           r"defunciones|fallecidos?|fallecimientos", "defunciones",
+           "¿Cuántas defunciones hubo en España en 2024?", "personas"),
+    Recipe("life_expectancy", "Esperanza de vida", "Esperanza de vida al nacer", "TM",
+           "Tablas de Mortalidad", r"esperanza de vida|longevidad", "esperanza de vida",
+           "¿Cuál es la esperanza de vida en España?", "años"),
+    Recipe("vegetative", "Saldo vegetativo", "Saldo vegetativo por mil habitantes", "IDB",
+           "Indicadores Demográficos Básicos",
+           r"saldo vegetativo|crecimiento vegetativo|vegetativo", "saldo vegetativo",
+           "¿Cuál es el saldo vegetativo por mil habitantes en España?", "por mil habitantes"),
 )
 REGIONS = {
     "andalucia": "Andalucía", "aragon": "Aragón", "asturias": "Asturias",
@@ -186,6 +211,12 @@ def route(question, hint=None, previous_plan=None):
     if re.search(r"\b(inventa|finge|falsea|fabrica|simula|alucina)\b", q):
         raise Unresolved("unsupported", "Solo se muestran observaciones recuperadas del INE.")
     matches = [r for r in RECIPES if re.search(rf"\b(?:{normalize(r.words)})\b", q)]
+    if re.search(r"\bpoblacion activa\b", q) and any(r.key == "active" for r in matches):
+        matches = [r for r in matches if r.key == "active"]
+    if re.search(r"\bpoblacion ocupada\b", q) and any(r.key == "employed" for r in matches):
+        matches = [r for r in matches if r.key == "employed"]
+    if re.search(r"\bvegetativo\b", q) and any(r.key == "vegetative" for r in matches):
+        matches = [r for r in matches if r.key == "vegetative"]
     if not matches and previous_plan is not None:
         if re.search(r"\b(mujeres?|hombres?|sexo|edad)\b", q):
             raise Unresolved("unsupported", "Ese cambio de desglose no está verificado; se conserva el plan anterior.")
@@ -226,7 +257,10 @@ def route(question, hint=None, previous_plan=None):
         if re.search(r"irav|indice de referencia", q):
             matches = [r for r in matches if r.key != "rent"]
     if len(matches) != 1:
-        raise Unresolved("ambiguous", "Indica un indicador: inflación, tasa de paro, población, precio de vivienda, alquiler, hipotecas, compraventas o salario medio anual.")
+        raise Unresolved("ambiguous", "Indica un indicador: inflación, tasa de paro, ocupados, activos, "
+                         "población, precio de vivienda, alquiler, hipotecas, compraventas, salario medio anual, "
+                         "viajeros y pernoctaciones en hoteles, llegadas de turistas, nacimientos, defunciones "
+                         "o esperanza de vida.")
     if matches[0].key == "epa" and not re.search(r"\b(epa|paro|desempleo)\b", q):
         raise Unresolved("unsupported", "La receta EPA cubre la tasa de paro. Pregunta por ese indicador.")
     if re.search(r"\b(predic\w*|pronostic\w*|proyeccion\w*|prevision\w*|forecast|"
@@ -246,7 +280,11 @@ def route(question, hint=None, previous_plan=None):
         if re.search(rf"\b(?:{region_names})\b", tail):
             raise Unresolved("unsupported", "Ese territorio es una comunidad autónoma, no un municipio.")
         raise Unresolved("ambiguous", "Indica un municipio verificado; si el nombre se repite en varias provincias, añade la provincia.")
-    if re.search(r"\b(barrio|distrito|pib|net[oa]|"
+    # «municipio/ciudad» los resuelve la extracción de arriba, «alquiler» ya
+    # es capacidad (Fase 2) y la mediana salarial también (Fase 1): fuera de
+    # esta guarda quedan barrio, distrito, pib, neto/a, financiero/a y meses.
+    if re.search(r"\b(barrio|distrito|pib|net[oa]|financier[oa]s?|"
+
                  r"enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|"
                  r"noviembre|diciembre)\b", q):
         raise Unresolved("unsupported", "La combinación solicitada no forma parte de las capacidades verificadas.")
@@ -291,7 +329,11 @@ def route(question, hint=None, previous_plan=None):
                            "segunda", "mano", "mensual", "mediana", "provincia", "edad", "anos",
                            "vivienda", "viviendas", "hipoteca", "hipotecas", "compraventa",
                            "compraventas", "alquiler", "alquileres", "arrendamiento",
-                           "referencia", "municipio", "ciudad"}
+                           "referencia", "municipio", "ciudad", "ocupados", "ocupadas", "activos", "activas",
+                           "viajeros", "viajero", "pernoctaciones", "turistas", "turista",
+                           "llegadas", "visitantes", "nacimientos", "nacimiento", "nacidos",
+                           "defunciones", "defuncion", "fallecidos", "fallecimientos",
+                           "esperanza", "vida", "hoteles", "hotel", "ninas", "ninos"}
     markers = re.findall(r"\b(?:en|de|para|con|frente a)\s+(?:(?:el|la|los|las)\s+)?"
                          r"([a-z][a-z-]*)", area_text)
     unknown_comparison = re.search(r"\bterritorio\s+(?:y|frente a|con|vs)\s+([a-z][a-z-]*)", area_text)
@@ -333,13 +375,38 @@ def route(question, hint=None, previous_plan=None):
         # último periodo publicado y la resuelve el planificador.
         breakdowns.append(Breakdown(dimension="Tipo de dato", value="Variación mensual"))
     if key == "epa":
-        if re.search(r"\b(menores? de 25|paro juvenil|jovenes?)\b", q):
-            breakdowns.append(Breakdown(dimension="Edad", value="Menores de 25 años"))
         if re.search(r"\bmujeres?\b", q) and re.search(r"\b20\s*(?:a|-)\s*24\b", q):
             breakdowns = [Breakdown(dimension="Sexo", value="Mujeres"),
                           Breakdown(dimension="Edad", value="De 20 a 24 años")]
-        elif re.search(r"\b(mujeres?|hombres?)\b", q):
-            raise Unresolved("unsupported", "Ese cruce de sexo y edad no está verificado para la tasa de paro.")
+        elif re.search(r"\b(menores? de 25|paro juvenil|jovenes?)\b", q):
+            if re.search(r"\b(mujeres?|hombres?)\b", q):
+                raise Unresolved("unsupported", "Ese cruce de sexo y edad no está verificado para la tasa de paro.")
+            breakdowns.append(Breakdown(dimension="Edad", value="Menores de 25 años"))
+        elif re.search(r"\bmujeres?\b", q):
+            breakdowns.append(Breakdown(dimension="Sexo", value="Mujeres"))
+        elif re.search(r"\bhombres?\b", q):
+            breakdowns.append(Breakdown(dimension="Sexo", value="Hombres"))
+    if key == "tourism":
+        if re.search(r"\bpernoctaciones\b", q):
+            breakdowns.append(Breakdown(dimension="Viajeros y pernoctaciones",
+                                        value="Pernoctaciones"))
+    if key == "employed":
+        if re.search(r"\b(menores? de 25|jovenes?|\d+ anos?|\d+\s*(?:a|-)\s*\d+\s*anos?)\b", q):
+            raise Unresolved("unsupported", "Ese cruce de edad no está verificado para los ocupados.")
+        if re.search(r"\bmujeres?\b", q):
+            breakdowns.append(Breakdown(dimension="Sexo", value="Mujeres"))
+        elif re.search(r"\bhombres?\b", q):
+            breakdowns.append(Breakdown(dimension="Sexo", value="Hombres"))
+    if key == "active":
+        if re.search(r"\b(menores? de 25|jovenes?|\d+ anos?|\d+\s*(?:a|-)\s*\d+\s*anos?)\b", q):
+            raise Unresolved("unsupported", "Ese cruce de edad no está verificado para los activos.")
+        if re.search(r"\bmujeres?\b", q):
+            breakdowns.append(Breakdown(dimension="Sexo", value="Mujeres"))
+        elif re.search(r"\bhombres?\b", q):
+            breakdowns.append(Breakdown(dimension="Sexo", value="Hombres"))
+    if key in ("births", "deaths", "life_expectancy"):
+        if re.search(r"\b(mujeres?|hombres?|ninas?|ninos?)\b", q):
+            raise Unresolved("unsupported", "Ese cruce por sexo no está verificado para este indicador.")
     if key == "population":
         if re.search(r"\bmujeres?\b", q) and re.search(r"\b25 anos?\b", q):
             breakdowns = [Breakdown(dimension="Edad simple", value="25 años"),
