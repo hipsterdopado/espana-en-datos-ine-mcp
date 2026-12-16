@@ -1242,5 +1242,427 @@
         ]
       }
     }
+  },
+  {
+    "id": "pib",
+    "label": "PIB y crecimiento",
+    "question": "¿Cuánto creció el PIB en España?",
+    "result": {
+      "status": "ok",
+      "answer": "España: 2,6632 % (2026-07-01).",
+      "interpretation": "PIB · Datos ajustados de estacionalidad y calendario · Producto interior bruto a precios de mercado · Variación anual · España (ámbito estatal) · últimos periodos disponibles · frecuencia trimestral",
+      "answer_inputs": [
+        "o1"
+      ],
+      "series": [
+        {
+          "name": "España",
+          "points": [
+            {
+              "id": "o1",
+              "territory": "España",
+              "period": "2026-07-01",
+              "value": 2.6632,
+              "unit": "%",
+              "status": "Provisional"
+            }
+          ]
+        }
+      ],
+      "table": [
+        {
+          "id": "o1",
+          "territory": "España",
+          "period": "2026-07-01",
+          "value": 2.6632,
+          "unit": "%",
+          "status": "Provisional"
+        }
+      ],
+      "chart": {
+        "type": "bar",
+        "title": "PIB"
+      },
+      "source": {
+        "operation": "Contabilidad Nacional Trimestral de España: Principales Agregados",
+        "operation_id": "237",
+        "table": "PIB pm Oferta (Indices de volumen encadenado)",
+        "table_id": "67822",
+        "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=67822",
+        "filters": {
+          "España": [
+            "Datos ajustados de estacionalidad y calendario",
+            "Producto interior bruto a precios de mercado",
+            "Variación anual"
+          ]
+        },
+        "filter_ids": {
+          "España": [
+            "544:274530",
+            "482:17134",
+            "3:17056"
+          ]
+        },
+        "capability_ids": [
+          "pib.growth.yoy.national"
+        ],
+        "frequency": "Trimestral",
+        "period": "2026-07-01 a 2026-07-01",
+        "retrieved_at": "2026-12-15T23:03:20.781476+00:00",
+        "cached": true
+      },
+      "calculations": [
+        {
+          "id": "c-latest-o1",
+          "kind": "latest",
+          "label": "Último valor · España",
+          "inputs": [
+            "o1"
+          ],
+          "value": 2.6632,
+          "unit": "%",
+          "period": "2026-07-01"
+        }
+      ],
+      "warnings": [
+        "Índices de volumen encadenado (precios constantes, revisión 2024); serie ajustada de estacionalidad y calendario; variación respecto al mismo trimestre del año anterior, no crecimiento anual."
+      ],
+      "trace": [
+        {
+          "tool": "ine_select_operation",
+          "input": "Contabilidad Nacional Trimestral de España: Principales Agregados",
+          "output": "Respuesta recibida",
+          "duration_ms": 1899
+        },
+        {
+          "tool": "ine_select_multiple_tables",
+          "input": "Operación 237",
+          "output": "Respuesta recibida",
+          "duration_ms": 483
+        },
+        {
+          "tool": "ine_select_multiple_table_groups",
+          "input": "Tabla 67822",
+          "output": "Respuesta recibida",
+          "duration_ms": 574
+        },
+        {
+          "tool": "ine_select_multiple_values",
+          "input": "3 dimensiones",
+          "output": "Respuesta recibida",
+          "duration_ms": 1033
+        },
+        {
+          "tool": "ine_select_multiple_table_data",
+          "input": "Tabla 67822 · 1 selecciones",
+          "output": "1 observaciones utilizables",
+          "duration_ms": 400
+        }
+      ],
+      "plan": {
+        "indicator": "pib",
+        "territories": [
+          "España"
+        ],
+        "territorial_level": "national",
+        "breakdowns": [
+          {
+            "dimension": "Tipo de dato",
+            "value": "Datos ajustados de estacionalidad y calendario"
+          },
+          {
+            "dimension": "Agregados macroeconómicos",
+            "value": "Producto interior bruto a precios de mercado"
+          },
+          {
+            "dimension": "Niveles y tasas",
+            "value": "Variación anual"
+          }
+        ],
+        "period": {
+          "years": [],
+          "count": 1,
+          "open_range": false,
+          "frequency": null
+        },
+        "comparison": false,
+        "ranking": false,
+        "analyses": [
+          "latest",
+          "series"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ipca",
+    "label": "Inflación armonizada",
+    "question": "¿Cómo ha evolucionado la inflación armonizada en España?",
+    "result": {
+      "status": "ok",
+      "answer": "España: 4,1 % (2026-11-01). Cambio del primer al último dato · España: 0,5 p. p.",
+      "interpretation": "Variación anual del IPCA · España (ámbito estatal) · últimos periodos disponibles · frecuencia mensual",
+      "answer_inputs": [
+        "o1",
+        "o6",
+        "o1"
+      ],
+      "series": [
+        {
+          "name": "España",
+          "points": [
+            {
+              "id": "o6",
+              "territory": "España",
+              "period": "2026-06-01",
+              "value": 3.6,
+              "unit": "%",
+              "status": "Definitivo"
+            },
+            {
+              "id": "o5",
+              "territory": "España",
+              "period": "2026-07-01",
+              "value": 3.9,
+              "unit": "%",
+              "status": "Definitivo"
+            },
+            {
+              "id": "o4",
+              "territory": "España",
+              "period": "2026-08-01",
+              "value": 4.6,
+              "unit": "%",
+              "status": "Definitivo"
+            },
+            {
+              "id": "o3",
+              "territory": "España",
+              "period": "2026-09-01",
+              "value": 5.0,
+              "unit": "%",
+              "status": "Definitivo"
+            },
+            {
+              "id": "o2",
+              "territory": "España",
+              "period": "2026-10-01",
+              "value": 4.9,
+              "unit": "%",
+              "status": "Definitivo"
+            },
+            {
+              "id": "o1",
+              "territory": "España",
+              "period": "2026-11-01",
+              "value": 4.1,
+              "unit": "%",
+              "status": "Definitivo"
+            }
+          ]
+        }
+      ],
+      "table": [
+        {
+          "id": "o6",
+          "territory": "España",
+          "period": "2026-06-01",
+          "value": 3.6,
+          "unit": "%",
+          "status": "Definitivo"
+        },
+        {
+          "id": "o5",
+          "territory": "España",
+          "period": "2026-07-01",
+          "value": 3.9,
+          "unit": "%",
+          "status": "Definitivo"
+        },
+        {
+          "id": "o4",
+          "territory": "España",
+          "period": "2026-08-01",
+          "value": 4.6,
+          "unit": "%",
+          "status": "Definitivo"
+        },
+        {
+          "id": "o3",
+          "territory": "España",
+          "period": "2026-09-01",
+          "value": 5.0,
+          "unit": "%",
+          "status": "Definitivo"
+        },
+        {
+          "id": "o2",
+          "territory": "España",
+          "period": "2026-10-01",
+          "value": 4.9,
+          "unit": "%",
+          "status": "Definitivo"
+        },
+        {
+          "id": "o1",
+          "territory": "España",
+          "period": "2026-11-01",
+          "value": 4.1,
+          "unit": "%",
+          "status": "Definitivo"
+        }
+      ],
+      "chart": {
+        "type": "line",
+        "title": "Variación anual del IPCA"
+      },
+      "source": {
+        "operation": "Índice de Precios de Consumo Armonizado (IPCA)",
+        "operation_id": "18",
+        "table": "Índices nacionales: general y de grupos ECOICOP ver.2",
+        "table_id": "67256",
+        "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=67256",
+        "filters": {
+          "España": [
+            "Índice general",
+            "Variación anual"
+          ]
+        },
+        "filter_ids": {
+          "España": [
+            "762:304092",
+            "3:74"
+          ]
+        },
+        "capability_ids": [
+          "ipca.general.national"
+        ],
+        "frequency": "Mensual",
+        "period": "2026-06-01 a 2026-11-01",
+        "retrieved_at": "2026-12-15T23:03:21.356770+00:00",
+        "cached": true
+      },
+      "calculations": [
+        {
+          "id": "c-latest-o1",
+          "kind": "latest",
+          "label": "Último valor · España",
+          "inputs": [
+            "o1"
+          ],
+          "value": 4.1,
+          "unit": "%",
+          "period": "2026-11-01"
+        },
+        {
+          "id": "c-minimum-o6",
+          "kind": "minimum",
+          "label": "Mínimo · España",
+          "inputs": [
+            "o6"
+          ],
+          "value": 3.6,
+          "unit": "%",
+          "period": "2026-06-01"
+        },
+        {
+          "id": "c-maximum-o3",
+          "kind": "maximum",
+          "label": "Máximo · España",
+          "inputs": [
+            "o3"
+          ],
+          "value": 5.0,
+          "unit": "%",
+          "period": "2026-09-01"
+        },
+        {
+          "id": "c-mean-o6-o5-o4-o3-o2-o1",
+          "kind": "mean",
+          "label": "Media aritmética de las observaciones · España",
+          "inputs": [
+            "o6",
+            "o5",
+            "o4",
+            "o3",
+            "o2",
+            "o1"
+          ],
+          "value": 4.35,
+          "unit": "%"
+        },
+        {
+          "id": "c-difference-o6-o1",
+          "kind": "difference",
+          "label": "Cambio del primer al último dato · España",
+          "inputs": [
+            "o6",
+            "o1"
+          ],
+          "value": 0.5,
+          "unit": "p. p."
+        }
+      ],
+      "warnings": [
+        "Variación anual publicada mensualmente; el IPCA del INE solo cubre España, sin desglose autonómico ni eurozona."
+      ],
+      "trace": [
+        {
+          "tool": "ine_select_operation",
+          "input": "Índice de Precios de Consumo Armonizado (IPCA)",
+          "output": "Respuesta recibida",
+          "duration_ms": 1906
+        },
+        {
+          "tool": "ine_select_multiple_tables",
+          "input": "Operación 18",
+          "output": "Respuesta recibida",
+          "duration_ms": 1021
+        },
+        {
+          "tool": "ine_select_multiple_table_groups",
+          "input": "Tabla 67256",
+          "output": "Respuesta recibida",
+          "duration_ms": 538
+        },
+        {
+          "tool": "ine_select_multiple_values",
+          "input": "2 dimensiones",
+          "output": "Respuesta recibida",
+          "duration_ms": 869
+        },
+        {
+          "tool": "ine_select_multiple_table_data",
+          "input": "Tabla 67256 · 1 selecciones",
+          "output": "6 observaciones utilizables",
+          "duration_ms": 632
+        }
+      ],
+      "plan": {
+        "indicator": "ipca",
+        "territories": [
+          "España"
+        ],
+        "territorial_level": "national",
+        "breakdowns": [],
+        "period": {
+          "years": [],
+          "count": 6,
+          "open_range": false,
+          "frequency": null
+        },
+        "comparison": false,
+        "ranking": false,
+        "analyses": [
+          "latest",
+          "series",
+          "percentage_points",
+          "percentage_change",
+          "mean",
+          "minimum",
+          "maximum"
+        ]
+      }
+    }
   }
 ]
