@@ -100,7 +100,10 @@ def aliases_for(group, territory, recipe):
             # Dimensión mixta (CCAA y provincias): preferir el valor autonómico;
             # en una CCAA uniprovincial la provincia coincide en cifras, pero el
             # contrato regional exige el valor de la comunidad.
-            aliases = [f"{territory}, Comunidad de", f"Comunidad de {territory}",
+            aliases = [f"Comunidad de {territory}", f"{territory}, Comunidad de",
+                       f"{territory}, Región de", f"{territory}, Principado de",
+                       f"{territory}, Comunidad Foral de",
+                       {"La Rioja": "Rioja, La", "Castilla-La Mancha": "Castilla - La Mancha"}.get(territory, territory),
                        territory, f"{territory}, Provincia de"]
         else:
             aliases = [territory, f"{territory}, Provincia de"]
@@ -110,17 +113,30 @@ def aliases_for(group, territory, recipe):
     if re.search(r"comunidades|autonom|territori|geograf|nacional y|total nacional|ccaa", group):
         if territory == "España":
             return ["Total Nacional", "Nacional", "España", "Total"]
-        return [territory, f"Comunidad de {territory}", f"{territory}, Comunidad de",
-                f"{territory}, Región de", f"{territory}, Principado de",
-                f"{territory}, Comunidad Foral de",
-                {"La Rioja": "Rioja, La", "Castilla-La Mancha": "Castilla - La Mancha"}.get(territory, territory)]
-    if "provincia" in group:
-        return [territory, f"{territory}, Provincia de"]
+        suffixed = [f"Comunidad de {territory}", f"{territory}, Comunidad de",
+                    f"{territory}, Región de", f"{territory}, Principado de",
+                    f"{territory}, Comunidad Foral de",
+                    {"La Rioja": "Rioja, La", "Castilla-La Mancha": "Castilla - La Mancha"}.get(territory, territory)]
+        if "provincia" in group:
+            # La dimensión mezcla comunidades y provincias (CRE): preferir
+            # el valor autonómico al provincial homónimo (Madrid, Asturias…).
+            return suffixed + [territory]
+        return [territory, *suffixed]
     if re.search(r"medidas y percentiles", group):
         return ["Media", "Ganancia media anual", "Ganancia media anual por trabajador"]
+    if re.search(r"tipo de dato", group) and recipe == "pib":
+        return ["Datos ajustados de estacionalidad y calendario"]
+    if re.search(r"agregados", group) and recipe == "pib":
+        return ["Producto interior bruto a precios de mercado"]
+    if re.search(r"niveles y tasas", group) and recipe == "pib":
+        return ["Variación trimestral", "Variación anual", "Dato base"]
+    if re.search(r"magnitud", group) and recipe == "pib":
+        return ["Dato base"]
+    if re.search(r"grupo|coicop|ecoicop", group) and recipe == "ipca":
+        return ["Índice general", "General", "Total"]
     if re.search(r"tipo de dato|variacion|medida|indicador|tipo de indice|indices y tasas", group):
         return ["Variación anual", "Variación interanual", "Tasa anual"] if recipe in (
-            "ipc", "housing", "rent", "rent_reference") else [
+            "ipc", "housing", "rent", "rent_reference", "ipca") else [
             "Tasa de paro", "Ganancia media anual", "Ganancia media anual por trabajador", "Total"]
     if re.search(r"grupo|coicop|ecoicop", group) and recipe == "ipc":
         return ["Índice general", "General", "Total"]
@@ -254,18 +270,33 @@ async def fetch(client, intent, trace):
     # La operación la fija la capacidad resuelta, no la receta: el padrón
     # municipal (DPOP) vive en otra operación que el resto de población (ECP).
     code = intent.resolved.operation
-    found = await call(0, {"queries": [code]}, code)
-    op = next((o for o in found["operations"] if o.get("Codigo") == code), None)
-    if op is None:
-        raise Unresolved("no_data", "La operación estadística no está disponible.")
-    op_id = identifier(op)
-    search = list(intent.resolved.search) if intent.resolved.search else [recipe.search]
-    # `det: 2` es necesario: sin él el catálogo solo busca en el nombre de
-    # la tabla y las del IPVA («Índices ... por tipo de edificación») no
-    # aparecen, porque «vivienda en alquiler» solo está en sus metadatos.
-    # Es el mismo `det` que usa el descubrimiento de evidencia.
-    found = await call(1, {"operations": [{"operation_id": op_id, "queries": search}],
-                           "top_n": 500, "det": 2}, f"Operación {op_id}")
+    if recipe.key in ("pib", "ipca"):
+        # Solo estas dos recetas se verificaron en vivo con el patrón de
+        # search_terms (las grabaciones de pib/ipca lo exigen: la llamada 0
+        # lleva [texto de operación, código] y la 1 va sin `det`). El resto
+        # usa el patrón código + `det: 2` (las grabaciones de ipc, epa,
+        # housing, population y wages lo exigen).
+        operation_text, table_search = recipe.search_terms(code)
+        found = await call(0, {"queries": [operation_text, code]}, operation_text)
+        op = next((o for o in found["operations"] if o.get("Codigo") == code), None)
+        if op is None:
+            raise Unresolved("no_data", "La operación estadística no está disponible.")
+        op_id = identifier(op)
+        found = await call(1, {"operations": [{"operation_id": op_id, "queries": [table_search]}],
+                               "top_n": 500}, f"Operación {op_id}")
+    else:
+        found = await call(0, {"queries": [code]}, code)
+        op = next((o for o in found["operations"] if o.get("Codigo") == code), None)
+        if op is None:
+            raise Unresolved("no_data", "La operación estadística no está disponible.")
+        op_id = identifier(op)
+        search = list(intent.resolved.search) if intent.resolved.search else [recipe.search]
+        # `det: 2` es necesario: sin él el catálogo solo busca en el nombre de
+        # la tabla y las del IPVA («Índices ... por tipo de edificación») no
+        # aparecen, porque «vivienda en alquiler» solo está en sus metadatos.
+        # Es el mismo `det` que usa el descubrimiento de evidencia.
+        found = await call(1, {"operations": [{"operation_id": op_id, "queries": search}],
+                               "top_n": 500, "det": 2}, f"Operación {op_id}")
     table = select_table(checked(found["results_by_operation"])[0]["tables"], intent)
     table_id = identifier(table)
     found = await call(2, {"requests": [{"table_id": table_id}]}, f"Tabla {table_id}")

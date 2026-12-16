@@ -10,6 +10,8 @@ const choices = [
   ["population", "Población", "Compara la población de Madrid y Cataluña en 2024"],
   ["housing", "Vivienda", "¿Cómo ha evolucionado el precio de la vivienda en España?"],
   ["wages", "Salarios", "¿Cuál fue el salario medio anual en España en 2023?"],
+  ["pib", "PIB y crecimiento", "¿Cuánto creció el PIB en España?"],
+  ["ipca", "Inflación armonizada", "¿Cómo ha evolucionado la inflación armonizada en España?"],
   ["tourism", "Turismo hotelero", "¿Cuántos viajeros hubo en hoteles en España?"],
   ["arrivals", "Llegadas de turistas", "¿Cuántos turistas llegaron a España?"],
   ["employed", "Ocupados", "¿Cuántos ocupados hay en España?"],

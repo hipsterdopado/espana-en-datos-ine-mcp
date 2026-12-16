@@ -66,6 +66,18 @@ CASES = (
     ("mortgages", "76316", "Madrid", {"naturaleza": "Viviendas", "importe": "Número de hipotecas"}),
     ("sales", "49280", "España", {"gimen": "General"}),
     ("sales", "49280", "Madrid", {"gimen": "General"}),
+    # Fase 3a: PIB (CNTR2010 trimestral, CRE per cápita) e IPCA nacional.
+    ("pib", "67822", "España",
+     {"tipo": "Datos ajustados de estacionalidad y calendario",
+      "agregados": "Producto interior bruto a precios de mercado",
+      "niveles": "Variación trimestral"}),
+    ("pib", "67822", "España",
+     {"tipo": "Datos ajustados de estacionalidad y calendario",
+      "agregados": "Producto interior bruto a precios de mercado",
+      "niveles": "Variación anual"}),
+    ("pib", "80110", "España", {"magnitud": "Dato base"}, "CRE", "Contabilidad Regional"),
+    ("pib", "80110", "Madrid", {"magnitud": "Dato base"}, "CRE", "Contabilidad Regional"),
+    ("ipca", "67256", "España", {"grupos": "Índice general", "tipo": "Variación anual"}),
     ("tourism", "2074", "España", {"viajeros": "Viajero", "residencia": "Total"}),
     ("tourism", "2074", "Andalucía", {"viajeros": "Viajero", "residencia": "Total"}),
     ("tourism", "2074", "España", {"viajeros": "Pernoctaciones", "residencia": "Total"}),
@@ -102,6 +114,7 @@ TABLE_SEARCH = {"ipc": ["general grupos"], "epa": ["tasas paro"], "population": 
           "housing": ["vivienda nueva"], "wages": ["medias y percentiles"],
           "rent": ["vivienda en alquiler"], "rent_reference": ["arrendamientos de vivienda"],
           "mortgages": ["hipotecas"], "sales": ["compraventa"],
+          "pib": ["Contabilidad Nacional Trimestral"], "ipca": ["general grupos"],
           "tourism": ["viajeros"], "arrivals": ["llegadas"], "employed": ["ocupados"],
           "active": ["activos"], "births": ["nacimientos"], "deaths": ["defunciones"],
           "life_expectancy": ["esperanza de vida"], "vegetative": ["saldo vegetativo"]}
@@ -109,11 +122,20 @@ TABLE_SEARCH = {"ipc": ["general grupos"], "epa": ["tasas paro"], "population": 
 
 async def discover(case):
     key, table_id, territory, dimensions = case[:4]
+    # Quinto y sexto elementos opcionales: código de operación distinto del
+    # de la receta (el PIB usa CNTR2010 y CRE; el padrón, DPOP) y búsqueda
+    # de sus tablas.
     operation_code = case[4] if len(case) > 4 else None
-    search = case[5] if len(case) > 5 else None
+    table_search = case[5] if len(case) > 5 else None
     recipe = next(r for r in RECIPES if r.key == key)
-    operation_code = operation_code or recipe.code
-    search = search or TABLE_SEARCH[key]
+    code = operation_code or recipe.code
+    if code == recipe.code or any(code == extra[0] for extra in recipe.extra_operations):
+        operation_text, _ = recipe.search_terms(code)
+    else:
+        # La operación la fija el caso (padrón DPOP, IPVA...): el texto de
+        # búsqueda de la operación es el propio código.
+        operation_text = code
+    search = [table_search] if table_search else TABLE_SEARCH[key]
     started = time.monotonic()
     evidence = {"table_id": table_id, "domain": key, "territory": territory,
                 "requested_labels": dimensions, "verified_at": datetime.now(UTC).isoformat()}
@@ -125,8 +147,9 @@ async def discover(case):
             raw = "".join(part.text for part in result.content if part.type == "text")
             return checked([json.loads(raw)])[0]
 
-        operation = await call(0, {"queries": [operation_code]})
-        selected = next(o for o in operation["operations"] if o.get("Codigo") == operation_code)
+        queries = [operation_text, code] if operation_text != code else [code]
+        operation = await call(0, {"queries": queries})
+        selected = next(o for o in operation["operations"] if o.get("Codigo") == code)
         options = await call(1, {"operations": [{"operation_id": identifier(selected),
                                                  "queries": search}], "top_n": 500, "det": 2})
         tables = checked(options["results_by_operation"])[0]["tables"]

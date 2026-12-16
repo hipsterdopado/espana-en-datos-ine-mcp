@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 Domain = Literal["ipc", "epa", "population", "housing", "wages", "rent",
-                 "rent_reference", "mortgages", "sales", "tourism", "arrivals",
+                 "rent_reference", "mortgages", "sales", "pib", "ipca", "tourism", "arrivals",
                  "employed", "active", "births", "deaths", "life_expectancy", "vegetative"]
 TerritorialLevel = Literal["national", "regional", "province", "municipality"]
 Frequency = Literal["Mensual", "Trimestral", "Anual"]
