@@ -24,6 +24,23 @@ CASES = (
     ("wages", "28191", "Galicia", {"sexo": "Mujeres"}),
     ("population", "59589", "Madrid", {}),
     ("ipc", "76154", "Madrid", {}),
+    # Fase 1 (quick wins): vivienda de segunda mano, variación mensual del
+    # IPC, salarios de hombres y mediana, y generalización de candidatos.
+    ("housing", "80270", "España", {"vivienda": "Vivienda segunda mano"}),
+    ("housing", "80270", "Madrid", {"vivienda": "Vivienda segunda mano"}),
+    ("ipc", "79181", "España", {"tipo": "Variación mensual"}),
+    ("ipc", "79182", "Madrid", {"tipo": "Variación mensual"}),
+    ("wages", "28191", "España", {"sexo": "Hombres"}),
+    ("wages", "28191", "Galicia", {"sexo": "Hombres"}),
+    ("wages", "28191", "España", {"medidas": "Mediana"}),
+    ("wages", "28191", "Galicia", {"medidas": "Mediana"}),
+    ("ipc", "79182", "Cataluña", {"grupos": "Alimentos y bebidas no alcohólicas"}),
+    ("ipc", "79182", "Andalucía", {"grupos": "Alimentos y bebidas no alcohólicas"}),
+    ("ipc", "79182", "Galicia", {"grupos": "Alimentos y bebidas no alcohólicas"}),
+    ("population", "59589", "Barcelona", {}),
+    ("population", "59589", "Sevilla", {}),
+    ("ipc", "76154", "Barcelona", {}),
+    ("ipc", "76154", "Sevilla", {}),
     # Fase 2: padrón municipal (DPOP; la tabla 79543 de ECP solo cubre 83
     # municipios y queda sustituida) y vivienda en alquiler, hipotecas y
     # compraventas. El quinto elemento es la operación cuando difiere de la
@@ -119,7 +136,7 @@ async def discover(case):
         else:
             evidence["filters"] = filters
             payload = await call(4, {"requests": [{"table_id": table_id, "tv": pairs, "nult": 6}],
-                                     "det": 2, "tip": "A"})
+                                     "det": 2, "tip": "AM"})
             segment = payload["results"][0]
             if "error" in segment:
                 evidence["limit"] = segment["error"]

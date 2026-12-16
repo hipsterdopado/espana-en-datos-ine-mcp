@@ -164,7 +164,7 @@ def build_result(intent, rows, source, trace):
         series=[{"name": t, "points": [r for r in rows if r["territory"] == t]}
                 for t in intent.territories],
         table=rows, chart={"type": "line" if any(len(p) > 1 for p in periods) else "bar",
-                           "title": intent.recipe.indicator},
+                           "title": intent.indicator_label},
         source=source, calculations=metrics, warnings=warnings, trace=trace,
         plan=intent.resolved.plan.model_dump(mode="json") if intent.resolved else None,
     ).model_dump()

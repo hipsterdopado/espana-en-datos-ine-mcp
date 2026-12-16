@@ -293,7 +293,7 @@ async def fetch(client, intent, trace):
             period = {"date": ranges if len(ranges) <= 50 else
                       f"{intent.years[0]}0101:{intent.years[-1]}1231"}
         requests.append({"table_id": table_id, "tv": [pair for pair, _ in selected], **period})
-    found = await call(4, {"requests": requests, "det": 2, "tip": "A"},
+    found = await call(4, {"requests": requests, "det": 2, "tip": "AM"},
                        f"Tabla {table_id} · {len(requests)} selecciones")
     segments = checked(found["results"])
     for request, segment in zip(requests, segments, strict=True):
@@ -310,6 +310,9 @@ async def fetch(client, intent, trace):
     rows = observations(segments, intent, filters)
     source = segments[0]["source"]
     trace[-1]["output"] = f"{len(rows)} observaciones utilizables"
+    latest_period = max(row["period"] for row in rows)
+    statuses = sorted({row["status"] for row in rows
+                       if row["period"] == latest_period and row["status"]})
     return rows, {
         "operation": source["operation"]["name"], "operation_id": op_id,
         "table": source["table"]["name"], "table_id": table_id, "url": source["table"]["url"],
@@ -318,6 +321,12 @@ async def fetch(client, intent, trace):
         "capability_ids": list(intent.resolved.capability_ids),
         "frequency": intent.resolved.frequency,
         "period": f'{rows[0]["period"]} a {rows[-1]["period"]}',
+        # Estado de la última observación (Definitivo, Provisional, Avance)
+        # y última modificación de la tabla según el INE: vienen con
+        # tip="AM". La API no publica el año base de la serie, así que no
+        # se muestra ninguno inventado.
+        "status": ", ".join(statuses) if statuses else None,
+        "table_updated": table.get("Ultima_Modificacion"),
         "retrieved_at": datetime.now(UTC).isoformat(), "cached": False,
     }
 

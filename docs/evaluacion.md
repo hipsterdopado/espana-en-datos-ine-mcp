@@ -1,6 +1,6 @@
 # Informe de evaluación reproducible
 
-Ejecución del 10 de diciembre de 2026. Python 3.12, SDK MCP 2.3.0 y servidor oficial fijado en `36cba9cd601a14de1853b8f3fa6a58d87f646609`. Las consultas se ejecutaron sin clave Gemini.
+Ejecución del 10 de diciembre de 2026. Python 3.12, SDK MCP 2.3.0 y servidor oficial fijado en `36cba9cd601a14de1853b8f3fa6a58d87f646609`. Las consultas se ejecutaron sin clave Gemini. Fase 1 (15 de diciembre de 2026): los contratos de capacidades pasaron de 13 a 28 y la suite de 373 a 422 pruebas, con los mismos 213 casos de la matriz V2 y las 11 comprobaciones en vivo de la línea base repetidas y aprobadas.
 
 | Ejecución | Aprobadas | Alcance |
 | --- | ---: | --- |
@@ -9,15 +9,16 @@ Ejecución del 10 de diciembre de 2026. Python 3.12, SDK MCP 2.3.0 y servidor of
 | Preguntas ambiguas o fuera de alcance | 10/10 | Aclaraciones y rechazo de solicitudes de invención |
 | Pruebas adicionales | 5/5 | Sin datos, unidad incompatible, procedencia de caché, límite por IP y signo de decimales negativos |
 | Regresiones V2 | 9/9 | Sin sustitución territorial, predicción, futuro e intervalo abierto |
-| Contratos de capacidades | 13/13 | Cinco llamadas oficiales, tabla, filtros, unidad, frecuencia, URL y observaciones |
+| Contratos de capacidades | 28/28 | Cinco llamadas oficiales, tabla, filtros, unidad, frecuencia, URL y observaciones |
 | Planificador Sprint 1 | 27/27 | Modelos, capacidades candidatas, cobertura, frecuencia, rechazo previo y orden MCP |
 | Análisis y conversación | 3/3 | Operaciones deterministas, ranking, base 100 y seguimiento contextual |
 | Verificador | 4/4 | Correcta, incorrecta, imprecisa, no verificable y porcentaje frente a puntos porcentuales |
 | Matriz V2 | 213/213 | Enrutado por dominio, territorio y periodo; predicción, futuro, municipio y territorio inexistente |
+| Fase 1 | 49/49 | Variación mensual del IPC, vivienda de segunda mano, salarios de hombres y mediana, IPC de alimentos en cualquier comunidad, población e IPC de cualquier provincia, ranking de las 17 CCAA, tope de 17 territorios y metadatos (estado y última modificación de tabla) |
 | Seguridad e interfaz | 3/3 | Cabeceras, tamaño de solicitud, secretos, modos, editor, exportaciones y accesibilidad |
 | Consultas al MCP en vivo | 11/11 | Cinco ejemplos, cinco variantes nacionales o autonómicas y un periodo sin datos |
 
-Ejecuta `python -m pytest -q` para repetir las 337 pruebas locales. Con el servidor MCP instalado y acceso a Internet, `python -m evals.live` vuelve a consultar el INE. `python -m evals.record` actualiza las cinco instantáneas y las grabaciones. La evaluación en vivo y una evaluación futura del planificador LLM están separadas de las pruebas reproducibles; la demo recomendada mantiene `LLM_PROVIDER=none`.
+Ejecuta `python -m pytest -q` para repetir las 422 pruebas locales. Con el servidor MCP instalado y acceso a Internet, `python -m evals.live` vuelve a consultar el INE. `python -m evals.record` actualiza las cinco instantáneas y las grabaciones. La evaluación en vivo y una evaluación futura del planificador LLM están separadas de las pruebas reproducibles; la demo recomendada mantiene `LLM_PROVIDER=none`.
 
 En vivo se comprobó IPC de España y Madrid, paro de España y Andalucía, población de Madrid y Cataluña y total nacional, IPV de España y Cataluña y salarios de España y Galicia. La consulta del IPC en 1900 completó las cinco llamadas y devolvió el estado sin datos.
 

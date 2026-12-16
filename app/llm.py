@@ -20,7 +20,7 @@ import httpx
 from pydantic import ValidationError
 
 from .models import QueryPlan
-from .recipes import MUNICIPALITIES, RECIPES, REGIONS, Unresolved, intent_from_plan, normalize, route
+from .recipes import ALL_CCAA, MUNICIPALITIES, PROVINCES, RECIPES, REGIONS, Unresolved, intent_from_plan, normalize, route
 
 LOGGER = logging.getLogger(__name__)
 
@@ -40,13 +40,19 @@ _SYSTEM_PROMPT = """Eres el planificador de un explorador de estadísticas ofici
 Convierte la pregunta del usuario en un plan JSON. No des cifras ni explicaciones.
 
 Indicadores posibles (campo "indicator"):
-- "ipc": variación anual del IPC / inflación. Desglose verificado: IPC de alimentos en Madrid.
+- "ipc": variación anual del IPC / inflación. Desgloses verificados: IPC de alimentos
+  en cualquier comunidad autónoma; variación mensual del IPC en España y en
+  cualquier comunidad; IPC anual de cualquier provincia.
 - "epa": tasa de paro. Desgloses verificados: menores de 25 años (España y Andalucía);
   mujeres de 20 a 24 años en Andalucía.
 - "population": población residente. Desgloses verificados: mujeres de 25 años en Madrid;
-  provincia de Madrid; municipio con "territorial_level": "municipality" solo para Ronda,
+- "population": población residente. Desgloses verificados: mujeres de 25 años en Madrid;
+  cualquier provincia; municipio con "territorial_level": "municipality" solo para Ronda,
   Madrid, Marbella, Sevilla, Málaga, Barcelona, Zaragoza, Vitoria-Gasteiz, Arriate y Murcia.
-- "housing": variación anual del precio de la vivienda. Desglose verificado: vivienda nueva en España.
+- "housing": variación anual del precio de la vivienda. Desgloses verificados: vivienda
+  nueva en España; vivienda de segunda mano en España y en cualquier comunidad.
+- "wages": ganancia media anual. Desgloses verificados: mujeres en Galicia; hombres en
+  España y en cualquier comunidad; mediana salarial en España y en cualquier comunidad.
 - "rent": variación anual del precio del alquiler (IPVA). Sin niveles en euros por metro
   cuadrado. Territorios: España, comunidades, provincia de Madrid y municipios de Ronda y Madrid.
 - "rent_reference": variación anual del índice de referencia del alquiler (IRAV).
@@ -54,13 +60,17 @@ Indicadores posibles (campo "indicator"):
 - "mortgages": hipotecas constituidas sobre viviendas. Territorios: España y comunidades,
   mensual. Solo número de hipotecas, no el importe.
 - "sales": compraventa de viviendas (total anual). Territorios: España y comunidades.
-- "wages": ganancia media anual. Desglose verificado: mujeres en Galicia.
 
 Territorios válidos: España y las comunidades autónomas españolas con su nombre oficial
 (p. ej. "Madrid", "Cataluña", "Andalucía", "Balears, Illes", "Comunitat Valenciana", "País Vasco").
-La provincia solo está verificada para Madrid (población, IPC y alquiler) con
-"territorial_level": "province". Los municipios verificados van con
+La provincia está verificada para todas las provincias (población e IPC anual) con
+"territorial_level": "province" y el nombre de provincia del INE
+(p. ej. "Barcelona", "Alicante/Alacant", "Araba/Álava", "Bizkaia", "Coruña, A",
+"Gipuzkoa", "Palmas, Las", "Valencia/València", "Castellón/Castelló", "Rioja, La").
+La provincia de Madrid también está verificada para el alquiler. Los municipios verificados van con
 "territorial_level": "municipality" y solo con los nombres indicados arriba.
+Un ranking sin territorios («¿Qué comunidad tiene el paro más alto?») cubre las 17
+comunidades autónomas; no incluyas Ceuta ni Melilla en ese caso.
 
 Devuelve SOLO un objeto JSON con esta forma:
 {"indicator": "ipc", "territories": ["España"], "territorial_level": "national",
@@ -70,14 +80,28 @@ Devuelve SOLO un objeto JSON con esta forma:
 
 Reglas:
 - "territorial_level": "national" solo con ["España"]; "regional" para comunidades;
-  "province" solo Madrid; "municipality" solo con los municipios verificados arriba.
+  "province" para provincias (todas para población e IPC anual; Madrid para el alquiler);
+  "municipality" solo con los municipios verificados arriba.
 - "breakdowns": [] salvo los desgloses verificados indicados, con dimension y value exactos:
   IPC alimentos: {"dimension": "Grupos ECOICOP ver.2", "value": "Alimentos y bebidas no alcohólicas"};
+  IPC mensual: {"dimension": "Tipo de dato", "value": "Variación mensual"};
   paro menores de 25: {"dimension": "Edad", "value": "Menores de 25 años"};
   paro mujeres 20-24: {"dimension": "Sexo", "value": "Mujeres"} y {"dimension": "Edad", "value": "De 20 a 24 años"};
   población mujeres 25: {"dimension": "Edad simple", "value": "25 años"} y {"dimension": "Sexo", "value": "Mujeres"};
   vivienda nueva: {"dimension": "General, vivienda nueva y de segunda mano", "value": "Vivienda nueva"};
-  salario mujeres: {"dimension": "Sexo", "value": "Mujeres"}.
+  vivienda de segunda mano: {"dimension": "General, vivienda nueva y de segunda mano", "value": "Vivienda segunda mano"};
+  salario mujeres: {"dimension": "Sexo", "value": "Mujeres"};
+  salario hombres: {"dimension": "Sexo", "value": "Hombres"};
+  mediana salarial: {"dimension": "Medidas y percentiles", "value": "Mediana"}.
+- Variación mensual del IPC solo si la pregunta lo dice explícitamente («este mes»,
+  «mensual», «respecto al mes pasado»). Una mención suelta de un mes («IPC noviembre»,
+  «IPC noviembre 2026») es la variación anual del último periodo publicado, sin
+  desglose de tipo de dato.
+- Un ranking sin territorios cubre las 17 comunidades autónomas, en este orden:
+  ["Andalucía", "Aragón", "Asturias", "Balears, Illes", "Canarias", "Cantabria",
+  "Castilla y León", "Castilla-La Mancha", "Cataluña", "Comunitat Valenciana",
+  "Extremadura", "Galicia", "Madrid", "Murcia", "Navarra", "País Vasco", "La Rioja"],
+  con "territorial_level": "regional" y "ranking": true.
 - "period.years": solo años mencionados en la pregunta, ordenados. Sin año: [] y "count": 1
   (6 si pide evolución o tendencia). "open_range": true solo si dice "desde <año>".
 - "analyses": subconjunto de ["latest", "series", "absolute_change", "percentage_change",
@@ -131,11 +155,14 @@ def _parse_plan(text):
 def _check_fidelity(plan, question):
     """Guardas deterministas: el plan no puede inventar territorio ni años."""
     q = normalize(question)
-    known = set(REGIONS.values()) | set(MUNICIPALITIES.values())
-    region_pattern = "|".join(re.escape(a) for a in sorted(REGIONS, key=len, reverse=True))
-    muni_pattern = "|".join(re.escape(a) for a in sorted(MUNICIPALITIES, key=len, reverse=True))
-    mentioned = {REGIONS[m.group()] for m in re.finditer(rf"\b(?:{region_pattern})\b", q)}
-    mentioned |= {MUNICIPALITIES[m.group()] for m in re.finditer(rf"\b(?:{muni_pattern})\b", q)}
+    known = set(REGIONS.values()) | set(PROVINCES.values()) | set(MUNICIPALITIES.values())
+    aliases = sorted(set(REGIONS) | set(PROVINCES) | set(MUNICIPALITIES), key=len, reverse=True)
+    mentioned = set()
+    for m in re.finditer(r"\b(?:" + "|".join(re.escape(a) for a in aliases) + r")\b", q):
+        # Un alias puede estar en varios mapas con distinto valor
+        # («rioja»: La Rioja como comunidad, Rioja, La como provincia;
+        # «madrid»: Madrid como comunidad y como municipio).
+        mentioned.update(v for v in (REGIONS.get(m.group()), PROVINCES.get(m.group()), MUNICIPALITIES.get(m.group())) if v)
     for territory in plan.territories:
         if territory not in known:
             raise ValueError(f"Territorio no reconocido: {territory}")

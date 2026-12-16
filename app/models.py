@@ -50,8 +50,8 @@ class QueryPlan(FrozenModel):
 
     @model_validator(mode="after")
     def coherent_scope(self):
-        if not self.territories or len(self.territories) > 4:
-            raise ValueError("El plan necesita entre uno y cuatro territorios.")
+        if not self.territories or len(self.territories) > 17:
+            raise ValueError("El plan necesita entre uno y diecisiete territorios.")
         if len(set(self.territories)) != len(self.territories):
             raise ValueError("Los territorios no se pueden repetir.")
         if self.territorial_level == "national" and self.territories != ("España",):
