@@ -53,6 +53,42 @@ REGIONS = {
     "espana": "España",
 }
 
+# Las 17 comunidades autónomas, en el orden del registro, para los rankings
+# que no nombran territorios («¿Qué comunidad tiene el paro más alto?»).
+ALL_CCAA = (
+    "Andalucía", "Aragón", "Asturias", "Balears, Illes", "Canarias", "Cantabria",
+    "Castilla y León", "Castilla-La Mancha", "Cataluña", "Comunitat Valenciana",
+    "Extremadura", "Galicia", "Madrid", "Murcia", "Navarra", "País Vasco", "La Rioja",
+)
+
+# Provincias con el nombre exacto que usa el INE en las tablas 59589 y
+# 76154. Las claves están normalizadas (sin acentos, en minúsculas); varias
+# provincias comparten nombre con su comunidad, pero el valor INE difiere
+# en algunos casos (Alicante/Alacant, Araba/Álava, Bizkaia, Coruña, A...).
+PROVINCES = {
+    "albacete": "Albacete", "alicante": "Alicante/Alacant", "almeria": "Almería",
+    "alava": "Araba/Álava", "araba": "Araba/Álava", "asturias": "Asturias",
+    "avila": "Ávila", "badajoz": "Badajoz", "baleares": "Balears, Illes",
+    "barcelona": "Barcelona", "vizcaya": "Bizkaia", "bizkaia": "Bizkaia",
+    "burgos": "Burgos", "caceres": "Cáceres", "cadiz": "Cádiz",
+    "cantabria": "Cantabria", "castellon": "Castellón/Castelló",
+    "ciudad real": "Ciudad Real", "cordoba": "Córdoba",
+    "coruna": "Coruña, A", "la coruna": "Coruña, A", "a coruna": "Coruña, A",
+    "cuenca": "Cuenca", "guipuzcoa": "Gipuzkoa", "gipuzkoa": "Gipuzkoa",
+    "gerona": "Girona", "girona": "Girona", "granada": "Granada",
+    "guadalajara": "Guadalajara", "huelva": "Huelva", "huesca": "Huesca",
+    "jaen": "Jaén", "leon": "León", "lerida": "Lleida", "lleida": "Lleida",
+    "lugo": "Lugo", "madrid": "Madrid", "malaga": "Málaga", "murcia": "Murcia",
+    "navarra": "Navarra", "orense": "Ourense", "ourense": "Ourense",
+    "palencia": "Palencia", "las palmas": "Palmas, Las", "pontevedra": "Pontevedra",
+    "la rioja": "Rioja, La", "rioja": "Rioja, La", "salamanca": "Salamanca",
+    "santa cruz de tenerife": "Santa Cruz de Tenerife", "tenerife": "Santa Cruz de Tenerife",
+    "segovia": "Segovia", "sevilla": "Sevilla", "soria": "Soria",
+    "tarragona": "Tarragona", "teruel": "Teruel", "toledo": "Toledo",
+    "valencia": "Valencia/València", "valladolid": "Valladolid", "zamora": "Zamora",
+    "zaragoza": "Zaragoza", "ceuta": "Ceuta", "melilla": "Melilla",
+}
+
 
 class Unresolved(ValueError):
     def __init__(self, status, message):
@@ -70,6 +106,17 @@ class Intent:
     resolved: ResolvedQuery | None = None
 
     @property
+    def indicator_label(self):
+        """Etiqueta del indicador según el desglose: la variación mensual
+        del IPC y la mediana salarial no son la variación anual ni la media."""
+        for item in (self.resolved.plan.breakdowns if self.resolved else ()):
+            if item.dimension == "Tipo de dato" and item.value == "Variación mensual":
+                return "Variación mensual del IPC"
+            if item.dimension == "Medidas y percentiles" and item.value == "Mediana":
+                return "Mediana salarial anual"
+        return self.recipe.indicator
+
+    @property
     def interpretation(self):
         period = " y ".join(map(str, self.years)) if self.years else "últimos periodos disponibles"
         if self.open_range:
@@ -80,9 +127,11 @@ class Intent:
         level = {"national": "estatal", "regional": "autonómico", "province": "provincial"}[
             self.resolved.plan.territorial_level
         ]
-        breakdown = " · ".join(item.value for item in self.resolved.plan.breakdowns)
+        breakdown = " · ".join(item.value for item in self.resolved.plan.breakdowns
+                               if item.dimension not in ("Tipo de dato", "Medidas y percentiles")
+                               or item.value not in ("Variación mensual", "Mediana"))
         detail = f" · {breakdown}" if breakdown else ""
-        return (f"{self.recipe.indicator}{detail} · {area} (ámbito {level}) · {period} · "
+        return (f"{self.indicator_label}{detail} · {area} (ámbito {level}) · {period} · "
                 f"frecuencia {self.resolved.frequency.lower()}")
 
 
@@ -125,16 +174,24 @@ def route(question, hint=None, previous_plan=None):
         raise Unresolved("ambiguous", "Indica un indicador: inflación, tasa de paro, población, precio de vivienda o salario medio anual.")
     if matches[0].key == "epa" and not re.search(r"\b(epa|paro|desempleo)\b", q):
         raise Unresolved("unsupported", "La receta EPA cubre la tasa de paro. Pregunta por ese indicador.")
-    if re.search(r"\b(municipio|barrio|ciudad|alquiler|mediana|mediano|pib|net[oa]|"
+    if re.search(r"\b(municipio|barrio|ciudad|alquiler|pib|net[oa]|"
                  r"enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|"
                  r"noviembre|diciembre)\b", q):
         raise Unresolved("unsupported", "La combinación solicitada no forma parte de las capacidades verificadas.")
     if re.search(r"\b(predic\w*|pronostic\w*|proyeccion\w*|prevision\w*|forecast|"
                  r"sera|seran|habra|pasara|subira|bajara|crecera|caera|manana|ano que viene|futuro)\b", q):
         raise Unresolved("unsupported", "Solo se consultan observaciones publicadas por el INE.")
-    territory_names = "|".join(re.escape(alias) for alias in sorted(REGIONS, key=len, reverse=True))
+    province_mode = bool(re.search(r"\bprovincias?\b", q))
+    names = dict(REGIONS)
+    if province_mode:
+        # En modo provincial mandan los nombres de provincia del INE
+        # (Barcelona, Alicante/Alacant, Araba/Álava...), que en varios
+        # casos difieren del nombre de la comunidad.
+        names.update(PROVINCES)
+    territory_names = "|".join(re.escape(alias) for alias in sorted(names, key=len, reverse=True))
     territory_pattern = rf"\b(?:{territory_names})\b"
-    territories = tuple(dict.fromkeys(REGIONS[match.group()] for match in re.finditer(territory_pattern, q)))
+    territories = tuple(dict.fromkeys(names[match.group()] for match in re.finditer(territory_pattern, q)))
+    mentioned_territory = bool(territories)
     # Remove statistic phrases before inspecting prepositional complements.
     area_text = re.sub(r"\b(?:tasa de paro|precio de (?:la )?vivienda|"
                        r"variacion (?:anual|interanual) del (?:ipc|ipv)|"
@@ -145,7 +202,7 @@ def route(question, hint=None, previous_plan=None):
                            "serie", "inflacion", "poblacion", "paro", "desempleo", "ipc", "ipv",
                            "indicador", "que", "cuanto", "funcion", "comparacion", "alimentos",
                            "bebidas", "mujeres", "hombres", "menores", "jovenes", "nueva",
-                           "provincia", "edad", "anos"}
+                           "segunda", "mano", "mensual", "mediana", "provincia", "edad", "anos"}
     markers = re.findall(r"\b(?:en|de|para|con|frente a)\s+(?:(?:el|la|los|las)\s+)?"
                          r"([a-z][a-z-]*)", area_text)
     unknown_comparison = re.search(r"\bterritorio\s+(?:y|frente a|con|vs)\s+([a-z][a-z-]*)", area_text)
@@ -153,15 +210,15 @@ def route(question, hint=None, previous_plan=None):
             or (unknown_comparison and unknown_comparison[1] not in allowed_complements)):
         raise Unresolved("ambiguous", "Indica España o el nombre de una comunidad autónoma.")
     territories = territories or ("España",)
-    level = "province" if re.search(r"\bprovincias?\b", q) else (
+    level = "province" if province_mode else (
         "national" if territories == ("España",) else "regional"
     )
     years = tuple(sorted(set(map(int, re.findall(r"\b\d{4}\b", q)))))
     current_year = datetime.now(UTC).year
     if years and years[-1] > current_year:
         raise Unresolved("unsupported", "El periodo incluye años futuros.")
-    if len(territories) > 4 or len(years) > 2:
-        raise Unresolved("unsupported", "Consulta hasta cuatro territorios y dos años.")
+    if len(territories) > 17 or len(years) > 2:
+        raise Unresolved("unsupported", "Consulta hasta diecisiete territorios y dos años.")
     if re.search(r"\b(?:entre|desde|de) \d{4} (?:a|hasta|y) \d{4}\b", q) and len(years) == 2:
         if years[-1] - years[0] > 4:
             raise Unresolved("unsupported", "El intervalo admite hasta cinco años.")
@@ -179,6 +236,12 @@ def route(question, hint=None, previous_plan=None):
     if key == "ipc" and re.search(r"\balimentos?\b|bebidas no alcoholicas", q):
         breakdowns.append(Breakdown(dimension="Grupos ECOICOP ver.2",
                                     value="Alimentos y bebidas no alcohólicas"))
+    if key == "ipc" and re.search(r"\b(mensual|este mes|variacion mensual|"
+                                 r"respecto al mes (pasado|anterior))\b", q):
+        # «Subió este mes» es la variación mensual; una mención suelta de
+        # un mes («IPC noviembre») sigue siendo la variación anual del
+        # último periodo publicado y la resuelve el planificador.
+        breakdowns.append(Breakdown(dimension="Tipo de dato", value="Variación mensual"))
     if key == "epa":
         if re.search(r"\b(menores? de 25|paro juvenil|jovenes?)\b", q):
             breakdowns.append(Breakdown(dimension="Edad", value="Menores de 25 años"))
@@ -198,12 +261,15 @@ def route(question, hint=None, previous_plan=None):
             breakdowns.append(Breakdown(dimension="General, vivienda nueva y de segunda mano",
                                         value="Vivienda nueva"))
         elif re.search(r"\bsegunda mano\b", q):
-            raise Unresolved("unsupported", "La vivienda de segunda mano necesita un contrato de extracción.")
+            breakdowns.append(Breakdown(dimension="General, vivienda nueva y de segunda mano",
+                                        value="Vivienda segunda mano"))
     if key == "wages":
         if re.search(r"\bmujeres?\b", q):
             breakdowns.append(Breakdown(dimension="Sexo", value="Mujeres"))
         elif re.search(r"\bhombres?\b", q):
-            raise Unresolved("unsupported", "El salario de hombres aún no tiene un contrato reproducible.")
+            breakdowns.append(Breakdown(dimension="Sexo", value="Hombres"))
+        if re.search(r"\bmediana\b", q):
+            breakdowns.append(Breakdown(dimension="Medidas y percentiles", value="Mediana"))
     requested_frequency = None
     if re.search(r"\b(mensual|mensuales|cada mes)\b", q):
         requested_frequency = "Mensual"
@@ -213,7 +279,14 @@ def route(question, hint=None, previous_plan=None):
         requested_frequency = "Anual"
     comparison = bool(re.search(r"\b(compara|comparacion|diferencia|frente a|vs)\b", q)
                       or len(territories) > 1 or len(years) > 1)
-    ranking = bool(re.search(r"\b(ranking|clasificacion|orden(?:a|ar)?|de mayor a menor)\b", q))
+    ranking = bool(re.search(r"\b(ranking|clasificacion|orden(?:a|ar)?|de mayor a menor|"
+                             r"mas alt[oa]s?|mas baj[oa]s?)\b", q))
+    if ranking and not mentioned_territory:
+        # «¿Qué comunidad tiene el paro más alto?» no nombra territorios:
+        # el ranking cubre las 17 CCAA. El registro de capacidades sigue
+        # mandando: si el desglose no cubre todas, se rechaza.
+        territories = ALL_CCAA
+        level = "regional"
     if ranking and len(territories) < 2:
         raise Unresolved("ambiguous", "Indica al menos dos territorios para construir el ranking.")
     analyses = ["latest", "series"]
