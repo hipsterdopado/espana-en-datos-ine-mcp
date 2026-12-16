@@ -163,6 +163,46 @@ def verify_claim(claim, result):
                         observation_ids=evidence, calculation_ids=calculations)
 
 
+def _numbers_with_positions(text):
+    values = []
+    for match in re.finditer(r"(?<!\d)-?\d+(?:[.,]\d+)?", text):
+        try:
+            values.append((Decimal(match.group().replace(",", ".")), match.start(), match.end()))
+        except InvalidOperation:
+            continue
+    return values
+
+
+def _keyword_positions(text, key):
+    """Posiciones (inicio, fin) de las palabras clave de un indicador en el texto."""
+    recipe = next(item for item in RECIPES if item.key == key)
+    return [(match.start(), match.end())
+            for match in re.finditer(rf"\b(?:{normalize(recipe.words)})\b", text)]
+
+
+def _assign_indicator(number_start, number_end, positions_by_key):
+    """Indicador al que pertenece una cifra: el de la palabra clave más cercana.
+
+    La distancia se mide desde la palabra clave hasta la cifra; en caso de
+    empate gana la palabra clave que precede a la cifra. Así una cifra
+    pegada a «inflación» nunca se verifica contra el paro, aunque su valor
+    coincida con el de ese otro indicador.
+    """
+    best_key, best_distance, best_preceding = None, None, False
+    for key, positions in positions_by_key.items():
+        for start, end in positions:
+            if end <= number_start:
+                distance, preceding = number_start - end, True
+            elif start >= number_end:
+                distance, preceding = start - number_end, False
+            else:
+                distance, preceding = 0, True
+            if (best_distance is None or distance < best_distance
+                    or (distance == best_distance and preceding and not best_preceding)):
+                best_key, best_distance, best_preceding = key, distance, preceding
+    return best_key
+
+
 def _candidates_for(result):
     candidates = []
     for row in result.get("table", []):
@@ -178,25 +218,47 @@ def _candidates_for(result):
 def verify_multi_indicator(claim, results):
     """Verifica una afirmación con cifras de varios indicadores a la vez.
 
-    Cada cifra de la afirmación debe coincidir con alguna observación o
-    cálculo de alguno de los resultados (uno por indicador). El veredicto
+    Cada cifra se verifica solo contra su propio indicador: la cifra se
+    asigna al indicador cuya palabra clave («inflación», «paro»...) tiene
+    más cerca en la afirmación, y se compara únicamente con las
+    observaciones y cálculos del resultado de ese indicador. El veredicto
     es correcta solo si todas coinciden; incorrecta si alguna se aleja más
-    del doble de la tolerancia de su valor más cercano.
+    del doble de la tolerancia de su valor más cercano dentro de su
+    indicador.
+
+    Contrato con el llamador: ``results[i]`` es el resultado del indicador
+    ``detect_indicators(claim)[i]`` (mismo orden en el que /api/verify los
+    construye); si no hay un resultado por indicador, la afirmación no es
+    verificable en vez de compararse contra el indicador equivocado.
     """
-    numbers = _numbers(claim)
+    normalized = normalize(claim)
     years = {Decimal(year) for year in re.findall(r"\b(?:19|20)\d{2}\b", claim)}
-    claimed = [value for value in numbers if value not in years]
+    claimed = [(value, start, end) for value, start, end
+               in _numbers_with_positions(normalized) if value not in years]
     if not claimed:
         return ClaimVerdict(claim=claim, verdict=Verdict.NOT_VERIFIABLE,
                             explanation="La afirmación no contiene una cifra verificable.")
-    candidates = []
-    for result in results:
-        candidates.extend(_candidates_for(result))
-    if not candidates:
+    indicators = detect_indicators(claim)
+    if len(indicators) < 2 or len(results) != len(indicators):
+        return ClaimVerdict(
+            claim=claim, verdict=Verdict.NOT_VERIFIABLE,
+            explanation="La afirmación mezcla varios indicadores y no hay un resultado "
+                        "por indicador con el que verificar cada cifra.")
+    positions_by_key = {key: _keyword_positions(normalized, key) for key in indicators}
+    if any(not positions for positions in positions_by_key.values()):
         return ClaimVerdict(claim=claim, verdict=Verdict.NOT_VERIFIABLE,
-                            explanation="No hay datos recuperados con los que comparar las cifras.")
+                            explanation="No se ha localizado en la afirmación la palabra "
+                                        "clave de cada indicador.")
+    candidates_by_key = {key: _candidates_for(result)
+                         for key, result in zip(indicators, results)}
     observation_ids, calculation_ids, verdicts = [], [], []
-    for target in claimed:
+    for target, start, end in claimed:
+        key = _assign_indicator(start, end, positions_by_key)
+        candidates = candidates_by_key[key]
+        if not candidates:
+            return ClaimVerdict(
+                claim=claim, verdict=Verdict.NOT_VERIFIABLE,
+                explanation="No hay datos recuperados con los que comparar una de las cifras.")
         best = min(candidates, key=lambda item: abs(item[0] - target))
         difference = abs(best[0] - target)
         tolerance = max(ABSOLUTE_TOLERANCE, abs(best[0]) * RELATIVE_TOLERANCE)
@@ -210,10 +272,10 @@ def verify_multi_indicator(claim, results):
             verdicts.append(Verdict.INCORRECT)
     if all(item == Verdict.CORRECT for item in verdicts):
         verdict = Verdict.CORRECT
-        explanation = "Todas las cifras coinciden con los datos oficiales dentro de la tolerancia de redondeo."
+        explanation = "Todas las cifras coinciden con los datos oficiales de su indicador dentro de la tolerancia de redondeo."
     elif any(item == Verdict.INCORRECT for item in verdicts):
         verdict = Verdict.INCORRECT
-        explanation = "Al menos una cifra no coincide con los datos oficiales."
+        explanation = "Al menos una cifra no coincide con los datos oficiales de su indicador."
     else:
         verdict = Verdict.IMPRECISE
         explanation = "Alguna cifra está próxima, pero excede la tolerancia documentada de redondeo."

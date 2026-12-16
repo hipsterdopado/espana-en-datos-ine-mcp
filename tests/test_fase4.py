@@ -61,6 +61,21 @@ def test_last_years_scales_with_frequency():
     assert route("Población de España en los últimos 5 años").resolved.plan.period.count == 20
 
 
+def test_last_months_over_100_periods_is_rejected():
+    # Regresión: «últimos N meses» con N > 100 no tenía el control que sí
+    # tiene «últimos N años»; el count > 100 rompía PeriodSelection con
+    # ValidationError y la API devolvía «ambiguous» con «El plan editado
+    # contiene valores incompatibles» sin que el usuario editara ningún plan.
+    with pytest.raises(Unresolved) as error:
+        route("Inflación de España en los últimos 150 meses")
+    assert error.value.status == "unsupported"
+    assert "100 periodos" in str(error.value)
+
+
+def test_last_100_months_is_allowed():
+    assert route("Inflación de España en los últimos 100 meses").resolved.plan.period.count == 100
+
+
 def test_long_open_range_for_epa():
     intent = route("Tasa de paro de España desde 2010")
     assert intent.years[0] == 2010 and intent.years[-1] == 2026
@@ -208,6 +223,26 @@ def test_multi_indicator_verdicts():
     assert verify_multi_indicator("La inflación subió mucho", [ipc, epa]).verdict == "no_verificable"
 
 
+def test_multi_indicator_swapped_figures_are_incorrect():
+    # Regresión: cada cifra se verifica contra su propio indicador. Antes,
+    # las cifras se comparaban con el valor más cercano de cualquier
+    # indicador y la afirmación con las cifras cruzadas salía correcta.
+    ipc = {"table": [{"id": "o1", "territory": "España", "period": "2024-01-01",
+                      "value": 3.2, "unit": "%"}], "calculations": []}
+    epa = {"table": [{"id": "o2", "territory": "España", "period": "2024-01-01",
+                      "value": 11.3, "unit": "%"}], "calculations": []}
+    swapped = verify_multi_indicator("La inflación fue del 11,3 % y el paro del 3,2 %",
+                                     [ipc, epa])
+    assert swapped.verdict == "incorrecta"
+    # La cifra antes de la palabra clave también se asigna a su indicador.
+    swapped_before = verify_multi_indicator("El 11,3 % de inflación y el 3,2 % de paro",
+                                            [ipc, epa])
+    assert swapped_before.verdict == "incorrecta"
+    # Sin un resultado por indicador no se verifica contra el otro.
+    assert verify_multi_indicator("La inflación fue del 11,3 % y el paro del 3,2 %",
+                                  [ipc]).verdict == "no_verificable"
+
+
 # --- Gráficos y CSV en Telegram ------------------------------------------
 
 def test_render_chart_returns_png_bytes():
@@ -242,6 +277,22 @@ def test_build_csv_matches_web_format():
     assert csv.startswith("\ufeff\"Territorio\",\"Periodo\",\"Valor\",\"Unidad\",\"Estado\"\r\n")
     assert '"España","2024-01-01","3.2","%","Definitivo"\r\n' in csv
     assert csv.endswith('"España","2024-02-01","3.4","%",""\r\n')
+
+
+def test_build_csv_keeps_negative_numbers_numeric():
+    # Regresión: el CSV anteponía ' a cualquier campo que empezara por -,
+    # así que -0,5 salía como '-0.5 y Excel lo trataba como texto. La
+    # protección anti-fórmulas solo se aplica a los campos de texto, como
+    # en la exportación de la web.
+    result = {"table": [
+        {"territory": "España", "period": "2024-01-01", "value": -0.5, "unit": "%",
+         "status": "Definitivo"},
+        {"territory": "=España", "period": "2024-02-01", "value": 3.2, "unit": "%",
+         "status": "Definitivo"}]}
+    csv = telegram.build_csv(result)
+    assert '"España","2024-01-01","-0.5","%","Definitivo"\r\n' in csv
+    assert "'-0.5" not in csv
+    assert '"\'=España","2024-02-01","3.2","%","Definitivo"\r\n' in csv
 
 
 def test_format_result_keeps_projection_warning():

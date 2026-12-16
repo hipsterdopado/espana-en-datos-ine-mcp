@@ -337,6 +337,8 @@ def route(question, hint=None, previous_plan=None):
     last_years = re.search(r"\bultimos? (\d{1,3}) an[oa]s?\b", q)
     if last_months:
         count = int(last_months.group(1))
+        if count > 100:
+            raise Unresolved("unsupported", "El límite es de 100 periodos en una sola consulta.")
         requested_frequency = "Mensual"
         years = ()
     elif last_years:

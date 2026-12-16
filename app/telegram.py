@@ -57,7 +57,11 @@ def build_csv(result: dict) -> str:
         cells = []
         for field in row:
             value = str(field)
-            if value[:1] in ("=", "+", "@", "-"):
+            # La protección anti-fórmulas solo se aplica a los campos de
+            # texto, como en la exportación de la web: un valor numérico
+            # negativo (-0,5) es un número, no una fórmula, y con el
+            # apóstrofo Excel lo trataría como texto.
+            if isinstance(field, str) and value[:1] in ("=", "+", "@", "-"):
                 value = "'" + value
             cells.append('"' + value.replace('"', '""') + '"')
         lines.append(",".join(cells))
