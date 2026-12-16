@@ -22,6 +22,19 @@ class Recipe:
     search: str
     example: str
     unit: str
+    # Operaciones adicionales del mismo dominio: (código, texto de búsqueda
+    # de la operación, texto de búsqueda de sus tablas). El PIB usa CNTR2010
+    # para el crecimiento trimestral y CRE para el PIB per cápita.
+    extra_operations: tuple[tuple[str, str, str], ...] = ()
+
+    def search_terms(self, code):
+        """Textos de búsqueda de la operación y sus tablas para un código."""
+        if code == self.code:
+            return self.operation, self.search
+        for extra_code, extra_operation, extra_search in self.extra_operations:
+            if code == extra_code:
+                return extra_operation, extra_search
+        raise Unresolved("ine_error", "El indicador no coincide con el plan validado.")
 
 
 RECIPES = (
@@ -55,6 +68,15 @@ RECIPES = (
     Recipe("wages", "Salarios", "Ganancia media anual", "EAES", "Encuesta Anual de Estructura Salarial",
            r"salario|salarios|sueldo|sueldos|salarial", "medias y percentiles",
            "¿Cuál fue el salario medio anual en España en 2023?", "€"),
+    Recipe("pib", "PIB y crecimiento", "PIB", "CNTR2010",
+           "Contabilidad Nacional Trimestral de España: Principales Agregados",
+           r"pib|producto interior bruto", "Contabilidad Nacional Trimestral",
+           "¿Cuánto creció el PIB en España?", "%",
+           extra_operations=(("CRE", "Contabilidad Regional de España", "Contabilidad Regional"),)),
+    Recipe("ipca", "Inflación armonizada", "Variación anual del IPCA", "IPCA",
+           "Índice de Precios de Consumo Armonizado (IPCA)",
+           r"ipca|inflacion armonizada|armonizad[oa]", "general grupos",
+           "¿Cómo ha evolucionado la inflación armonizada en España?", "%"),
 )
 REGIONS = {
     "andalucia": "Andalucía", "aragon": "Aragón", "asturias": "Asturias",
@@ -186,6 +208,9 @@ def route(question, hint=None, previous_plan=None):
     if re.search(r"\b(inventa|finge|falsea|fabrica|simula|alucina)\b", q):
         raise Unresolved("unsupported", "Solo se muestran observaciones recuperadas del INE.")
     matches = [r for r in RECIPES if re.search(rf"\b(?:{normalize(r.words)})\b", q)]
+    if len(matches) > 1 and re.search(r"\bipca\b|armonizad[oa]\b", q):
+        # «Inflación armonizada» casa con IPC e IPCA: manda el armonizado.
+        matches = [r for r in matches if r.key == "ipca"]
     if not matches and previous_plan is not None:
         if re.search(r"\b(mujeres?|hombres?|sexo|edad)\b", q):
             raise Unresolved("unsupported", "Ese cambio de desglose no está verificado; se conserva el plan anterior.")
@@ -226,7 +251,9 @@ def route(question, hint=None, previous_plan=None):
         if re.search(r"irav|indice de referencia", q):
             matches = [r for r in matches if r.key != "rent"]
     if len(matches) != 1:
-        raise Unresolved("ambiguous", "Indica un indicador: inflación, tasa de paro, población, precio de vivienda, alquiler, hipotecas, compraventas o salario medio anual.")
+        raise Unresolved("ambiguous", "Indica un indicador: inflación, inflación armonizada, tasa de paro, población, precio de vivienda, alquiler, hipotecas, compraventas, salario medio anual o PIB.")
+    if re.search(r"\beurozona\b|zona euro|\beuropa\b", q):
+        raise Unresolved("unsupported", "La eurozona no es un territorio del INE: el IPCA del INE solo cubre España y la comparación con la eurozona necesita datos de Eurostat.")
     if matches[0].key == "epa" and not re.search(r"\b(epa|paro|desempleo)\b", q):
         raise Unresolved("unsupported", "La receta EPA cubre la tasa de paro. Pregunta por ese indicador.")
     if re.search(r"\b(predic\w*|pronostic\w*|proyeccion\w*|prevision\w*|forecast|"
@@ -246,7 +273,10 @@ def route(question, hint=None, previous_plan=None):
         if re.search(rf"\b(?:{region_names})\b", tail):
             raise Unresolved("unsupported", "Ese territorio es una comunidad autónoma, no un municipio.")
         raise Unresolved("ambiguous", "Indica un municipio verificado; si el nombre se repite en varias provincias, añade la provincia.")
-    if re.search(r"\b(barrio|distrito|pib|net[oa]|"
+    # «municipio/ciudad» los resuelve la extracción de arriba, y «pib» y
+    # «alquiler» ya son capacidades: fuera de esta guarda quedan barrio,
+    # distrito, neto/a y los meses sueltos.
+    if re.search(r"\b(barrio|distrito|net[oa]|"
                  r"enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|"
                  r"noviembre|diciembre)\b", q):
         raise Unresolved("unsupported", "La combinación solicitada no forma parte de las capacidades verificadas.")
@@ -291,7 +321,9 @@ def route(question, hint=None, previous_plan=None):
                            "segunda", "mano", "mensual", "mediana", "provincia", "edad", "anos",
                            "vivienda", "viviendas", "hipoteca", "hipotecas", "compraventa",
                            "compraventas", "alquiler", "alquileres", "arrendamiento",
-                           "referencia", "municipio", "ciudad"}
+                           "referencia", "municipio", "ciudad", "ultimo", "este", "trimestre",
+                           "pasado", "pib", "capita", "armonizada", "armonizado",
+                           "intertrimestral", "interanual", "crecimiento"}
     markers = re.findall(r"\b(?:en|de|para|con|frente a)\s+(?:(?:el|la|los|las)\s+)?"
                          r"([a-z][a-z-]*)", area_text)
     unknown_comparison = re.search(r"\bterritorio\s+(?:y|frente a|con|vs)\s+([a-z][a-z-]*)", area_text)
@@ -360,6 +392,21 @@ def route(question, hint=None, previous_plan=None):
             breakdowns.append(Breakdown(dimension="Sexo", value="Hombres"))
         if re.search(r"\bmediana\b", q):
             breakdowns.append(Breakdown(dimension="Medidas y percentiles", value="Mediana"))
+    if key == "pib":
+        if re.search(r"\bper capita\b", q):
+            breakdowns.append(Breakdown(dimension="Magnitud", value="Dato base"))
+        else:
+            # CNTR2010, tabla 67822: índices de volumen encadenado (precios
+            # constantes, revisión 2024), serie ajustada de estacionalidad y
+            # calendario. Sin matiz trimestral, la pregunta por el crecimiento
+            # se responde con la variación interanual del último trimestre.
+            base = [Breakdown(dimension="Tipo de dato",
+                              value="Datos ajustados de estacionalidad y calendario"),
+                    Breakdown(dimension="Agregados macroeconómicos",
+                              value="Producto interior bruto a precios de mercado")]
+            rate = ("Variación trimestral" if re.search(r"trimestr", q)
+                    else "Variación anual")
+            breakdowns.extend([*base, Breakdown(dimension="Niveles y tasas", value=rate)])
     requested_frequency = None
     if re.search(r"\b(mensual|mensuales|cada mes)\b", q):
         requested_frequency = "Mensual"
@@ -367,6 +414,11 @@ def route(question, hint=None, previous_plan=None):
         requested_frequency = "Trimestral"
     elif re.search(r"\b(anual|anuales|cada ano)\b", q) and "variacion anual" not in q:
         requested_frequency = "Anual"
+    if key == "pib" and not re.search(r"\bper capita\b", q):
+        # En el PIB, «anual» o «trimestral» califican la tasa (interanual o
+        # intertrimestral), no la frecuencia de publicación: el desglose ya
+        # distingue la serie y la frecuencia la fija el registro.
+        requested_frequency = None
     comparison = bool(re.search(r"\b(compara|comparacion|diferencia|frente a|vs)\b", q)
                       or len(territories) > 1 or len(years) > 1)
     ranking = bool(re.search(r"\b(ranking|clasificacion|orden(?:a|ar)?|de mayor a menor|"
