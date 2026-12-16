@@ -60,6 +60,13 @@ Indicadores posibles (campo "indicator"):
 - "mortgages": hipotecas constituidas sobre viviendas. Territorios: España y comunidades,
   mensual. Solo número de hipotecas, no el importe.
 - "sales": compraventa de viviendas (total anual). Territorios: España y comunidades.
+- "pib": crecimiento del PIB (CNTR2010, trimestral, España) y PIB per cápita (CRE, anual, España y comunidades).
+  Crecimiento intertrimestral: {"dimension": "Niveles y tasas", "value": "Variación trimestral"};
+  crecimiento interanual: {"dimension": "Niveles y tasas", "value": "Variación anual"};
+  ambas con {"dimension": "Tipo de dato", "value": "Datos ajustados de estacionalidad y calendario"}
+  y {"dimension": "Agregados macroeconómicos", "value": "Producto interior bruto a precios de mercado"}.
+  PIB per cápita: {"dimension": "Magnitud", "value": "Dato base"}.
+- "ipca": variación anual del IPCA / inflación armonizada, solo España (sin desglose autonómico ni eurozona).
 
 Territorios válidos: España y las comunidades autónomas españolas con su nombre oficial
 (p. ej. "Madrid", "Cataluña", "Andalucía", "Balears, Illes", "Comunitat Valenciana", "País Vasco").
@@ -92,7 +99,10 @@ Reglas:
   vivienda de segunda mano: {"dimension": "General, vivienda nueva y de segunda mano", "value": "Vivienda segunda mano"};
   salario mujeres: {"dimension": "Sexo", "value": "Mujeres"};
   salario hombres: {"dimension": "Sexo", "value": "Hombres"};
-  mediana salarial: {"dimension": "Medidas y percentiles", "value": "Mediana"}.
+  mediana salarial: {"dimension": "Medidas y percentiles", "value": "Mediana"};
+  PIB intertrimestral/interanual: los tres desgloses indicados para "pib";
+  PIB per cápita: {"dimension": "Magnitud", "value": "Dato base"};
+  IPCA: sin desgloses (el general es el de defecto).
 - Variación mensual del IPC solo si la pregunta lo dice explícitamente («este mes»,
   «mensual», «respecto al mes pasado»). Una mención suelta de un mes («IPC noviembre»,
   «IPC noviembre 2026») es la variación anual del último periodo publicado, sin
@@ -253,7 +263,7 @@ async def _gemini_intent(question, previous_plan):
                 headers={"x-goog-api-key": key},
                 json={"contents": [{"parts": [{"text": question}]}], "systemInstruction": {"parts": [
                     {"text": "Clasifica el texto como ipc, epa, population, housing, wages, rent, "
-                             "rent_reference, mortgages, sales o unknown. "
+                             "rent_reference, mortgages, sales, pib, ipca o unknown. "
                              "Si el indicador no es inequívoco usa unknown. Devuelve solo la etiqueta."}
                 ]}, "generationConfig": {"temperature": 0, "maxOutputTokens": 32}},
             )

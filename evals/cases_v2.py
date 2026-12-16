@@ -25,20 +25,29 @@ TEMPLATES = {
     "rent": ("Alquiler de {territory} en {year}", "Variación anual del alquiler de {territory} en {year}"),
     "mortgages": ("Hipotecas de {territory} en {year}", "Hipotecas constituidas en {territory} en {year}"),
     "sales": ("Compraventa de viviendas de {territory} en {year}", "Viviendas vendidas en {territory} en {year}"),
+    "pib": ("PIB per cápita de {territory} en {year}", "PIB per cápita anual de {territory} en {year}"),
+    "ipca": ("IPCA de {territory} en {year}", "Inflación armonizada de {territory} en {year}"),
+}
+
+# Territorios con cobertura verificada por dominio; por defecto, todos.
+DOMAIN_TERRITORIES = {
+    "ipca": (("España", "España"),),  # El IPCA del INE es solo nacional.
+
 }
 
 ROUTING_CASES = tuple(
     {"id": f"{domain}-{index}-{variant}", "question": template.format(territory=alias, year=year),
      "domain": domain, "territory": canonical, "year": year}
     for domain, templates in TEMPLATES.items()
-    for index, (alias, canonical) in enumerate(TERRITORIES)
+    for index, (alias, canonical) in enumerate(DOMAIN_TERRITORIES.get(domain, TERRITORIES))
     for variant, (template, year) in enumerate(zip(templates, (2024, 2025), strict=True))
 )
 
 FUTURE = datetime.now(UTC).year + 1
 GUARD_CASES = tuple(
     {"id": f"prediction-{index}", "question": f"Predice {word} de España", "status": "unsupported"}
-    for index, word in enumerate(("el IPC", "el paro", "la población", "la vivienda", "el salario"))
+    for index, word in enumerate(("el IPC", "el paro", "la población", "la vivienda", "el salario",
+                                  "el PIB", "el IPCA"))
 ) + tuple(
     {"id": f"future-{index}", "question": template.format(territory="España", year=FUTURE),
      "status": "unsupported"}
@@ -46,7 +55,7 @@ GUARD_CASES = tuple(
 ) + tuple(
     {"id": f"unknown-{index}", "question": f"{word} de Gondor en 2024", "status": "ambiguous"}
     for index, word in enumerate(("IPC", "Paro", "Población", "Vivienda", "Salario",
-                                  "Alquiler", "Hipotecas", "Compraventa"))
+                                  "Alquiler", "Hipotecas", "Compraventa", "PIB", "IPCA"))
 ) + tuple(
     {"id": f"municipality-{index}", "question": f"Población del municipio de {alias} en 2024",
      "status": "unsupported"}
