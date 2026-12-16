@@ -42,14 +42,33 @@ CASES = (
     ("population", "59589", "Sevilla", {}),
     ("ipc", "76154", "Barcelona", {}),
     ("ipc", "76154", "Sevilla", {}),
+    # Fase 3a: PIB (CNTR2010 trimestral, CRE per cápita) e IPCA nacional.
+    ("pib", "67822", "España",
+     {"tipo": "Datos ajustados de estacionalidad y calendario",
+      "agregados": "Producto interior bruto a precios de mercado",
+      "niveles": "Variación trimestral"}),
+    ("pib", "67822", "España",
+     {"tipo": "Datos ajustados de estacionalidad y calendario",
+      "agregados": "Producto interior bruto a precios de mercado",
+      "niveles": "Variación anual"}),
+    ("pib", "80110", "España", {"magnitud": "Dato base"}, "CRE", "Contabilidad Regional"),
+    ("pib", "80110", "Madrid", {"magnitud": "Dato base"}, "CRE", "Contabilidad Regional"),
+    ("ipca", "67256", "España", {"grupos": "Índice general", "tipo": "Variación anual"}),
 )
 TABLE_SEARCH = {"ipc": ["general grupos"], "epa": ["tasas paro"], "population": ["población residente"],
-          "housing": ["vivienda nueva"], "wages": ["medias y percentiles"]}
+          "housing": ["vivienda nueva"], "wages": ["medias y percentiles"],
+          "pib": ["Contabilidad Nacional Trimestral"], "ipca": ["general grupos"]}
 
 
 async def discover(case):
-    key, table_id, territory, dimensions = case
+    key, table_id, territory, dimensions = case[:4]
+    # Quinto y sexto elementos opcionales: código de operación distinto del
+    # de la receta (el PIB usa CNTR2010 y CRE) y búsqueda de sus tablas.
+    operation_code = case[4] if len(case) > 4 else None
+    table_search = case[5] if len(case) > 5 else None
     recipe = next(r for r in RECIPES if r.key == key)
+    operation_text, search = recipe.search_terms(operation_code) if operation_code else (recipe.operation, None)
+    search = [table_search] if table_search else TABLE_SEARCH[key]
     started = time.monotonic()
     evidence = {"table_id": table_id, "domain": key, "territory": territory,
                 "requested_labels": dimensions, "verified_at": datetime.now(UTC).isoformat()}
@@ -61,10 +80,11 @@ async def discover(case):
             raw = "".join(part.text for part in result.content if part.type == "text")
             return checked([json.loads(raw)])[0]
 
-        operation = await call(0, {"queries": [recipe.operation, recipe.code]})
-        selected = next(o for o in operation["operations"] if o.get("Codigo") == recipe.code)
+        code = operation_code or recipe.code
+        operation = await call(0, {"queries": [operation_text, code]})
+        selected = next(o for o in operation["operations"] if o.get("Codigo") == code)
         options = await call(1, {"operations": [{"operation_id": identifier(selected),
-                                                 "queries": TABLE_SEARCH[key]}], "top_n": 500, "det": 2})
+                                                 "queries": search}], "top_n": 500, "det": 2})
         tables = checked(options["results_by_operation"])[0]["tables"]
         table = next(x for x in tables if identifier(x) == table_id)
         evidence["table"] = table
@@ -79,7 +99,8 @@ async def discover(case):
         for group in groups:
             label = name(group)
             aliases = aliases_for(label, territory, key)
-            if "provincia" in label or "municipio" in label:
+            if ("provincia" in label or "municipio" in label) and not re.search(
+                    "comunidades|autonom", label):
                 aliases = [territory, f"{territory}, Comunidad de"]
             for pattern, requested in dimensions.items():
                 if re.search(pattern, label) and not re.search("comunidades|autonom", label):

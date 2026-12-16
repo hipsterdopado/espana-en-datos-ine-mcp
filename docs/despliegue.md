@@ -18,7 +18,7 @@ Documentación de Render y Cloudflare consultada el 10 de diciembre de 2026. La 
 ## 3. Conectar y comprobar
 
 1. Escribe el origen de Render en `frontend/config.js` y vuelve a subir el contenido completo de `frontend/` a Pages. Ejemplo de valor: `export const API_BASE = "https://<servicio>.onrender.com";`.
-2. Abre la URL de Pages, prueba los cinco ejemplos y pulsa **Consultar**. Revisa la respuesta, el enlace oficial y la traza en ese orden. Prueba CSV y PNG desde un navegador de escritorio.
+2. Abre la URL de Pages, prueba los siete ejemplos y pulsa **Consultar**. Revisa la respuesta, el enlace oficial y la traza en ese orden. Prueba CSV y PNG desde un navegador de escritorio.
 3. Verifica CORS con una solicitud preflight al backend. El origen de Pages debe recibir su valor exacto en `Access-Control-Allow-Origin`. Un origen ajeno debe quedar sin ese encabezado.
 
    ```sh
