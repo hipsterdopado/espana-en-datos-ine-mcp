@@ -93,6 +93,12 @@ def select_table(tables, intent):
 
 
 def aliases_for(group, territory, recipe):
+    if recipe == "urban" and re.search(r"indicador", group):
+        # UA 69301: la tabla ofrece 13 indicadores; solo la población
+        # residente total tiene contrato verificado en esta fase.
+        return ["Población residente (Personas)"]
+    if recipe == "dwellings" and re.search(r"tipo de vivienda", group):
+        return ["Total viviendas"]
     if "municipio" in group:
         return [territory]
     if "provincia" in group:

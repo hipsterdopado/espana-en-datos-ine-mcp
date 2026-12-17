@@ -7,8 +7,9 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Domain = Literal["ipc", "epa", "population", "housing", "wages", "rent",
                  "rent_reference", "mortgages", "sales", "pib", "ipca", "tourism", "arrivals",
-                 "employed", "active", "births", "deaths", "life_expectancy", "vegetative", "projection", "households"]
-TerritorialLevel = Literal["national", "regional", "province", "municipality"]
+                 "employed", "active", "births", "deaths", "life_expectancy", "vegetative", "projection", "households",
+                 "census", "dwellings", "urban"]
+TerritorialLevel = Literal["national", "regional", "province", "municipality", "city"]
 Frequency = Literal["Mensual", "Trimestral", "Anual"]
 AnalysisKind = Literal[
     "latest", "series", "absolute_change", "percentage_change", "percentage_points",
@@ -72,6 +73,8 @@ class QueryPlan(FrozenModel):
             raise ValueError("El nivel nacional solo admite España.")
         if self.territorial_level == "province" and "España" in self.territories:
             raise ValueError("España no es una provincia.")
+        if self.territorial_level == "city" and "España" in self.territories:
+            raise ValueError("España no es una ciudad: el nivel urbano solo admite ciudades verificadas.")
         if self.ranking and len(self.territories) < 2:
             raise ValueError("Un ranking necesita al menos dos territorios.")
         if len(set(self.analyses)) != len(self.analyses):
