@@ -27,6 +27,10 @@ TEMPLATES = {
     "sales": ("Compraventa de viviendas de {territory} en {year}", "Viviendas vendidas en {territory} en {year}"),
     "pib": ("PIB per cápita de {territory} en {year}", "PIB per cápita anual de {territory} en {year}"),
     "ipca": ("IPCA de {territory} en {year}", "Inflación armonizada de {territory} en {year}"),
+    # El censo tiene datos anuales 2021-2026; las viviendas del censo solo
+    # 2011, así que no entran en esta matriz de años 2024/2025.
+    "census": ("Población de {territory} según el censo en {year}",
+               "Habitantes de {territory} según el censo en {year}"),
 }
 
 # Territorios con cobertura verificada por dominio; por defecto, todos.

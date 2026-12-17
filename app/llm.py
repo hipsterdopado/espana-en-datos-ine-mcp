@@ -20,7 +20,7 @@ import httpx
 from pydantic import ValidationError
 
 from .models import QueryPlan
-from .recipes import ALL_CCAA, MUNICIPALITIES, PROVINCES, RECIPES, REGIONS, Unresolved, intent_from_plan, normalize, route
+from .recipes import ALL_CCAA, CITIES, MUNICIPALITIES, PROVINCES, RECIPES, REGIONS, Unresolved, intent_from_plan, normalize, route
 
 LOGGER = logging.getLogger(__name__)
 
@@ -80,6 +80,11 @@ Indicadores posibles (campo "indicator"):
 - "projection": población residente PROYECTADA por el INE (PROP, 2026-2076). Solo con año
   futuro explícito en la pregunta; la respuesta la etiqueta siempre el sistema como proyección.
 - "households": hogares PROYECTADOS por el INE (PROH, 2026-2041). Solo con año futuro explícito.
+- "census": población según el censo (CENSOP). Sin desgloses verificados: solo el total.
+- "dwellings": viviendas según el censo de 2011 (CENSOPV). Desglose verificado:
+  tipo de vivienda (total, principal, secundaria, vacía, familiar, colectiva, no principal).
+- "urban": población residente en una ciudad verificada (Indicadores Urbanos, UA).
+  Sin desgloses verificados: solo la población residente total.
 
 Territorios válidos: España y las comunidades autónomas españolas con su nombre oficial
 (p. ej. "Madrid", "Cataluña", "Andalucía", "Balears, Illes", "Comunitat Valenciana", "País Vasco").
@@ -89,6 +94,8 @@ La provincia está verificada para todas las provincias (población e IPC anual)
 "Gipuzkoa", "Palmas, Las", "Valencia/València", "Castellón/Castelló", "Rioja, La").
 La provincia de Madrid también está verificada para el alquiler. Los municipios verificados van con
 "territorial_level": "municipality" y solo con los nombres indicados arriba.
+Las ciudades solo están verificadas para Madrid, Barcelona, Sevilla y Valencia
+(con "territorial_level": "city" y el nombre oficial, p. ej. "València").
 Un ranking sin territorios («¿Qué comunidad tiene el paro más alto?») cubre las 17
 comunidades autónomas; no incluyas Ceuta ni Melilla en ese caso.
 
@@ -103,6 +110,8 @@ Reglas:
 - "territorial_level": "national" solo con ["España"]; "regional" para comunidades;
   "province" para provincias (todas para población e IPC anual; Madrid para el alquiler);
   "municipality" solo con los municipios verificados arriba.
+  "city" solo para Madrid, Barcelona, Sevilla y Valencia (nombre oficial, p. ej. "València").
+  El censo y las viviendas del censo usan "national" o "regional" como los demás dominios.
 - "breakdowns": [] salvo los desgloses verificados indicados, con dimension y value exactos:
   IPC alimentos: {"dimension": "Grupos ECOICOP ver.2", "value": "Alimentos y bebidas no alcohólicas"};
   IPC mensual: {"dimension": "Tipo de dato", "value": "Variación mensual"};
@@ -120,6 +129,12 @@ Reglas:
   pernoctaciones: {"dimension": "Viajeros y pernoctaciones", "value": "Pernoctaciones"};
   paro, ocupados o activos por sexo: {"dimension": "Sexo", "value": "Mujeres"} o "Hombres".
   Proyección de población y de hogares: "breakdowns": [].
+  viviendas del censo: {"dimension": "Tipo de vivienda", "value": "Total viviendas"}
+  o "Vivienda principal" (también "Vivienda secundaria", "Vivienda vacía",
+  "Vivienda familiar", "Vivienda colectiva" o "Vivienda no principal");
+  censo de población y población urbana: {"dimension": "Sexo", "value": "Total"} para el censo;
+  para lo urbano, {"dimension": "Indicadores", "value": "Población residente (Personas)"}
+  y {"dimension": "Sexo", "value": "Total"}.
 - Variación mensual del IPC solo si la pregunta lo dice explícitamente («este mes»,
   «mensual», «respecto al mes pasado»). Una mención suelta de un mes («IPC noviembre»,
   «IPC noviembre 2026») es la variación anual del último periodo publicado, sin
@@ -192,14 +207,15 @@ def _check_fidelity(plan, question):
     from .recipes import PROJECTION_RANGE, is_projection
 
     q = normalize(question)
-    known = set(REGIONS.values()) | set(PROVINCES.values()) | set(MUNICIPALITIES.values())
-    aliases = sorted(set(REGIONS) | set(PROVINCES) | set(MUNICIPALITIES), key=len, reverse=True)
+    known = set(REGIONS.values()) | set(PROVINCES.values()) | set(MUNICIPALITIES.values()) | set(CITIES.values())
+    aliases = sorted(set(REGIONS) | set(PROVINCES) | set(MUNICIPALITIES) | set(CITIES), key=len, reverse=True)
     mentioned = set()
     for m in re.finditer(r"\b(?:" + "|".join(re.escape(a) for a in aliases) + r")\b", q):
         # Un alias puede estar en varios mapas con distinto valor
         # («rioja»: La Rioja como comunidad, Rioja, La como provincia;
-        # «madrid»: Madrid como comunidad y como municipio).
-        mentioned.update(v for v in (REGIONS.get(m.group()), PROVINCES.get(m.group()), MUNICIPALITIES.get(m.group())) if v)
+        # «madrid»: Madrid como comunidad y como municipio; «valencia»:
+        # Valencia/València como provincia, València como ciudad).
+        mentioned.update(v for v in (REGIONS.get(m.group()), PROVINCES.get(m.group()), MUNICIPALITIES.get(m.group()), CITIES.get(m.group())) if v)
     for territory in plan.territories:
         if territory not in known:
             raise ValueError(f"Territorio no reconocido: {territory}")

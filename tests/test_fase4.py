@@ -14,8 +14,8 @@ from evals.cases_v2 import ROUTING_CASES
 
 
 def test_registry_has_41_capabilities_and_windows():
-    # 37 en main (Fase 2) + 4 de Fase 4 (proyección de población y de hogares).
-    assert len(REGISTRY.capabilities) == 75
+    # 75 en main (Fases 1-4) + 11 de Fase 5 (censo, viviendas y urbanos).
+    assert len(REGISTRY.capabilities) == 86
     assert {item.id for item in REGISTRY.capabilities} >= {
         "projection.total.national", "projection.total.regional",
         "households.total.national", "households.total.regional"}

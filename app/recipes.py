@@ -69,6 +69,16 @@ RECIPES = (
     Recipe("wages", "Salarios", "Ganancia media anual", "EAES", "Encuesta Anual de Estructura Salarial",
            r"salario|salarios|sueldo|sueldos|salarial", "medias y percentiles",
            "¿Cuál fue el salario medio anual en España en 2023?", "€"),
+    Recipe("census", "Censo de población", "Población según el censo", "CENSOP", "Censo de Población",
+           r"censo de poblaci[oó]n|censo", "población comunidad autónoma provincia sexo",
+           "¿Cuánta población había en Andalucía según el censo en 2024?", "personas"),
+    Recipe("dwellings", "Viviendas del censo", "Viviendas según el censo", "CENSOPV",
+           "Censos de Población y Viviendas",
+           r"censo de viviendas|viviendas?[^.]{0,80}censo|censo[^.]{0,80}viviendas?", "viviendas",
+           "¿Cuántas viviendas principales había en Andalucía según el censo?", "viviendas"),
+    Recipe("urban", "Indicadores urbanos", "Población residente en la ciudad", "UA", "Indicadores Urbanos",
+           r"indicadores? urbanos?|urbano|urbana|ciudad", "indicadores urbanos",
+           "¿Cuántos habitantes tiene la ciudad de Madrid en 2025?", "personas"),
     Recipe("pib", "PIB y crecimiento", "PIB", "CNTR2010",
            "Contabilidad Nacional Trimestral de España: Principales Agregados",
            r"pib|producto interior bruto", "Contabilidad Nacional Trimestral",
@@ -172,6 +182,17 @@ MUNICIPALITIES = {
 # decir «municipio». Los demás exigen «municipio de …» explícito.
 BARE_MUNICIPALITIES = frozenset({"ronda", "marbella", "arriate", "vitoria-gasteiz"})
 
+# Ciudades con capacidad verificada en Indicadores Urbanos (UA, tabla
+# 69301, ámbito NAC-MUN, 113 ciudades). Solo estas cuatro tienen caso de
+# descubrimiento y evidencia grabada en esta fase; Ronda, por ejemplo,
+# no figura entre las ciudades del INE en esa tabla.
+CITIES = {
+    "madrid": "Madrid",
+    "barcelona": "Barcelona",
+    "sevilla": "Sevilla",
+    "valencia": "València",
+}
+
 
 def extract_municipalities(q):
     """Municipios verificados mencionados en la pregunta normalizada.
@@ -195,6 +216,7 @@ PROJECTION_DOMAINS = ("projection", "households")
 PROJECTION_RANGE = {"projection": (2026, 2076), "households": (2026, 2041)}
 FREQUENCY_BY_DOMAIN = {"ipc": "Mensual", "epa": "Anual", "population": "Trimestral",
                        "housing": "Trimestral", "wages": "Anual",
+                       "census": "Anual", "dwellings": "Anual", "urban": "Anual",
                        "projection": "Anual", "households": "Anual"}
 PERIODS_PER_YEAR = {"Mensual": 12, "Trimestral": 4, "Anual": 1}
 MONTHS = {"enero": 1, "febrero": 2, "marzo": 3, "abril": 4, "mayo": 5, "junio": 6,
@@ -302,7 +324,8 @@ class Intent:
         if self.resolved is None:
             return f"{self.recipe.indicator} · {area} (ámbito estatal o autonómico) · {period}"
         level = {"national": "estatal", "regional": "autonómico", "province": "provincial",
-                 "municipality": "municipal"}[self.resolved.plan.territorial_level]
+                 "municipality": "municipal",
+                 "city": "urbano"}[self.resolved.plan.territorial_level]
         breakdown = " · ".join(item.value for item in self.resolved.plan.breakdowns
                                if item.dimension not in ("Tipo de dato", "Medidas y percentiles")
                                or item.value not in ("Variación mensual", "Mediana"))
@@ -324,8 +347,11 @@ def route(question, hint=None, previous_plan=None):
     # por un año futuro junto a población/hogares. Cualquier otro futuro
     # (IPC, paro...) sigue rechazándose más abajo.
     forced = None
-    if (re.search(r"\bproyecci\w*|\bproyectad\w*", q)
-            or any(year > current_year for year in years_mentioned)):
+    # «Según el censo» pide datos del censo, no una proyección: un año
+    # futuro con censo se rechaza más abajo por la guarda de años futuros.
+    if ((re.search(r"\bproyecci\w*|\bproyectad\w*", q)
+            or any(year > current_year for year in years_mentioned))
+            and not re.search(r"\bcenso\b", q)):
         if re.search(r"\bhogar", q):
             forced = "households"
         elif re.search(r"\bpoblaci|\bhabitante", q):
@@ -385,6 +411,20 @@ def route(question, hint=None, previous_plan=None):
             matches = [r for r in matches if r.key != "housing"]
         if re.search(r"irav|indice de referencia", q):
             matches = [r for r in matches if r.key != "rent"]
+    if len(matches) > 1:
+        # Desambiguación entre recetas que comparten palabras: el censo
+        # manda sobre población/vivienda genéricas, y lo urbano sobre
+        # población genérica («habitantes de la ciudad de Madrid»).
+        if re.search(r"\bcenso\b", q):
+            census_matches = [r for r in matches if r.key in ("census", "dwellings")]
+            if len(census_matches) == 1:
+                matches = census_matches
+            elif len(census_matches) > 1 and re.search(r"\bvivienda", q):
+                matches = [r for r in census_matches if r.key == "dwellings"]
+        if len(matches) > 1 and re.search(r"\b(ciudad|urbano|urbana|indicadores urbanos)\b", q):
+            urban_matches = [r for r in matches if r.key == "urban"]
+            if urban_matches:
+                matches = urban_matches
     if hint and any(r.key == hint for r in matches):
         # El verificador multi-indicador y el clasificador Gemini pasan una
         # pista cuando la pregunta mezcla dos indicadores: la pista desempata.
@@ -393,11 +433,17 @@ def route(question, hint=None, previous_plan=None):
         raise Unresolved("ambiguous", "Indica un indicador: inflación, inflación armonizada, tasa de paro, ocupados, activos, "
                          "población, precio de vivienda, alquiler, hipotecas, compraventas, salario medio anual, PIB, "
                          "viajeros y pernoctaciones en hoteles, llegadas de turistas, nacimientos, defunciones, "
-                         "esperanza de vida o proyección oficial (población u hogares).")
+                         "esperanza de vida, censo, viviendas del censo, población urbana "
+                         "o proyección oficial (población u hogares).")
     if re.search(r"\beurozona\b|zona euro|\beuropa\b", q):
         raise Unresolved("unsupported", "La eurozona no es un territorio del INE: el IPCA del INE solo cubre España y la comparación con la eurozona necesita datos de Eurostat.")
     if matches[0].key == "epa" and not re.search(r"\b(epa|paro|desempleo)\b", q):
         raise Unresolved("unsupported", "La receta EPA cubre la tasa de paro. Pregunta por ese indicador.")
+    if matches[0].key == "census" and re.search(r"\b(mujeres?|hombres?|sexo)\b", q):
+        raise Unresolved("unsupported", "El censo por sexo aún no tiene un contrato verificado; se consulta el total.")
+    if matches[0].key == "urban" and re.search(
+            r"\b(edad mediana|proporci[oó]n|nacidos? en el extranjero|nacionales|nativos)\b", q):
+        raise Unresolved("unsupported", "De los indicadores urbanos solo la población residente tiene contrato verificado.")
     if not forced and re.search(r"\b(predic\w*|pronostic\w*|prevision\w*|forecast|"
                                 r"sera|seran|habra|tendra|tendran|pasara|subira|bajara|crecera|caera|manana|"
                                 r"ano que viene|futuro)\b", q):
@@ -405,7 +451,7 @@ def route(question, hint=None, previous_plan=None):
     if re.search(r"\bpor municipios?\b", q):
         raise Unresolved("unsupported", "El desglose por municipio no forma parte de las capacidades verificadas.")
     municipalities = extract_municipalities(q)
-    if municipalities is None and re.search(r"\b(municipio|ciudad)\b", q):
+    if matches[0].key != "urban" and municipalities is None and re.search(r"\b(municipio|ciudad)\b", q):
         # «Municipio de <comunidad>» es una contradicción, no una ambigüedad:
         # una comunidad no es un municipio y no hay nada que desambiguar.
         # El nombre puede tener varias palabras («Castilla y León»), así que
@@ -438,7 +484,9 @@ def route(question, hint=None, previous_plan=None):
     if key == "sales" and re.search(r"\b(segunda mano|nuevas?|libre|protegida)\b", q):
         raise Unresolved("unsupported", "Ese régimen o estado de la vivienda no está verificado para las compraventas.")
     province_mode = bool(re.search(r"\bprovincias?\b", q))
-    territory_aliases = dict(REGIONS)
+    # Alias de territorio: comunidades y ciudades comparten nombres
+    # (Madrid es comunidad y ciudad); el nivel lo decide la receta.
+    territory_aliases = {**REGIONS, **CITIES}
     if province_mode:
         # En modo provincial mandan los nombres de provincia del INE
         # (Barcelona, Alicante/Alacant, Araba/Álava...), que en varios
@@ -449,9 +497,18 @@ def route(question, hint=None, previous_plan=None):
     territory_names = "|".join(re.escape(alias) for alias in sorted(territory_aliases, key=len, reverse=True))
     territory_pattern = rf"\b(?:{territory_names})\b"
     territories = tuple(dict.fromkeys(territory_aliases[match.group()] for match in re.finditer(territory_pattern, q)))
-    if municipalities:
+    # En Indicadores Urbanos mandan las ciudades de CITIES: la extracción
+    # de municipios solo vería la primera («ciudad de Madrid») y perdería
+    # la segunda en comparaciones («y de Barcelona»).
+    if municipalities and matches[0].key != "urban":
         territories = municipalities
     mentioned_territory = bool(territories)
+    # Las ciudades solo son territorio válido para Indicadores Urbanos.
+    # Para los demás dominios, «Barcelona» o «Sevilla» no son una
+    # comunidad autónoma: se rechazan como antes, sin sustituirlas.
+    city_only = {city for city in CITIES.values()} - set(REGIONS.values())
+    if matches[0].key != "urban" and not province_mode and any(territory in city_only for territory in territories):
+        raise Unresolved("ambiguous", "Indica España o el nombre de una comunidad autónoma.")
     # Remove statistic phrases before inspecting prepositional complements.
     area_text = re.sub(r"\b(?:tasa de paro|precio de (?:la )?vivienda|"
                        r"variacion (?:anual|interanual) del (?:ipc|ipv)|"
@@ -470,6 +527,8 @@ def route(question, hint=None, previous_plan=None):
                            "intertrimestral", "interanual", "crecimiento", "ocupados", "ocupadas", "activos", "activas",
                            "viajeros", "viajero", "pernoctaciones", "turistas", "turista",
                            "llegadas", "visitantes", "nacimientos", "nacimiento", "nacidos",
+                           "ciudad", "urbano", "urbana",
+                           *{normalize(city) for city in CITIES.values()},
                            "defunciones", "defuncion", "fallecidos", "fallecimientos",
                            "esperanza", "vida", "hoteles", "hotel", "ninas", "ninos",
                            "hogares", "proyeccion",
@@ -477,14 +536,16 @@ def route(question, hint=None, previous_plan=None):
                            *MONTHS}
     markers = re.findall(r"\b(?:en|de|para|con|frente a)\s+(?:(?:el|la|los|las)\s+)?"
                          r"([a-z][a-z-]*)", area_text)
-    unknown_comparison = re.search(r"\bterritorio\s+(?:y|frente a|con|vs)\s+([a-z][a-z-]*)", area_text)
+    unknown_comparison = re.search(r"\bterritorio\s+(?:y|frente a|con|vs)\s+(?:de\s+)?([a-z][a-z-]*)", area_text)
     if (any(word not in allowed_complements for word in markers)
             or (unknown_comparison and unknown_comparison[1] not in allowed_complements)):
         raise Unresolved("ambiguous", "Indica España o el nombre de una comunidad autónoma.")
     territories = territories or ("España",)
-    level = "municipality" if municipalities else (
-        "province" if province_mode else (
-            "national" if territories == ("España",) else "regional"
+    level = "city" if matches[0].key == "urban" else (
+        "municipality" if municipalities else (
+            "province" if province_mode else (
+                "national" if territories == ("España",) else "regional"
+            )
         )
     )
     years = years_mentioned
@@ -578,6 +639,20 @@ def route(question, hint=None, previous_plan=None):
             breakdowns.append(Breakdown(dimension="Sexo", value="Hombres"))
         if re.search(r"\bmediana\b", q):
             breakdowns.append(Breakdown(dimension="Medidas y percentiles", value="Mediana"))
+    if key == "dwellings":
+        # La pregunta llega normalizada (sin tildes): «vacía» es «vacia».
+        vivienda = (
+            (r"no principales?", "Vivienda no principal"),
+            (r"principales?", "Vivienda principal"),
+            (r"secundarias?", "Vivienda secundaria"),
+            (r"vacias?", "Vivienda vacía"),
+            (r"familiares?", "Vivienda familiar"),
+            (r"colectivas?", "Vivienda colectiva"),
+        )
+        for pattern, value in vivienda:
+            if re.search(rf"\bviviendas? {pattern}\b", q):
+                breakdowns.append(Breakdown(dimension="Tipo de vivienda", value=value))
+                break
     if key == "pib":
         if re.search(r"\bper capita\b", q):
             breakdowns.append(Breakdown(dimension="Magnitud", value="Dato base"))

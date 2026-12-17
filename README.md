@@ -21,7 +21,7 @@ docker build -t espana-en-datos .
 docker run --rm -p 3000:3000 espana-en-datos
 ```
 
-Abre <http://localhost:3000>. Puedes usar los siete ejemplos fechados mientras se inicia el proceso. Pulsa **Consultar** para consultar el INE en vivo. `GET /health` comprueba la disponibilidad del MCP al arrancar mediante una negociación y un listado de herramientas.
+Abre <http://localhost:3000>. Puedes usar los diecinueve ejemplos fechados mientras se inicia el proceso. Pulsa **Consultar** para consultar el INE en vivo. `GET /health` comprueba la disponibilidad del MCP al arrancar mediante una negociación y un listado de herramientas.
 
 Para desarrollar con Python 3.12:
 
@@ -56,6 +56,9 @@ Puedes cambiar `INE_MCP_COMMAND` por la ruta absoluta de `ine-mcp`. Las variable
 | Defunciones | Defunciones, solo ámbito nacional, serie anual | [58701](https://www.ine.es/jaxiT3/Tabla.htm?t=58701) | — |
 | Esperanza de vida | Esperanza de vida al nacer, ambos sexos, serie anual | [27153](https://www.ine.es/jaxiT3/Tabla.htm?t=27153) | [27154](https://www.ine.es/jaxiT3/Tabla.htm?t=27154) |
 | Saldo vegetativo | Saldo vegetativo por mil habitantes, serie anual | [1416](https://www.ine.es/jaxiT3/Tabla.htm?t=1416) | [1450](https://www.ine.es/jaxiT3/Tabla.htm?t=1450) |
+| Censo | Población según el censo, total, serie anual | [67988](https://www.ine.es/jaxiT3/Tabla.htm?t=67988) | [67988](https://www.ine.es/jaxiT3/Tabla.htm?t=67988) |
+| Viviendas del censo | Viviendas según el censo de 2011, total y por tipo | [3457](https://www.ine.es/jaxiT3/Tabla.htm?t=3457) | [3457](https://www.ine.es/jaxiT3/Tabla.htm?t=3457) |
+| Indicadores urbanos | Población residente en la ciudad, serie anual | — | — (ciudades: Madrid, Barcelona, Sevilla y Valencia, [69301](https://www.ine.es/jaxiT3/Tabla.htm?t=69301)) |
 
 Los botones abren instantáneas de observaciones reales en `frontend/examples.json`. Cada una conserva la fecha de consulta original. Regenera las instantáneas y las grabaciones de contrato con `python -m evals.record`.
 
@@ -109,13 +112,27 @@ El orden del protocolo es operación → catálogo de tablas → dimensiones →
 
 Cada consulta se convierte primero en un `QueryPlan` estricto y después en un `ResolvedQuery` validado contra [`app/capabilities.json`](app/capabilities.json). El registro decide operación, tabla, nivel territorial, desglose, frecuencia, unidad y compatibilidad antes de abrir el proceso MCP. Los identificadores `FK_Variable:Id` nunca proceden del texto ni de un LLM: se forman con la respuesta de valores del MCP y se verifican de nuevo en la extracción.
 
-Además de los siete indicadores totales, el planificador admite únicamente los cruces registrados: IPC de alimentos en cualquier comunidad autónoma; variación mensual del IPC en España y comunidades; paro de menores de 25 años con la misma tabla nacional-autonómica; paro de mujeres de 20 a 24 años en Andalucía; mujeres de 25 años residentes en Madrid; población e IPC de cualquier provincia; vivienda nueva nacional y vivienda de segunda mano en España y comunidades; salario medio de mujeres en Galicia, de hombres en España y comunidades, y mediana salarial en España y comunidades; crecimiento intertrimestral e interanual del PIB en España; PIB per cápita en España y comunidades; e inflación armonizada (IPCA) solo en España, sin desglose autonómico ni eurozona. Los demás territorios o desgloses no se sustituyen por España: se rechazan con un límite explícito. Los periodos mensuales, trimestrales y anuales se validan sin convertir su frecuencia.
+Además de los siete indicadores totales, el planificador admite únicamente los cruces registrados: IPC de alimentos en cualquier comunidad autónoma; variación mensual del IPC en España y comunidades; paro de menores de 25 años con la misma tabla nacional-autonómica; paro de mujeres de 20 a 24 años en Andalucía; mujeres de 25 años residentes en Madrid; población e IPC de cualquier provincia; vivienda nueva nacional y vivienda de segunda mano en España y comunidades; salario medio de mujeres en Galicia, de hombres en España y comunidades, y mediana salarial en España y comunidades; crecimiento intertrimestral e interanual del PIB en España; PIB per cápita en España y comunidades; e inflación armonizada (IPCA) solo en España, sin desglose autonómico ni eurozona; población según el censo en España y comunidades; viviendas del censo (total y seis tipos en Andalucía, solo 2011); y población residente en las ciudades de Madrid, Barcelona, Sevilla y Valencia. Los rankings sin territorios cubren las 17 comunidades autónomas. Los demás territorios o desgloses no se sustituyen por España: se rechazan con un límite explícito. Los periodos mensuales, trimestrales y anuales se validan sin convertir su frecuencia.
 
 ### Análisis, conversación y verificación
 
 El motor calcula último valor, serie, variación absoluta o porcentual, puntos porcentuales, media, mínimo, máximo, ranking e índice base 100. Las comparaciones usan periodos comunes y cada cálculo conserva los identificadores de sus observaciones. El cliente guarda un historial breve de planes validados para seguimientos como «Ahora compáralo con Cataluña», permite editar territorio, nivel, periodo y análisis, volver al plan anterior o reiniciar.
 
 El modo **Verificar afirmación** devuelve `correcta`, `incorrecta`, `imprecisa` o `no_verificable`. La tolerancia es el máximo entre 0,05 unidades y el 0,5 % del valor de referencia; porcentajes y puntos porcentuales se tratan como unidades distintas. CSV, PNG, impresión/PDF y el borrador de LinkedIn se construyen exclusivamente con observaciones, cálculos y fuentes validados.
+
+### Fase 5: producto
+
+La [Fase 5](docs/fase-5.md) añade tres dominios verificados (censo de
+población, viviendas del censo de 2011 e indicadores urbanos de cuatro
+ciudades), un [explorador del catálogo](docs/explorador.md) que lista
+operaciones y tablas en vivo marcadas como no verificadas, [alertas](docs/alertas.md)
+de periodo nuevo y de umbral guardadas en fichero (la comprobación
+devuelve los avisos sin enviarlos: el envío periódico necesita un
+proceso externo), [voz con ElevenLabs](docs/voz.md) (V2.1, condicionada
+a cuenta y aprobación) y el [bot de WhatsApp](docs/whatsapp.md) con el
+mismo pipeline que el de Telegram. La voz y WhatsApp están
+implementadas según la documentación pública de cada proveedor, pero no
+verificadas en vivo: no hay claves ni cuentas en este entorno.
 
 ## Evaluación
 

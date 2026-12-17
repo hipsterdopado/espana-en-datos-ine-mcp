@@ -546,6 +546,92 @@
   - España
   years: []
   mode: routing
+- id: census-01
+  question: ¿Cuánta población había en Andalucía según el censo en 2024?
+  domain: census
+  territories:
+  - Andalucía
+  years:
+  - 2024
+  mode: contract
+- id: census-02
+  question: Población de España según el censo en 2025
+  domain: census
+  territories:
+  - España
+  years:
+  - 2025
+  mode: routing
+- id: census-03
+  question: Habitantes de Cataluña según el censo en 2023
+  domain: census
+  territories:
+  - Cataluña
+  years:
+  - 2023
+  mode: routing
+- id: dwellings-01
+  question: ¿Cuántas viviendas principales había en Andalucía según el censo?
+  domain: dwellings
+  territories:
+  - Andalucía
+  years: []
+  mode: contract
+- id: dwellings-02
+  question: Viviendas en España según el censo
+  domain: dwellings
+  territories:
+  - España
+  years: []
+  mode: routing
+- id: dwellings-03
+  question: Viviendas vacías en Andalucía según el censo
+  domain: dwellings
+  territories:
+  - Andalucía
+  years: []
+  mode: routing
+- id: dwellings-04
+  question: Viviendas secundarias en Andalucía según el censo de 2011
+  domain: dwellings
+  territories:
+  - Andalucía
+  years:
+  - 2011
+  mode: routing
+- id: urban-01
+  question: ¿Cuántos habitantes tiene la ciudad de Madrid en 2025?
+  domain: urban
+  territories:
+  - Madrid
+  years:
+  - 2025
+  mode: contract
+- id: urban-02
+  question: Habitantes de la ciudad de Barcelona en 2024
+  domain: urban
+  territories:
+  - Barcelona
+  years:
+  - 2024
+  mode: routing
+- id: urban-03
+  question: Población de la ciudad de Sevilla en 2025
+  domain: urban
+  territories:
+  - Sevilla
+  years:
+  - 2025
+  mode: routing
+- id: urban-04
+  question: Compara la población de la ciudad de Madrid y de Barcelona en 2025
+  domain: urban
+  territories:
+  - Madrid
+  - Barcelona
+  years:
+  - 2025
+  mode: routing
 - id: rent-01
   question: ¿Cuánto ha subido el alquiler en España?
   domain: rent

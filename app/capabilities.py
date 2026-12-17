@@ -13,9 +13,10 @@ class Capability(BaseModel):
     domain: Domain
     operation: Literal["IPC", "EPA", "ECP", "IPV", "EAES", "DPOP", "IPVA", "IRAV", "HPT", "ETDP",
                       "CNTR2010", "CRE", "IPCA",
-                      "EOH", "FR", "MNPN", "MNPD", "TM", "IDB", "PROP", "PROH"]
+                      "EOH", "FR", "MNPN", "MNPD", "TM", "IDB", "PROP", "PROH",
+                      "CENSOP", "CENSOPV", "UA"]
     table: str = Field(pattern=r"^\d+$")
-    level: Literal["national", "regional", "province", "municipality"]
+    level: Literal["national", "regional", "province", "municipality", "city"]
     frequency: Frequency
     unit: Literal["Tasas", "Personas", "Euros", "Índice", "Hipotecas", "Vivienda",
                   "Viajeros", "Pernoctaciones", "Nacimientos", "Años",
@@ -100,19 +101,29 @@ def _required_filters(plan: QueryPlan) -> dict[str, str]:
         "vegetative": {},
         "projection": {"Sexo": "Total", "Edad": "Todas las edades"},
         "households": {"Tamaño del hogar": "Total"},
+        # Censo de población (CENSOP 67988): solo el total por sexo; el
+        # desglose por sexo no tiene contrato en esta fase.
+        "census": {"Sexo": "Total"},
+        # Censo de viviendas (CENSOPV 3457): el total por defecto; el tipo
+        # de vivienda llega como desglose verificado del plan.
+        "dwellings": {"Tipo de vivienda": "Total viviendas"},
+        # Indicadores urbanos (UA 69301): solo la población residente
+        # total; el resto de indicadores de la tabla no tiene contrato.
+        "urban": {"Indicadores": "Población residente (Personas)", "Sexo": "Total"},
     }
     return {**defaults[plan.indicator], **requested}
 
 
 def resolve_plan(plan: QueryPlan) -> ResolvedQuery:
-    from .recipes import MUNICIPALITIES, REGIONS, Unresolved
+    from .recipes import CITIES, MUNICIPALITIES, REGIONS, Unresolved
 
     # El nivel territorial debe corresponder a la clase de territorio: un
     # municipio no vale como comunidad ni viceversa. Sin esta guarda, una
     # capacidad regional sin lista de territorios aceptaría cualquier nombre.
     # España va siempre a nivel nacional aunque el plan sea regional.
     kinds = {"national": {"España"}, "regional": set(REGIONS.values()) - {"España"},
-             "province": None, "municipality": set(MUNICIPALITIES.values())}
+             "province": None, "municipality": set(MUNICIPALITIES.values()),
+             "city": set(CITIES.values())}
     for territory in plan.territories:
         level = "national" if territory == "España" else plan.territorial_level
         allowed = kinds[level]

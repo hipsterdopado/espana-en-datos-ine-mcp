@@ -1,6 +1,6 @@
 # España en datos V2 · Capacidades verificadas
 
-Fases 0 y 1, con consultas al MCP oficial el 10 de diciembre de 2026 (Fase 0) y el 15 de diciembre de 2026 (Fase 1), y Fase 3a (PIB e IPCA), con consultas el 15 de diciembre de 2026. **Candidata** significa que el MCP devolvió observaciones con esos filtros y que la capacidad puede pasar al diseño del planificador. La aplicación ofrece siete recetas totales. Los desgloses siguientes están en el registro de descubrimiento.
+Fases 0 y 1, con consultas al MCP oficial el 10 de diciembre de 2026 (Fase 0) y el 15 de diciembre de 2026 (Fase 1), y Fase 3a (PIB e IPCA), con consultas el 15 de diciembre de 2026, y Fase 5 (censos, viviendas del censo e indicadores urbanos), con consultas el 15 de diciembre de 2026. **Candidata** significa que el MCP devolvió observaciones con esos filtros y que la capacidad puede pasar al diseño del planificador. La aplicación ofrece diez recetas totales. Los desgloses siguientes están en el registro de descubrimiento.
 
 ## Matriz por dominio
 
@@ -46,6 +46,17 @@ grabación de evidencia de 83 a **90 casos**. Detalle en
 base, verificador de rankings y multi-indicador, gráficos y CSV en Telegram,
 y las proyecciones oficiales PROP/PROH como única excepción a la guarda de
 años futuros.
+| Censo | Población según el censo, personas | España y comunidades, anual (2021–2026) | Total en España y Andalucía | Candidata. No mezclar con la Estadística Continua de Población (ECP). El desglose por sexo no tiene contrato. [67988](https://www.ine.es/jaxiT3/Tabla.htm?t=67988) |
+| Viviendas del censo | Viviendas, recuento | España y comunidades, anual | Total en España y Andalucía; los seis tipos de vivienda en Andalucía | Candidata. Solo hay datos del censo de 2011. [3457](https://www.ine.es/jaxiT3/Tabla.htm?t=3457) |
+| Indicadores urbanos | Población residente, personas | Ciudad, anual (2010–2025) | Total en Madrid, Barcelona, Sevilla y Valencia | Candidata. Ámbito NAC-MUN (113 ciudades); Ronda no figura entre ellas. Solo la población residente total tiene contrato. [69301](https://www.ine.es/jaxiT3/Tabla.htm?t=69301) |
+
+## Fase 5: censos, viviendas del censo e indicadores urbanos
+
+El registro pasa de 75 a **86 capacidades** (24 dominios, 24 operaciones, 36 tablas) y la
+grabación de evidencia de 90 a **110 casos**. Detalle en
+[docs/fase-5.md](fase-5.md): población según el censo (CENSOP), viviendas del
+censo de 2011 (CENSOPV) con seis tipos de vivienda, y población residente en
+cuatro ciudades verificadas de Indicadores Urbanos (UA).
 
 ## Límites confirmados
 
@@ -71,7 +82,7 @@ años futuros.
 
 El registro de aplicación versionado contiene tablas, etiquetas exactas, unidad, frecuencia, nivel, sinónimos, territorios probados y controles de compatibilidad. La grabación de evaluación conserva las cinco llamadas con parámetros y respuestas, la fecha, los pares `FK_Variable:Id`, la URL y las observaciones por caso. Los identificadores de extracción se construyen exclusivamente con los valores devueltos en la cuarta llamada; no se guardan ni se inventan en el plan. [Registro](../app/capabilities.json) · [Grabación oficial](../evals/capabilities-evidence.json.gz)
 
-Los **33 casos** devolvieron una serie cada uno, con **1–11 observaciones** de los últimos seis periodos solicitados. El recorrido completo tardó entre **3,2 y 35,5 segundos** en esta ejecución, con los mayores tiempos en consultas EPA. La muestra EPA llega a 2025 y la de salarios a 2024. La muestra de PIB trimestral llega a T3 2026, la de IPCA a noviembre de 2026 y la de PIB per cápita a 2025. Las demás fechas y estados precisos están en la grabación. Estos tiempos describen la ejecución observada, con tres consultas concurrentes.
+Los **110 casos** devolvieron una serie cada uno (90 del main con las Fases 1–4 y 20 nuevos de la Fase 5: 7 de cobertura de capacidades base sin caso y 13 de los dominios nuevos —censos, viviendas del censo e indicadores urbanos—), con **1–11 observaciones** de los últimos seis periodos solicitados, salvo las capacidades de un solo periodo (viviendas del censo, solo 2011) y los ejemplos de un solo año. El recorrido completo tardó entre **3,2 y 35,5 segundos** en la ejecución de la base, con los mayores tiempos en consultas EPA. La muestra EPA llega a 2025 y la de salarios a 2024. La muestra de PIB trimestral llega a T3 2026, la de IPCA a noviembre de 2026 y la de PIB per cápita a 2025. Las demás fechas y estados precisos están en la grabación. Estos tiempos describen la ejecución observada, con tres consultas concurrentes.
 
 ```sh
 python -m pytest -q
