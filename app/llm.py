@@ -303,6 +303,14 @@ async def _cloudflare_intent(question, previous_plan):
             )
         else:
             LOGGER.warning("Workers AI planner fallback: %s", type(exc).__name__)
+        # Un rechazo de validación (combinación no verificada, territorio no
+        # reconocido, sin JSON) no es que el planificador no esté disponible:
+        # es que no pudo interpretar la pregunta. Decirlo tal cual, para no
+        # culpar a la disponibilidad cuando el problema es la pregunta.
+        if isinstance(exc, ValueError) or (
+                isinstance(exc, Unresolved) and exc.status == "unsupported"):
+            return None, ["El planificador no pudo interpretar la pregunta. "
+                          "Se mantiene el modo determinista."]
         return None, ["El planificador LLM no está disponible. Se mantiene el modo determinista."]
 
 

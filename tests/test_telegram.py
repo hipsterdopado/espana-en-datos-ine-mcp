@@ -140,6 +140,8 @@ def test_start_returns_help(sent):
     assert sent[0][0] == 123
     assert sent[0][1].startswith("Hola, soy España en datos.")
     assert "población de España en 2025" in sent[0][1]
+    assert "Estoy en pruebas" in sent[0][1]
+    assert "repite la pregunta" in sent[0][1]
 
 
 def test_normal_question_returns_answer_with_source(monkeypatch, sent):
