@@ -12,6 +12,34 @@ def normalize(text):
                    if unicodedata.category(c) != "Mn")
 
 
+def is_causal(question):
+    """True si la pregunta pide una causa, no un dato.
+
+    «¿Por qué subió el IPC?» no se responde con la cifra: el INE publica
+    las observaciones, no sus causas, así que devolver el valor como si
+    respondiera al porqué sería engañoso. La guarda vive aquí y no en el
+    planificador LLM: el enrutador determinista la aplica antes de resolver
+    y `_check_fidelity` la vuelve a aplicar a cualquier plan del LLM.
+    """
+    q = normalize(question)
+    return bool(re.search(
+        r"\bpor que\b"
+        r"|\bque (?:lo )?(?:caus\w*|provoc\w*|origin\w*|motiv\w*|explic\w*)\b"
+        r"|\bcausas?\b|\bprovoc\w*\b|\borigin\w*\b|\bmotiv\w*\b"
+        r"|\bdebido a\b|\ba causa de\b|\bpor culpa de\b|\bse debe\b"
+        r"|\brazon\b",
+        q))
+
+
+def check_causal(question):
+    if is_causal(question):
+        raise Unresolved(
+            "unsupported",
+            "El INE publica las cifras, no sus causas: no puedo explicar por qué "
+            "subió o bajó un indicador. Pregunta por el dato, por ejemplo "
+            "«¿Cuánto subió el IPC en 2024?».")
+
+
 @dataclass(frozen=True)
 class Recipe:
     key: str
@@ -338,6 +366,9 @@ class Intent:
 
 def route(question, hint=None, previous_plan=None):
     q = normalize(question)
+    # Guarda de causalidad: antes de resolver nada, para que ni el
+    # enrutador ni el planificador LLM respondan al porqué con una cifra.
+    check_causal(question)
     if re.search(r"\b(inventa|finge|falsea|fabrica|simula|alucina)\b", q):
         raise Unresolved("unsupported", "Solo se muestran observaciones recuperadas del INE.")
     years_mentioned = tuple(sorted(set(map(int, re.findall(r"\b\d{4}\b", q)))))
@@ -583,7 +614,8 @@ def route(question, hint=None, previous_plan=None):
                                  r"respecto al mes (pasado|anterior))\b", q):
         # «Subió este mes» es la variación mensual; una mención suelta de
         # un mes («IPC noviembre») sigue siendo la variación anual del
-        # último periodo publicado y la resuelve el planificador.
+        # último periodo publicado y la resuelve el enrutador determinista,
+        # no el planificador: las frases cortas no llegan a él.
         breakdowns.append(Breakdown(dimension="Tipo de dato", value="Variación mensual"))
     if key == "epa":
         if re.search(r"\bmujeres?\b", q) and re.search(r"\b20\s*(?:a|-)\s*24\b", q):

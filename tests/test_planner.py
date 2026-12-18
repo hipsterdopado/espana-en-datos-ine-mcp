@@ -147,10 +147,46 @@ def test_verified_capabilities_resolve_before_mcp(question, capabilities, table,
     "Turistas internacionales en Galicia",
     "Saldo vegetativo en España y Madrid",
     "Esperanza de vida en España y Madrid",
+    # Guarda de causalidad: el INE publica las cifras, no sus causas;
+    # responder con el valor sería contestar al porqué con un dato.
+    "¿Por qué subió el IPC?",
+    "¿Por qué subió el paro?",
+    "¿Por qué hay tanto paro en Andalucía?",
+    "¿Qué causó la subida del PIB?",
+    "¿A qué se debe la subida del IPC?",
+    "¿Cuál es la causa del aumento del paro?",
+    "¿Qué provocó la caída del PIB?",
 ])
 def test_unverified_or_ambiguous_plans_are_rejected(question):
     with pytest.raises(Unresolved):
         route(question)
+
+
+def test_causal_questions_are_unsupported_not_ambiguous():
+    # La guarda devuelve «unsupported» con un mensaje que no fabrica
+    # causas y orienta a preguntar por el dato.
+    for question in ("¿Por qué subió el IPC?", "¿Qué causó la subida del PIB?"):
+        with pytest.raises(Unresolved) as excinfo:
+            route(question)
+        assert excinfo.value.status == "unsupported"
+        assert "causas" in str(excinfo.value)
+    # Control positivo: la misma cifra sin el porqué sigue resolviendo.
+    assert route("¿Cuánto subió el IPC en 2024?").recipe.key == "ipc"
+
+
+def test_causal_question_rejected_even_with_llm_plan():
+    # El planificador LLM no pasa por `route()`: `_check_fidelity` aplica
+    # la misma guarda para que un plan válido no responda al porqué.
+    from app.llm import _check_fidelity
+    from app.models import PeriodSelection
+
+    plan = QueryPlan(indicator="ipc", territories=("España",),
+                     territorial_level="national",
+                     period=PeriodSelection(years=(2024,), count=1),
+                     analyses=("latest", "series"))
+    with pytest.raises(ValueError, match="causa"):
+        _check_fidelity(plan, "¿Por qué subió el IPC?")
+    _check_fidelity(plan, "¿Cuánto subió el IPC en 2024?")
 
 
 def test_models_are_strict_and_claim_verdict_is_typed():

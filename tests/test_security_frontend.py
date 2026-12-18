@@ -39,6 +39,17 @@ def test_frontend_has_modes_plan_editor_exports_and_accessibility():
     assert "window.print()" in script and "plan_override" in script
 
 
+def test_chart_aria_description_uses_real_values():
+    # La descripción accesible que ECharts genera por defecto incluye el
+    # índice de la categoría en el eje X: para un solo periodo decía
+    # «the data for 2026-01-01 is 0, 33822» aunque el valor fuera 33.822.
+    # `draw()` fija una descripción explícita con los valores reales, que
+    # ECharts usa en vez de generar la suya.
+    script = (ROOT / "frontend/app.js").read_text(encoding="utf-8")
+    assert "label: { description }" in script
+    assert "const description = `${result.chart.title}. ${result.answer}`" in script
+
+
 def test_repository_contains_no_common_secret_assignments():
     files = [*ROOT.glob("app/*.py"), *ROOT.glob("frontend/*.js"), ROOT / ".env.example"]
     content = "\n".join(path.read_text(encoding="utf-8") for path in files)

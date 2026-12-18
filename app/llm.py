@@ -204,8 +204,12 @@ def _parse_plan(text):
 
 def _check_fidelity(plan, question):
     """Guardas deterministas: el plan no puede inventar territorio ni años."""
-    from .recipes import PROJECTION_RANGE, is_projection
+    from .recipes import PROJECTION_RANGE, is_causal, is_projection
 
+    # La guarda de causalidad también aquí: el planificador LLM no pasa
+    # por `route()`, así que sin esto respondería al porqué con una cifra.
+    if is_causal(question):
+        raise ValueError("La pregunta pide una causa, no un dato del INE.")
     q = normalize(question)
     known = set(REGIONS.values()) | set(PROVINCES.values()) | set(MUNICIPALITIES.values()) | set(CITIES.values())
     aliases = sorted(set(REGIONS) | set(PROVINCES) | set(MUNICIPALITIES) | set(CITIES), key=len, reverse=True)
