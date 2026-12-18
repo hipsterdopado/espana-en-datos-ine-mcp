@@ -41,8 +41,8 @@ Convierte la pregunta del usuario en un plan JSON. No des cifras ni explicacione
 
 Indicadores posibles (campo "indicator"):
 - "ipc": variación anual del IPC / inflación. Desgloses verificados: IPC de alimentos
-  en cualquier comunidad autónoma; variación mensual del IPC en España y en
-  cualquier comunidad; IPC anual de cualquier provincia.
+  en España, en cualquier comunidad autónoma y en cualquier provincia; variación
+  mensual del IPC en España y en cualquier comunidad; IPC anual de cualquier provincia.
 - "epa": tasa de paro. Desgloses verificados: menores de 25 años (España y Andalucía);
   mujeres de 20 a 24 años en Andalucía; mujeres y hombres (total).
 - "population": población residente. Desgloses verificados: mujeres de 25 años en Madrid;
@@ -144,7 +144,8 @@ Reglas:
   "Castilla y León", "Castilla-La Mancha", "Cataluña", "Comunitat Valenciana",
   "Extremadura", "Galicia", "Madrid", "Murcia", "Navarra", "País Vasco", "La Rioja"],
   con "territorial_level": "regional" y "ranking": true.
-- "period.years": solo años mencionados en la pregunta, ordenados. Sin año: [] y "count": 1
+- "period.years": solo años mencionados en la pregunta, ordenados (en un seguimiento,
+  los años se heredan del plan anterior). Sin año: [] y "count": 1
   (6 si pide evolución o tendencia). "open_range": true solo si dice "desde <año>".
   "period.date_range": ["AAAA-MM-DD", "AAAA-MM-DD"] solo para rangos con meses
   («entre marzo y junio de 2024», «desde marzo de 2020»); en ese caso "years": [].
@@ -156,6 +157,20 @@ Reglas:
   vivienda o salarios: esos indicadores no tienen futuro verificado.
 - "analyses": subconjunto de ["latest", "series", "absolute_change", "percentage_change",
   "percentage_points", "mean", "maximum", "minimum", "ranking", "base_100"].
+- Territorio por defecto: si la pregunta no menciona ningún territorio, usa ["España"]
+  con "territorial_level": "national". Todos los datos son de España y la media
+  nacional es el ámbito por defecto; la respuesta siempre indica que el dato es de
+  España. Nunca sustituyas un territorio mencionado por España: si el usuario
+  mencionó un territorio y el indicador no se publica para él (p. ej. IPC por
+  municipio), no inventes otro territorio; devuelve {"indicator": "unknown"} y el
+  sistema le preguntará por el ámbito más cercano.
+- Seguimientos: si hay un plan anterior (contexto de seguimiento) y la pregunta es
+  un seguimiento —solo un territorio («Madrid», «¿y en Andalucía?»), un año o un
+  periodo («¿y el mes pasado?»)—, adapta el plan anterior cambiando solo lo
+  mencionado y heredando el resto (indicador, desgloses, periodo). Los años y el
+  territorio no mencionados se heredan del plan anterior solo en ese caso. Si la
+  pregunta es nueva y no tiene nada que ver con el plan anterior, ignora el plan
+  anterior y planifica desde cero.
 - No sustituyas un territorio no válido (municipio no verificado, barrio, otra provincia) por España ni por
   una comunidad: en ese caso, y si el indicador no es inequívoco o pide predicciones,
   devuelve {"indicator": "unknown"}.
@@ -202,9 +217,17 @@ def _parse_plan(text):
     return QueryPlan.model_validate(data)
 
 
-def _check_fidelity(plan, question):
-    """Guardas deterministas: el plan no puede inventar territorio ni años."""
-    from .recipes import PROJECTION_RANGE, is_causal, is_projection
+def _check_fidelity(plan, question, previous_plan=None):
+    """Guardas deterministas: el plan no puede inventar territorio ni años.
+
+    España por defecto está permitida: si la pregunta no menciona ningún
+    territorio, el plan puede proponer España (la media nacional). Lo que
+    sigue prohibido es sustituir un territorio mencionado por España.
+    En un seguimiento, los campos no mencionados se heredan del plan
+    anterior (mismo indicador): territorio, años y rango.
+    """
+    from .recipes import (PROJECTION_RANGE, is_causal, is_projection,
+                          looks_like_followup, mentioned_territory_values)
 
     # La guarda de causalidad también aquí: el planificador LLM no pasa
     # por `route()`, así que sin esto respondería al porqué con una cifra.
@@ -212,25 +235,30 @@ def _check_fidelity(plan, question):
         raise ValueError("La pregunta pide una causa, no un dato del INE.")
     q = normalize(question)
     known = set(REGIONS.values()) | set(PROVINCES.values()) | set(MUNICIPALITIES.values()) | set(CITIES.values())
-    aliases = sorted(set(REGIONS) | set(PROVINCES) | set(MUNICIPALITIES) | set(CITIES), key=len, reverse=True)
-    mentioned = set()
-    for m in re.finditer(r"\b(?:" + "|".join(re.escape(a) for a in aliases) + r")\b", q):
-        # Un alias puede estar en varios mapas con distinto valor
-        # («rioja»: La Rioja como comunidad, Rioja, La como provincia;
-        # «madrid»: Madrid como comunidad y como municipio; «valencia»:
-        # Valencia/València como provincia, València como ciudad).
-        mentioned.update(v for v in (REGIONS.get(m.group()), PROVINCES.get(m.group()), MUNICIPALITIES.get(m.group()), CITIES.get(m.group())) if v)
+    mentioned = mentioned_territory_values(question)
+    # Herencia solo en seguimientos del mismo indicador: una pregunta
+    # nueva sin territorio cae a España por defecto, no al territorio
+    # del plan anterior.
+    inherits = (previous_plan is not None and plan.indicator == previous_plan.indicator
+                and looks_like_followup(question))
+    allowed_territories = set(mentioned)
+    allowed_years = {int(y) for y in re.findall(r"\b\d{4}\b", q)}
+    if inherits:
+        allowed_territories |= set(previous_plan.territories)
+        allowed_years |= set(previous_plan.period.years)
+        if previous_plan.period.date_range is not None:
+            allowed_years |= {int(previous_plan.period.date_range[0][:4]),
+                              int(previous_plan.period.date_range[1][:4])}
     for territory in plan.territories:
         if territory not in known:
             raise ValueError(f"Territorio no reconocido: {territory}")
-        if territory != "España" and territory not in mentioned:
+        if territory != "España" and territory not in allowed_territories:
             raise ValueError("El plan añade un territorio no mencionado.")
     if plan.territories == ("España",) and mentioned - {"España"}:
         raise ValueError("El plan sustituye el territorio mencionado por España.")
-    years_in_question = {int(y) for y in re.findall(r"\b\d{4}\b", q)}
     current_year = datetime.now(UTC).year
     for year in plan.period.years:
-        if year not in years_in_question:
+        if year not in allowed_years:
             raise ValueError("El plan incluye un año no mencionado.")
         if year > current_year and not is_projection(plan.indicator):
             raise ValueError("El plan incluye un año futuro.")
@@ -240,18 +268,25 @@ def _check_fidelity(plan, question):
                 raise ValueError("El plan incluye un año fuera del horizonte de la proyección.")
     if plan.period.date_range is not None:
         start, end = plan.period.date_range
-        if int(start[:4]) not in years_in_question:
+        # Un seguimiento puede desplazar el periodo un mes o un año
+        # («¿y el mes pasado?»): se admiten el año actual y el anterior.
+        range_years = set(allowed_years)
+        if inherits:
+            range_years |= {current_year, current_year - 1}
+        if int(start[:4]) not in range_years:
             raise ValueError("El rango incluye un año no mencionado.")
-        if int(end[:4]) not in years_in_question and not (
+        if int(end[:4]) not in range_years and not (
                 plan.period.open_range and int(end[:4]) == current_year):
             raise ValueError("El rango incluye un año no mencionado.")
     if plan.period.open_range and not re.search(r"\bdesde (?:\d{4}|[a-z]+ de \d{4})\b", q):
-        raise ValueError("Intervalo abierto sin «desde <año>» en la pregunta.")
+        if not (inherits and previous_plan.period.open_range
+                and plan.period.years == previous_plan.period.years):
+            raise ValueError("Intervalo abierto sin «desde <año>» en la pregunta.")
     if plan.period.count > 12:
         raise ValueError("El plan pide demasiados periodos.")
 
 
-async def _cloudflare_intent(question, previous_plan):
+async def _cloudflare_intent(question, previous_plan, attempted=None):
     account_id = os.getenv("CLOUDFLARE_ACCOUNT_ID", "").strip()
     token = os.getenv("CLOUDFLARE_API_TOKEN", "").strip()
     model = os.getenv("CLOUDFLARE_AI_MODEL", "").strip() or DEFAULT_CLOUDFLARE_MODEL
@@ -259,9 +294,13 @@ async def _cloudflare_intent(question, previous_plan):
         return None, ["Planificador Workers AI sin configurar. El modo determinista sigue disponible."]
     if not _ACCOUNT_ID.fullmatch(account_id) or not _MODEL_ID.fullmatch(model):
         return None, ["Planificador Workers AI mal configurado. El modo determinista sigue disponible."]
-    user = question
+    # El planificador necesita saber qué día es hoy para resolver
+    # «el mes pasado», «este año» o «últimos periodos».
+    today = datetime.now(UTC).date().isoformat()
+    user = f"Fecha actual: {today}.\n\nPregunta: {question}"
     if previous_plan is not None:
         user += "\n\nPlan anterior validado (contexto de seguimiento): " + previous_plan.model_dump_json()
+    plan = None
     try:
         async with httpx.AsyncClient(timeout=_timeout()) as client:
             response = await client.post(
@@ -285,9 +324,15 @@ async def _cloudflare_intent(question, previous_plan):
         plan = _parse_plan(_extract_text(response.json()))
         if plan is None:
             return None, []
-        _check_fidelity(plan, question)
+        _check_fidelity(plan, question, previous_plan)
         return intent_from_plan(plan), []
     except (httpx.HTTPError, ValidationError, Unresolved, ValueError, KeyError, TypeError) as exc:
+        if isinstance(exc, Unresolved) and plan is not None and attempted is not None:
+            # El plan es concreto pero la combinación no está verificada:
+            # el llamador puede preguntar por el ámbito más cercano en
+            # vez de la respuesta genérica. Los fallos de fidelidad
+            # (ValueError: territorio o año inventado) no llegan aquí.
+            attempted.append(plan)
         # Sin registrar la pregunta, la respuesta ni credenciales: solo el
         # tipo de error y, para fallos de validación, el motivo fijo (p. ej.
         # territorio no reconocido, año no mencionado, sin JSON). Unresolved
@@ -348,16 +393,19 @@ async def _gemini_intent(question, previous_plan):
         return None, ["Gemini no está disponible. Prueba con un indicador del modo guiado."]
 
 
-async def resolve_ambiguous(question, previous_plan=None):
+async def resolve_ambiguous(question, previous_plan=None, attempted=None):
     """Intenta resolver con el LLM una consulta que el enrutador no resolvió.
 
     Devuelve ``(intent, warnings)``; ``intent`` es ``None`` si no hay LLM
     configurado o si cualquier paso falla, para que el llamador mantenga
-    la respuesta determinista original.
+    la respuesta determinista original. ``attempted`` es una lista
+    opcional donde se añade el plan concreto que el LLM propuso cuando
+    la validación determinista lo rechazó por cobertura; el llamador
+    puede preguntar por el ámbito más cercano.
     """
     provider = os.getenv("LLM_PROVIDER", "none").strip().lower()
     if provider == "cloudflare":
-        return await _cloudflare_intent(question, previous_plan)
+        return await _cloudflare_intent(question, previous_plan, attempted)
     if provider == "gemini":
         return await _gemini_intent(question, previous_plan)
     return None, []

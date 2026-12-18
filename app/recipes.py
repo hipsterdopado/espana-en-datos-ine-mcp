@@ -307,14 +307,176 @@ def _format_date_range(start, end, open_range=False):
     return f"{names[start_month]} de {start_year} a {names[end_month]} de {end_year}"
 
 
+def mentioned_territory_values(question):
+    """Valores oficiales de territorio mencionados en la pregunta.
+
+    La misma lógica que usa la guarda de fidelidad del planificador:
+    alias normalizados de comunidades, provincias, municipios y
+    ciudades. Un alias puede resolver a varios valores («madrid» es
+    comunidad y municipio; «rioja», comunidad y provincia).
+    """
+    q = normalize(question)
+    aliases = sorted(set(REGIONS) | set(PROVINCES) | set(MUNICIPALITIES) | set(CITIES),
+                     key=len, reverse=True)
+    mentioned = set()
+    for m in re.finditer(r"\b(?:" + "|".join(re.escape(a) for a in aliases) + r")\b", q):
+        mentioned.update(v for v in (REGIONS.get(m.group()), PROVINCES.get(m.group()),
+                                     MUNICIPALITIES.get(m.group()), CITIES.get(m.group())) if v)
+    return mentioned
+
+
+def looks_like_followup(question):
+    """True si la pregunta parece continuar el plan anterior.
+
+    Es una regla estructural, no por frase: empieza por «y», es un
+    fragmento corto (un territorio, un año, un mes, «el mes pasado»),
+    o lleva una marca de seguimiento («también», «además», «ahora»,
+    «compara», «ranking», «base 100»). Una pregunta completa («¿Cuánto
+    ha subido la cesta de la compra en 2024?») no es un seguimiento
+    aunque mencione un año: es una pregunta nueva y no debe heredar el
+    territorio del plan anterior. Sin nada de eso, es una pregunta
+    nueva y el planificador LLM decide con el plan anterior como
+    contexto.
+    """
+    q = normalize(question)
+    words = q.split()
+    if q.startswith("y ") or q == "y":
+        return True
+    if re.search(r"\b(tambien|ademas|ahora|compara|ranking|base 100|indice 100|"
+                 r"frente a|con)\b", q):
+        return True
+    if len(words) <= 4 and mentioned_territory_values(q):
+        return True
+    if len(words) <= 4 and re.search(r"\b\d{4}\b", q):
+        return True
+    if len(words) <= 4 and re.search(rf"\b(?:{MONTH_PATTERN})\b", q):
+        return True
+    if len(words) <= 5 and re.search(r"\b(pasado|anterior|ultim[oa]s?)\b", q):
+        return True
+    return False
+
+
+# Cadena de ámbitos para ofrecer el más cercano cuando el indicador no
+# se publica en el territorio pedido: municipio -> provincia -> comunidad
+# -> España. Solo los diez municipios verificados y las cuatro ciudades.
+MUNICIPALITY_PROVINCE = {
+    "Ronda": "Málaga", "Madrid": "Madrid", "Marbella": "Málaga", "Sevilla": "Sevilla",
+    "Málaga": "Málaga", "Barcelona": "Barcelona", "Zaragoza": "Zaragoza",
+    "Vitoria-Gasteiz": "Araba/Álava", "Arriate": "Málaga", "Murcia": "Murcia",
+}
+PROVINCE_REGION = {
+    "Albacete": "Castilla-La Mancha", "Alicante/Alacant": "Comunitat Valenciana",
+    "Almería": "Andalucía", "Araba/Álava": "País Vasco", "Asturias": "Asturias",
+    "Ávila": "Castilla y León", "Badajoz": "Extremadura", "Balears, Illes": "Balears, Illes",
+    "Barcelona": "Cataluña", "Bizkaia": "País Vasco", "Burgos": "Castilla y León",
+    "Cáceres": "Extremadura", "Cádiz": "Andalucía", "Cantabria": "Cantabria",
+    "Castellón/Castelló": "Comunitat Valenciana", "Ciudad Real": "Castilla-La Mancha",
+    "Córdoba": "Andalucía", "Coruña, A": "Galicia", "Cuenca": "Castilla-La Mancha",
+    "Gipuzkoa": "País Vasco", "Girona": "Cataluña", "Granada": "Andalucía",
+    "Guadalajara": "Castilla-La Mancha", "Huelva": "Andalucía", "Huesca": "Aragón",
+    "Jaén": "Andalucía", "León": "Castilla y León", "Lleida": "Cataluña",
+    "Lugo": "Galicia", "Madrid": "Madrid", "Málaga": "Andalucía", "Murcia": "Murcia",
+    "Navarra": "Navarra", "Ourense": "Galicia", "Palencia": "Castilla y León",
+    "Palmas, Las": "Canarias", "Pontevedra": "Galicia", "Rioja, La": "La Rioja",
+    "Salamanca": "Castilla y León", "Santa Cruz de Tenerife": "Canarias",
+    "Segovia": "Castilla y León", "Sevilla": "Andalucía", "Soria": "Castilla y León",
+    "Tarragona": "Cataluña", "Teruel": "Aragón", "Toledo": "Castilla-La Mancha",
+    "Valencia/València": "Comunitat Valenciana", "Valladolid": "Castilla y León",
+    "Zamora": "Castilla y León", "Zaragoza": "Aragón", "Ceuta": "Ceuta", "Melilla": "Melilla",
+}
+CITY_PROVINCE = {"Madrid": "Madrid", "Barcelona": "Barcelona", "Sevilla": "Sevilla",
+                "València": "Valencia/València"}
+
+
+def nearest_scopes(plan):
+    """Ámbitos más cercanos con el indicador del plan, de cerca a lejos.
+
+    Solo para planes de un territorio cuyo nivel no cubre el indicador
+    (p. ej. IPC por municipio): sube por la cadena municipio -> provincia
+    -> comunidad -> España y se queda con los ámbitos que sí tienen
+    capacidad verificada para ese indicador y desglose. Sin candidatos,
+    devuelve [].
+    """
+    from .capabilities import resolve_plan
+
+    if len(plan.territories) != 1:
+        return []
+    territory = plan.territories[0]
+    if territory == "España":
+        return []
+    chain = []
+    if plan.territorial_level == "municipality":
+        province = MUNICIPALITY_PROVINCE.get(territory)
+        if province:
+            chain.append((province, "province"))
+            region = PROVINCE_REGION.get(province)
+            if region:
+                chain.append((region, "regional"))
+    elif plan.territorial_level == "province":
+        region = PROVINCE_REGION.get(territory)
+        if region:
+            chain.append((region, "regional"))
+    elif plan.territorial_level == "city":
+        province = CITY_PROVINCE.get(territory)
+        if province:
+            chain.append((province, "province"))
+            region = PROVINCE_REGION.get(province)
+            if region:
+                chain.append((region, "regional"))
+    chain.append(("España", "national"))
+    scopes = []
+    for name, level in chain:
+        candidate = plan.model_copy(update={"territories": (name,),
+                                            "territorial_level": level})
+        try:
+            resolve_plan(candidate)
+        except Unresolved:
+            continue
+        scopes.append(candidate)
+    return scopes
+
+
+def nearest_question(plan):
+    """Pregunta por el ámbito más cercano, o None si no hay ninguno.
+
+    Devuelve (texto, plan_pendiente): el texto pregunta por los ámbitos
+    que sí tienen el indicador y el plan pendiente es el plan intentado,
+    para que el seguimiento («Málaga») lo complete sin repetir la
+    pregunta. Nunca se responde con otro territorio sin avisar del cambio.
+    """
+    scopes = nearest_scopes(plan)
+    if not scopes:
+        return None
+    recipe = next(r for r in RECIPES if r.key == plan.indicator)
+    if any(item.dimension == "Grupos ECOICOP ver.2" and "Alimentos" in item.value
+           for item in plan.breakdowns):
+        label = "IPC de alimentos"
+    else:
+        label = recipe.indicator
+    level_word = {"municipality": "municipio", "province": "provincia",
+                  "city": "ciudad", "regional": "comunidad autónoma"}.get(
+                      plan.territorial_level, "territorio")
+    options = [f"la provincia de {scope.territories[0]}"
+               if scope.territorial_level == "province" else scope.territories[0]
+               for scope in scopes]
+    joined = options[0] if len(options) == 1 else (
+        ", ".join(options[:-1]) + " o " + options[-1])
+    return (f"{label} no se publica por {level_word}. ¿Te vale {joined}?", plan)
+
+
 def is_projection(key):
     return key in PROJECTION_DOMAINS
 
 
 class Unresolved(ValueError):
-    def __init__(self, status, message):
+    def __init__(self, status, message, plan=None):
         super().__init__(message)
         self.status = status
+        # Plan intentado cuando el fallo es de cobertura: el llamador
+        # puede ofrecer el ámbito más cercano en vez de la respuesta
+        # genérica («¿Te vale la provincia de Málaga, Andalucía o
+        # España?»). None cuando no hay plan (pregunta sin indicador).
+        self.plan = plan
 
 
 @dataclass(frozen=True)
@@ -403,12 +565,31 @@ def route(question, hint=None, previous_plan=None):
         matches = [r for r in matches if r.key == "employed"]
     if re.search(r"\bvegetativo\b", q) and any(r.key == "vegetative" for r in matches):
         matches = [r for r in matches if r.key == "vegetative"]
-    if not matches and previous_plan is not None:
+    if not matches and previous_plan is not None and looks_like_followup(question):
         if re.search(r"\b(mujeres?|hombres?|sexo|edad)\b", q):
             raise Unresolved("unsupported", "Ese cambio de desglose no está verificado; se conserva el plan anterior.")
         recipe = next(r for r in RECIPES if r.key == previous_plan.indicator)
-        territory_names = "|".join(re.escape(alias) for alias in sorted(REGIONS, key=len, reverse=True))
-        found = tuple(dict.fromkeys(REGIONS[m.group()] for m in re.finditer(rf"\b(?:{territory_names})\b", q)))
+        # Territorio del seguimiento: municipios explícitos o sin
+        # «municipio» si solo son municipio, provincias en modo
+        # provincial, comunidades en el resto, y provincias como
+        # alternativa cuando no hay comunidad: el bot mismo ofrece «la
+        # provincia de Málaga» al preguntar por el ámbito, así que la
+        # respuesta («Málaga») tiene que valer sin la palabra «provincia».
+        municipalities = extract_municipalities(q)
+        province_mode = bool(re.search(r"\bprovincias?\b", q))
+        if municipalities:
+            found, kind = municipalities, "municipality"
+        else:
+            province_names = "|".join(re.escape(alias) for alias in sorted(PROVINCES, key=len, reverse=True))
+            provinces = tuple(dict.fromkeys(PROVINCES[m.group()] for m in re.finditer(rf"\b(?:{province_names})\b", q)))
+            region_names = "|".join(re.escape(alias) for alias in sorted(REGIONS, key=len, reverse=True))
+            regions = tuple(dict.fromkeys(REGIONS[m.group()] for m in re.finditer(rf"\b(?:{region_names})\b", q)))
+            if province_mode:
+                found, kind = provinces, "province"
+            elif regions:
+                found, kind = regions, "regional"
+            else:
+                found, kind = provinces, "province"
         territories = previous_plan.territories
         if found:
             territories = tuple(dict.fromkeys((*territories, *found))) if re.search(r"\b(con|tambien|ademas|frente a)\b", q) else found
@@ -418,7 +599,13 @@ def route(question, hint=None, previous_plan=None):
         if re.search(r"\b(base 100|indice 100)\b", q) and "base_100" not in analyses:
             analyses.append("base_100")
         years = tuple(sorted(set(map(int, re.findall(r"\b\d{4}\b", q))))) or previous_plan.period.years
-        level = "national" if territories == ("España",) else previous_plan.territorial_level
+        # El nivel se recalcula desde el territorio nuevo: el anterior no
+        # vale (un plan nacional de España seguido de «Madrid» es
+        # regional; seguido de «Málaga», provincial). Sin territorio nuevo,
+        # se conserva el del plan anterior.
+        level = previous_plan.territorial_level
+        if found:
+            level = "national" if territories == ("España",) else kind
         plan = previous_plan.model_copy(update={
             "territories": territories,
             "territorial_level": level,

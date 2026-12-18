@@ -30,9 +30,11 @@ def telegram_env(monkeypatch):
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "token-de-prueba")
     main.CACHE.clear()
     main.VISITS.clear()
+    telegram.CONTEXTS.clear()
     yield
     main.CACHE.clear()
     main.VISITS.clear()
+    telegram.CONTEXTS.clear()
 
 
 @pytest.fixture(autouse=True)
@@ -158,7 +160,7 @@ def test_normal_question_returns_answer_with_source(monkeypatch, sent):
 
 
 def test_ambiguous_question_resolved_by_planner(monkeypatch, sent):
-    async def fake_resolve(question, previous=None):
+    async def fake_resolve(question, previous=None, attempted=None):
         return route("IPC de alimentos y bebidas no alcohólicas en Madrid"), []
 
     async def fake_query(intent, trace):

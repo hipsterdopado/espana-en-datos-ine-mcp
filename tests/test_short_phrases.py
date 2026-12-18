@@ -62,7 +62,7 @@ def install_fake_query(monkeypatch, rows, table):
 def install_fake_planner(monkeypatch, plan):
     calls = []
 
-    async def fake_resolve(question, previous=None):
+    async def fake_resolve(question, previous=None, attempted=None):
         calls.append(question)
         return intent_from_plan(plan), []
 
@@ -136,7 +136,7 @@ def test_planner_unknown_keeps_original_unsupported(monkeypatch):
     # su «unknown» conserve la respuesta determinista original.
     calls = []
 
-    async def unknown_resolve(question, previous=None):
+    async def unknown_resolve(question, previous=None, attempted=None):
         calls.append(question)
         return None, []
 
@@ -164,9 +164,9 @@ def test_no_llm_provider_keeps_original_unsupported(monkeypatch):
     calls = []
     real_resolve = main.resolve_ambiguous
 
-    async def spy_resolve(question, previous=None):
+    async def spy_resolve(question, previous=None, attempted=None):
         calls.append(question)
-        return await real_resolve(question, previous)
+        return await real_resolve(question, previous, attempted)
 
     monkeypatch.setattr(main, "resolve_ambiguous", spy_resolve)
     queried = []
@@ -186,7 +186,7 @@ def test_no_llm_provider_keeps_original_unsupported(monkeypatch):
 
 
 def test_short_prediction_still_rejected(monkeypatch):
-    async def unknown_resolve(question, previous=None):
+    async def unknown_resolve(question, previous=None, attempted=None):
         return None, []
 
     monkeypatch.setattr(main, "resolve_ambiguous", unknown_resolve)

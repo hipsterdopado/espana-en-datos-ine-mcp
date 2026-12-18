@@ -38,6 +38,11 @@ CASES = (
     ("ipc", "79182", "Cataluña", {"grupos": "Alimentos y bebidas no alcohólicas"}),
     ("ipc", "79182", "Andalucía", {"grupos": "Alimentos y bebidas no alcohólicas"}),
     ("ipc", "79182", "Galicia", {"grupos": "Alimentos y bebidas no alcohólicas"}),
+    # El LLM discrimina (España por defecto): IPC de alimentos nacional y
+    # provincial, necesarios para «cesta de la compra» sin territorio y
+    # para ofrecer la provincia como ámbito más cercano al municipio.
+    ("ipc", "79181", "España", {"grupos": "Alimentos y bebidas no alcohólicas"}),
+    ("ipc", "76154", "Málaga", {"grupos": "Alimentos y bebidas no alcohólicas"}),
     ("population", "59589", "Barcelona", {}),
     ("population", "59589", "Sevilla", {}),
     ("ipc", "76154", "Barcelona", {}),
@@ -133,6 +138,19 @@ CASES = (
     ("urban", "69301", "Sevilla", {}),
     ("urban", "69301", "València", {}),
 )
+
+
+TABLE_SEARCH = {"ipc": ["general grupos"], "epa": ["tasas paro"], "population": ["población residente"],
+          "housing": ["vivienda nueva"], "wages": ["medias y percentiles"],
+          "rent": ["vivienda en alquiler"], "rent_reference": ["arrendamientos de vivienda"],
+          "mortgages": ["hipotecas"], "sales": ["compraventa"],
+          "pib": ["Contabilidad Nacional Trimestral"], "ipca": ["general grupos"],
+          "tourism": ["viajeros"], "arrivals": ["llegadas"], "employed": ["ocupados"],
+          "active": ["activos"], "births": ["nacimientos"], "deaths": ["defunciones"],
+          "life_expectancy": ["esperanza de vida"], "vegetative": ["saldo vegetativo"],
+          "projection": ["población residente"], "households": ["hogares"],
+          "census": ["población comunidad autónoma provincia sexo"], "dwellings": ["viviendas"],
+          "urban": ["indicadores urbanos"]}
 
 
 async def discover(case):

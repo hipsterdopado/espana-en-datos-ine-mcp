@@ -233,6 +233,25 @@ async def query_mcp(intent, trace, request):
     return rows, source
 
 
+DEFAULT_TERRITORY_WARNING = ("Sin territorio en la pregunta: se muestra el dato "
+                             "de España (media nacional).")
+
+
+def _with_default_warning(payload, question, intent):
+    """Etiqueta el territorio por defecto cuando la pregunta no lo dice.
+
+    La media nacional es el ámbito por defecto, pero la respuesta tiene
+    que decirlo: si la pregunta mencionaba España (o el plan viene de un
+    seguimiento con otro territorio), no hay nada que advertir. Se aplica
+    sobre una copia: la caché guarda el resultado limpio.
+    """
+    from .recipes import mentioned_territory_values
+
+    if intent.territories == ("España",) and not mentioned_territory_values(question):
+        return {**payload, "warnings": [*payload.get("warnings", []), DEFAULT_TERRITORY_WARNING]}
+    return payload
+
+
 async def execute_query(question: str, request: Request, context: dict | None = None,
                       plan_override: dict | None = None, reset_context: bool = False) -> dict:
     """Pipeline completo de una pregunta, reutilizable por /api/query y Telegram.
@@ -257,8 +276,22 @@ async def execute_query(question: str, request: Request, context: dict | None = 
             # plan, pasa por la misma validación determinista de siempre
             # (fidelidad, registro de capacidades y guardas); si no hay LLM
             # o el plan no valida, se mantiene la respuesta original.
-            intent, warnings = await resolve_ambiguous(question, previous)
+            # Si el plan era concreto pero el indicador no se publica en
+            # ese ámbito, se pregunta por el más cercano en vez de la
+            # respuesta genérica.
+            attempted = []
+            intent, warnings = await resolve_ambiguous(question, previous, attempted)
             if intent is None:
+                candidate = getattr(exc, "plan", None) or (attempted[0] if attempted else None)
+                if candidate is not None:
+                    from .recipes import nearest_question
+                    found = nearest_question(candidate)
+                    if found is not None:
+                        text, pending = found
+                        return {"status": "unsupported", "answer": text, "interpretation": "",
+                                "series": [], "table": [], "chart": None, "source": None,
+                                "calculations": [], "trace": trace, "warnings": warnings,
+                                "plan": pending.model_dump(mode="json")}
                 raise exc
         if intent.resolved is None:
             raise Unresolved("ine_error", "La consulta no tiene un plan validado.")
@@ -269,7 +302,7 @@ async def execute_query(question: str, request: Request, context: dict | None = 
                 CACHE.move_to_end(cache_key)
                 payload = copy.deepcopy(payload)
                 payload["source"]["cached"] = True
-                return payload
+                return _with_default_warning(payload, question, intent)
             del CACHE[cache_key]
         if SLOTS.locked():
             raise Unresolved("busy", "El servicio está atendiendo otras consultas. Inténtalo en unos segundos.")
@@ -278,7 +311,7 @@ async def execute_query(question: str, request: Request, context: dict | None = 
         CACHE[cache_key] = (time.monotonic() + TTL, result)
         if len(CACHE) > 128:
             CACHE.popitem(last=False)
-        return result
+        return _with_default_warning(result, question, intent)
     except Unresolved as exc:
         return {"status": exc.status, "answer": str(exc), "interpretation": "", "series": [],
                 "table": [], "chart": None, "source": None, "calculations": [],

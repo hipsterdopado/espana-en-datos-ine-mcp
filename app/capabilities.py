@@ -131,6 +131,7 @@ def resolve_plan(plan: QueryPlan) -> ResolvedQuery:
             raise Unresolved(
                 "unsupported",
                 "El territorio no corresponde al nivel territorial indicado.",
+                plan=plan,
             )
     required = _required_filters(plan)
     capabilities = []
@@ -144,6 +145,7 @@ def resolve_plan(plan: QueryPlan) -> ResolvedQuery:
             raise Unresolved(
                 "unsupported",
                 "La combinación de indicador, territorio, nivel y desglose no está verificada.",
+                plan=plan,
             )
         capabilities.append(matches[0])
     tables = {item.table for item in capabilities}
