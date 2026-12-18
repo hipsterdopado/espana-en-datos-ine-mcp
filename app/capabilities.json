@@ -1,5 +1,5 @@
 {
- "version": 5,
+ "version": 6,
  "method": "MCP oficial INE por stdio; filtros y tablas verificados mediante grabaciones reproducibles",
  "server_commit": "36cba9cd601a14de1853b8f3fa6a58d87f646609",
  "evidence": "evals/capabilities-evidence.json.gz",
@@ -61,6 +61,24 @@
    "compatibility": "El avance nacional no presupone disponibilidad autonómica simultánea."
   },
   {
+   "id": "ipc.food.national",
+   "domain": "ipc",
+   "operation": "IPC",
+   "table": "79181",
+   "level": "national",
+   "frequency": "Mensual",
+   "unit": "Tasas",
+   "synonyms": [
+    "IPC de alimentos y bebidas no alcohólicas"
+   ],
+   "filters": {
+    "Grupos ECOICOP ver.2": "Alimentos y bebidas no alcohólicas",
+    "Tipo de dato": "Variación anual"
+   },
+   "decision": "candidate",
+   "compatibility": "Variación anual publicada mensualmente."
+  },
+  {
    "id": "ipc.general.province.annual",
    "domain": "ipc",
    "operation": "IPC",
@@ -73,6 +91,24 @@
    ],
    "filters": {
     "Grupos ECOICOP ver.2": "Índice general",
+    "Tipo de dato": "Variación anual"
+   },
+   "decision": "candidate",
+   "compatibility": "Frecuencia anual; no se combina directamente con las series mensuales."
+  },
+  {
+   "id": "ipc.food.province",
+   "domain": "ipc",
+   "operation": "IPC",
+   "table": "76154",
+   "level": "province",
+   "frequency": "Anual",
+   "unit": "Tasas",
+   "synonyms": [
+    "IPC de alimentos y bebidas no alcohólicas por provincia"
+   ],
+   "filters": {
+    "Grupos ECOICOP ver.2": "Alimentos y bebidas no alcohólicas",
     "Tipo de dato": "Variación anual"
    },
    "decision": "candidate",

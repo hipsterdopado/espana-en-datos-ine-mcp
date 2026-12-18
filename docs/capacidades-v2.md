@@ -6,7 +6,7 @@ Fases 0 y 1, con consultas al MCP oficial el 10 de diciembre de 2026 (Fase 0) y 
 
 | Dominio | Serie y unidad | Territorio y frecuencia | Desglose probado con observaciones | Decisión |
 | --- | --- | --- | --- | --- |
-| IPC | Variación anual, % | España y comunidades, mensual | Índice general en España y alimentos y bebidas no alcohólicas en cualquier comunidad autónoma | Mantener general y proponer el grupo de alimentos. [79181](https://www.ine.es/jaxiT3/Tabla.htm?t=79181) · [79182](https://www.ine.es/jaxiT3/Tabla.htm?t=79182) |
+| IPC | Variación anual, % | España y comunidades, mensual | Índice general en España y alimentos y bebidas no alcohólicas en España, en cualquier comunidad autónoma y en cualquier provincia | Mantener general y proponer el grupo de alimentos. [79181](https://www.ine.es/jaxiT3/Tabla.htm?t=79181) · [79182](https://www.ine.es/jaxiT3/Tabla.htm?t=79182) · [76154](https://www.ine.es/jaxiT3/Tabla.htm?t=76154) |
 | IPC | Variación mensual, % | España y comunidades, mensual | Índice general en España y Cataluña | Mantener como desglose mensual con desambiguación explícita («este mes» o «mensual» frente a «respecto al año pasado»). [79181](https://www.ine.es/jaxiT3/Tabla.htm?t=79181) · [79182](https://www.ine.es/jaxiT3/Tabla.htm?t=79182) |
 | IPC | Variación anual, % | Provincia, anual | Índice general en cualquier provincia | Candidata provincial con frecuencia propia, generalizada a las 50 provincias. [76154](https://www.ine.es/jaxiT3/Tabla.htm?t=76154) |
 | EPA | Tasa de paro, % | España, anual | Ambos sexos, total de edad | Mantener como receta nacional. [72986](https://www.ine.es/jaxiT3/Tabla.htm?t=72986) |
@@ -57,6 +57,44 @@ grabación de evidencia de 90 a **110 casos**. Detalle en
 [docs/fase-5.md](fase-5.md): población según el censo (CENSOP), viviendas del
 censo de 2011 (CENSOPV) con seis tipos de vivienda, y población residente en
 cuatro ciudades verificadas de Indicadores Urbanos (UA).
+
+## El LLM discrimina: España por defecto, pregunta y memoria
+
+El registro pasa de 86 a **88 capacidades** (versión 6) y la grabación de
+evidencia de 110 a **112 casos**: se añaden `ipc.food.national` (IPC de
+alimentos en España, tabla 79181) e `ipc.food.province` (IPC de alimentos
+en cualquier provincia, tabla 76154), verificadas en vivo con el MCP
+oficial el 18 de diciembre de 2026. Sin ellas, «¿Cuánto ha subido la
+cesta de la compra en 2024?» sin territorio no se podía responder: el
+plan del LLM (IPC de alimentos + España) se rechazaba por no existir la
+combinación en el registro.
+
+Los cuatro principios aprobados el 18 de diciembre de 2026:
+
+1. **Sin territorio, España.** La pregunta sin territorio se responde
+   con la media nacional y la respuesta lo dice siempre («Dato de
+   España» en la primera línea y aviso explícito). Un territorio
+   mencionado nunca se sustituye por España.
+2. **Dato que no existe para ese territorio.** Se indica y se propone
+   lo más cercano que sí existe, preguntando cuál quiere («IPC de
+   alimentos no se publica por municipio. ¿Te vale la provincia de
+   Málaga, Andalucía o España?»). Nunca se responde con otro territorio
+   sin avisar.
+3. **Memoria conversacional.** El último plan válido o pendiente se
+   guarda en memoria del proceso por chat en Telegram (nada en disco)
+   y se borra con `/start` o con una pregunta nueva sin relación. Un
+   seguimiento («Madrid», «¿Y en 2023?») continúa la pregunta anterior
+   sin repetirla; una pregunta nueva no hereda el territorio anterior.
+4. **El LLM interpreta, el código valida.** El LLM decide indicador,
+   territorio, periodo y si la pregunta es ambigua; el código solo
+   comprueba que la combinación está verificada en el registro. El LLM
+   nunca aporta cifras ni redacta la respuesta final, y la guarda de
+   causalidad sigue intacta: no se puede rodear por el planificador.
+
+Límite conocido: el seguimiento «¿y el mes pasado?» no desplaza el
+periodo por el enrutador determinista (conserva el periodo anterior);
+la vía LLM puede intentarlo con la fecha actual ya en el prompt, sin
+test que lo cubra.
 
 ## Límites confirmados
 

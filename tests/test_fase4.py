@@ -14,8 +14,9 @@ from evals.cases_v2 import ROUTING_CASES
 
 
 def test_registry_has_41_capabilities_and_windows():
-    # 75 en main (Fases 1-4) + 11 de Fase 5 (censo, viviendas y urbanos).
-    assert len(REGISTRY.capabilities) == 86
+    # 75 en main (Fases 1-4) + 11 de Fase 5 (censo, viviendas y urbanos)
+    # + 2 del LLM que discrimina (IPC de alimentos nacional y provincial).
+    assert len(REGISTRY.capabilities) == 88
     assert {item.id for item in REGISTRY.capabilities} >= {
         "projection.total.national", "projection.total.regional",
         "households.total.national", "households.total.regional"}

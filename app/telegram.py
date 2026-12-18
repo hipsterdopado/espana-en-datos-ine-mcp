@@ -14,7 +14,7 @@ Credenciales solo por variables de entorno, nunca en el repo:
 import logging
 import os
 import time
-from collections import deque
+from collections import OrderedDict, deque
 
 import httpx
 
@@ -24,6 +24,13 @@ from .main import execute_query, number
 LOGGER = logging.getLogger(__name__)
 TELEGRAM_API = "https://api.telegram.org"
 MAX_MESSAGE_LENGTH = 4096
+
+# Contexto conversacional por chat: solo el último plan válido (o el plan
+# pendiente de una pregunta por el ámbito), en memoria, sin disco. Se
+# borra con /start; al reiniciar el proceso se pierde, como el resto de
+# cachés en memoria. Con tope, como VISITS y CACHE en main.
+CONTEXTS = OrderedDict()
+MAX_CONTEXTS = 4096
 
 HELP_TEXT = (
     "Hola, soy España en datos. Pregúntame por un dato oficial del INE y te "
@@ -206,12 +213,19 @@ async def handle_update(update: dict, request) -> None:
         return
     command = text.split()[0]
     if command in ("/start", "/help"):
+        if command == "/start":
+            CONTEXTS.pop(chat_id, None)
         await send_message(chat_id, HELP_TEXT)
         return
     if len(text) > 400:
         await send_message(chat_id, "La pregunta es demasiado larga. Prueba con una más corta.")
         return
-    result = await execute_query(text, request)
+    result = await execute_query(text, request, context=CONTEXTS.get(chat_id))
+    if result.get("plan") is not None:
+        CONTEXTS[chat_id] = result["plan"]
+        CONTEXTS.move_to_end(chat_id)
+        if len(CONTEXTS) > MAX_CONTEXTS:
+            CONTEXTS.popitem(last=False)
     await send_message(chat_id, format_result(result))
     if result.get("status") == "ok" and result.get("table"):
         from .chart import render_chart

@@ -198,7 +198,7 @@ def test_models_are_strict_and_claim_verdict_is_typed():
 
 
 def test_application_registry_is_versioned_and_excludes_deferred_capabilities():
-    assert REGISTRY.version == 5
+    assert REGISTRY.version == 6
     assert REGISTRY.evidence == "evals/capabilities-evidence.json.gz"
     public = [item for item in REGISTRY.capabilities if item.decision != "deferred"]
     assert public and all(isinstance(item.filters, dict) and item.table.isdecimal() for item in public)
