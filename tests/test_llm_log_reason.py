@@ -108,6 +108,36 @@ def test_invalid_json_logs_reason(monkeypatch, cloudflare_env, caplog):
     assert "token-de-prueba" not in caplog.text
 
 
+def test_unresolved_unsupported_warns_cannot_interpret(monkeypatch, cloudflare_env):
+    """Una combinación no verificada avisa de que no pudo interpretar la pregunta.
+
+    No es un fallo de disponibilidad: el planificador respondió, pero la
+    combinación propuesta no está verificada (p. ej. una pregunta sin
+    territorio, como «Cuánto ha subido la cesta de la compra en 2024»).
+    """
+    def _unsupported(_plan):
+        raise Unresolved("unsupported", "La combinación de indicador, territorio, "
+                                        "nivel y desglose no está verificada.")
+
+    install_fake_client(monkeypatch, lambda *a: plan_response(VALID_PLAN))
+    monkeypatch.setattr(llm, "intent_from_plan", _unsupported)
+    intent, warnings = asyncio.run(llm.resolve_ambiguous(QUESTION))
+    assert intent is None
+    assert warnings == ["El planificador no pudo interpretar la pregunta. "
+                        "Se mantiene el modo determinista."]
+
+
+def test_value_error_warns_cannot_interpret(monkeypatch, cloudflare_env):
+    """Un territorio inventado avisa de que no pudo interpretar la pregunta."""
+    plan = {**VALID_PLAN, "territories": ["Gondor"]}
+    install_fake_client(monkeypatch, lambda *a: plan_response(plan))
+    intent, warnings = asyncio.run(
+        llm.resolve_ambiguous("¿Cuánto subió el IPC en 2024?"))
+    assert intent is None
+    assert warnings == ["El planificador no pudo interpretar la pregunta. "
+                        "Se mantiene el modo determinista."]
+
+
 def test_unresolved_busy_logs_status_and_reason(monkeypatch, cloudflare_env, caplog):
     """Un Unresolved con estado busy registra tipo, estado y motivo."""
     def _busy(_plan):
