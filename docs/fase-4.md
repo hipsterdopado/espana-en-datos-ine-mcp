@@ -62,8 +62,13 @@ IPC marzo–junio de 2024 (4 observaciones).
   aleja más del doble de la tolerancia; imprecisa en el resto.
 
 Las tolerancias no cambian (0,05 absoluto o 0,5 % relativo). Las
-predicciones no oficiales, la causalidad y las combinaciones sin contrato
-se siguen rechazando igual que antes.
+predicciones no oficiales y las combinaciones sin contrato se siguen
+rechazando igual que antes. Las preguntas por causas («¿por qué subió el
+IPC?») también se rechazan, con la guarda de causalidad de
+`app/recipes.py`: el INE publica las cifras, no sus causas, así que
+devolver el valor como respuesta al porqué sería engañoso. (Esta frase
+decía antes que la causalidad «se seguía rechazando», cuando en realidad
+la pregunta se resolvía y devolvía la cifra pelada; la guarda lo corrige.)
 
 ## 3. Gráficos y CSV en Telegram
 

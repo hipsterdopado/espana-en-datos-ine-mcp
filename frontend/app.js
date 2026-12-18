@@ -60,9 +60,15 @@ function draw(result) {
   chart ??= window.echarts.init(el("chart"));
   const periods = [...new Set(result.table.map((row) => row.period))].sort();
   const bar = result.chart.type === "bar";
+  // Descripción accesible explícita con los valores reales: la que genera
+  // ECharts por defecto incluye el índice de la categoría en el eje X, así
+  // que para un solo periodo decía «the data for 2026-01-01 is 0, 33822»
+  // aunque el valor real fuera 33.822. Con `label.description`, ECharts
+  // usa este texto en vez de generar el suyo.
+  const description = `${result.chart.title}. ${result.answer}`;
   chart.setOption({
     animation: false,
-    aria: { enabled: true },
+    aria: { enabled: true, label: { description } },
     color: colors,
     grid: { left: 18, right: 22, top: 38, bottom: 30, containLabel: true },
     tooltip: { trigger: "axis", renderMode: "richText", valueFormatter: (value) => value == null ? "—" : format.format(value) },
