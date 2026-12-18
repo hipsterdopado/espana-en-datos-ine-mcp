@@ -1,4 +1,5 @@
 """Record official MCP evidence for the V2 capability review."""
+import argparse
 import asyncio
 import gzip
 import json
@@ -231,13 +232,32 @@ async def discover(case):
     return evidence
 
 
-async def main():
-    import sys
-
+async def main(argv=None):
+    args = parse_args(argv)
+    if args.list_cases:
+        list_cases()
+        return 0
+    if args.case is not None:
+        try:
+            case = resolve_case(args.case)
+        except ValueError as exc:
+            print(exc)
+            return 2
+        try:
+            evidence = await discover(case)
+        except Exception as exc:  # noqa: BLE001 - el modo de un caso informa y sale con error
+            print(type(exc).__name__, str(exc))
+            return 1
+        if "result" not in evidence:
+            print(f"Extracción incompleta en {evidence['table_id']}: "
+                  f"{evidence.get('limit', 'sin resultado')}. No se toca la grabación anterior.")
+            return 1
+        print(json.dumps(evidence, ensure_ascii=False))
+        return 0
     # Modo «probar un caso suelto» (Fase 0): `python -m evals.discover 29005`
     # re-graba solo las tablas indicadas y mezcla el resultado con la
-    # grabación anterior; sin argumentos re-graba los 33 casos.
-    wanted = set(sys.argv[1:])
+    # grabación anterior; sin argumentos re-graba todos los casos.
+    wanted = set(args.tables)
     cases = [case for case in CASES if not wanted or case[1] in wanted]
     if wanted and not cases:
         raise SystemExit(f"Sin casos para las tablas {sorted(wanted)}.")
@@ -271,7 +291,57 @@ async def main():
         gathered = merged
     target = ROOT / "evals/capabilities-evidence.json.gz"
     target.write_bytes(gzip.compress(json.dumps(gathered, ensure_ascii=False).encode(), mtime=0))
+    return 0
+
+
+def case_id(case):
+    # Los casos tienen 4, 5 o 6 elementos (desde la Fase 2 el quinto es la
+    # operación y el sexto los términos de búsqueda); el id usa los tres
+    # primeros: <dominio>-<tabla>-<territorio>.
+    return f"{case[0]}-{case[1]}-{case[2]}"
+
+
+def resolve_case(spec):
+    """Resolve a --case value to a single entry of CASES.
+
+    Accepts the 1-based position in CASES, the case id
+    ``<dominio>-<tabla>-<territorio>`` or a table id when it is unique.
+    """
+    if spec.isdecimal() and 1 <= int(spec) <= len(CASES):
+        return CASES[int(spec) - 1]
+    matches = [case for case in CASES if case_id(case) == spec]
+    if len(matches) == 1:
+        return matches[0]
+    if len(matches) > 1:
+        options = ", ".join(f"{i + 1}:{case_id(c)}" for i, c in enumerate(CASES) if c in matches)
+        raise ValueError(f"Caso {spec!r} ambiguo; usa su posición: {options}.")
+    by_table = [case for case in CASES if case[1] == spec]
+    if len(by_table) == 1:
+        return by_table[0]
+    if len(by_table) > 1:
+        options = ", ".join(f"{i + 1}:{case_id(c)}" for i, c in enumerate(CASES) if c in by_table)
+        raise ValueError(f"Tabla {spec} en varios casos; usa su posición: {options}.")
+    raise ValueError(f"Caso {spec!r} desconocido. Usa --list-cases para ver los {len(CASES)} casos.")
+
+
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Graba evidencias oficiales del MCP para la revisión de capacidades.")
+    parser.add_argument("--case", metavar="ID",
+                        help="Probar un solo caso sin re-grabar la evidencia completa: "
+                             "posición, id <dominio>-<tabla>-<territorio> o tabla cuando es única.")
+    parser.add_argument("--list-cases", action="store_true",
+                        help="Listar los casos con su posición y su id, sin ejecutar ninguno.")
+    parser.add_argument("tables", nargs="*", metavar="TABLA",
+                        help="Re-grabar solo estas tablas y mezclar el resultado con la "
+                             "grabación anterior; sin tablas re-graba todos los casos.")
+    return parser.parse_args(argv)
+
+
+def list_cases():
+    for index, case in enumerate(CASES, start=1):
+        print(f"{index:>2}  {case_id(case)}")
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    raise SystemExit(asyncio.run(main()))
