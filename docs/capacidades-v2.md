@@ -91,3 +91,13 @@ python -m evals.live
 ```
 
 `pytest` usa grabaciones. `evals.discover` repite las solicitudes con el MCP instalado, requiere salida de red al INE y reemplaza la grabación si todos los recorridos terminan. `evals.live` comprueba la API de consulta del MVP mediante una ejecución independiente.
+
+Para probar un solo caso sin re-grabar toda la evidencia:
+
+```sh
+python -m evals.discover --list-cases
+python -m evals.discover --case 1
+python -m evals.discover --case ipc-79181-España
+```
+
+`--case` acepta la posición, el id `<dominio>-<tabla>-<territorio>` o la tabla cuando es única; si el id o la tabla corresponden a varios casos, pide la posición. La evidencia del caso se muestra en JSON por stdout y no toca la grabación completa. Con tablas como argumento posicional (`python -m evals.discover 29005`) se re-graban solo esas tablas y el resultado se mezcla con la grabación anterior.
