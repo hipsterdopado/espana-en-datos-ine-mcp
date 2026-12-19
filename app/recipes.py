@@ -401,6 +401,52 @@ MUNICIPALITY_PROVINCE = {
     "Hospitalet de Llobregat": "Barcelona", "San Sebastián": "Gipuzkoa",
     "La Coruña": "Coruña, A", "Palma de Mallorca": "Balears, Illes",
 }
+# Alias cortos inequívocos de municipios del mapa (forma normalizada ->
+# nombre oficial): «Torrejón» es Torrejón de Ardoz, «Alcalá» es Alcalá
+# de Henares. NO están los ambiguos que también son provincia
+# (Las Palmas, Santa Cruz, Coruña, Castellón).
+MUNICIPALITY_SHORT_NAMES = {
+    "torrejon": "Torrejón de Ardoz",
+    "alcala": "Alcalá de Henares",
+    "jerez": "Jerez de la Frontera",
+    "vitoria": "Vitoria-Gasteiz",
+    "donostia": "Donostia/San Sebastián",
+    "rivas": "Rivas-Vaciamadrid",
+    "roquetas": "Roquetas de Mar",
+    "santiago": "Santiago de Compostela",
+    "la laguna": "San Cristóbal de La Laguna",
+    "santa coloma": "Santa Coloma de Gramenet",
+    "hospitalet": "L'Hospitalet de Llobregat",
+    "san cristobal": "San Cristóbal de La Laguna",
+}
+_MUNICIPALITY_BY_NORMALIZED = {normalize(name): name for name in MUNICIPALITY_PROVINCE}
+
+
+def canonical_municipality(name):
+    """Nombre oficial del municipio en el mapa de ámbitos, o None.
+
+    Acepta el nombre oficial («Torrejón de Ardoz») y los alias cortos
+    («Torrejón»). Sin esto, un plan con el nombre corto no encadena a
+    la provincia y la pregunta por el ámbito más cercano solo ofrece
+    España.
+    """
+    key = normalize(name)
+    return _MUNICIPALITY_BY_NORMALIZED.get(key) or MUNICIPALITY_SHORT_NAMES.get(key)
+
+
+def extract_municipality_chain(q):
+    """Municipios del mapa de ámbitos mencionados en la pregunta normalizada.
+
+    Último recurso en seguimientos: cubre los 87 municipios de
+    MUNICIPALITY_PROVINCE (no solo los 10 con población verificada) y
+    los alias cortos. De más larga a más corta, sin duplicados.
+    Devuelve nombres oficiales o None.
+    """
+    candidates = {**_MUNICIPALITY_BY_NORMALIZED, **MUNICIPALITY_SHORT_NAMES}
+    names = sorted(candidates, key=len, reverse=True)
+    pattern = r"\b(?:" + "|".join(re.escape(n) for n in names) + r")\b"
+    found = tuple(dict.fromkeys(candidates[m.group()] for m in re.finditer(pattern, q)))
+    return found or None
 PROVINCE_REGION = {
     "Albacete": "Castilla-La Mancha", "Alicante/Alacant": "Comunitat Valenciana",
     "Almería": "Andalucía", "Araba/Álava": "País Vasco", "Asturias": "Asturias",
@@ -443,7 +489,7 @@ def nearest_scopes(plan):
         return []
     chain = []
     if plan.territorial_level == "municipality":
-        province = MUNICIPALITY_PROVINCE.get(territory)
+        province = MUNICIPALITY_PROVINCE.get(canonical_municipality(territory) or territory)
         if province:
             chain.append((province, "province"))
             region = PROVINCE_REGION.get(province)
@@ -638,6 +684,14 @@ def route(question, hint=None, previous_plan=None):
                 found, kind = regions, "regional"
             else:
                 found, kind = provinces, "province"
+            if not found:
+                # Último recurso: municipios del mapa de ámbitos (los 87,
+                # no solo los 10 con población verificada) y alias cortos.
+                # Va DESPUÉS de provincias y regiones para que «Madrid»
+                # siga siendo provincia/comunidad y «Guadalajara» provincia.
+                chain = extract_municipality_chain(q)
+                if chain:
+                    found, kind = chain, "municipality"
         if found:
             # La respuesta a una pregunta por el ámbito más cercano («¿Te
             # vale la provincia de Madrid, la Comunidad de Madrid o

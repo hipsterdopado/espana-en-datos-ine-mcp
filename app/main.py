@@ -377,6 +377,20 @@ async def execute_query(question: str, request: Request, context: dict | None = 
         except Unresolved as exc:
             if plan_override is not None:
                 raise
+            # Fallo de cobertura con plan concreto (p. ej. el seguimiento
+            # «Y Alcalá de Henares?»): preguntar por el ámbito más cercano
+            # ANTES de que el LLM pueda volver a proponer el territorio
+            # anterior — la fidelidad lo permite en seguimientos — y
+            # repetir la respuesta vieja.
+            if exc.status == "unsupported" and getattr(exc, "plan", None) is not None:
+                from .recipes import nearest_question
+                found = nearest_question(exc.plan)
+                if found is not None:
+                    text, pending = found
+                    return {"status": "unsupported", "answer": text, "interpretation": "",
+                            "series": [], "table": [], "chart": None, "source": None,
+                            "calculations": [], "trace": trace, "warnings": warnings,
+                            "plan": pending.model_dump(mode="json")}
             # Las frases cortas («IPC noviembre») las rechaza el enrutador
             # antes de que el planificador las vea. Si el LLM propone un
             # plan, pasa por la misma validación determinista de siempre
