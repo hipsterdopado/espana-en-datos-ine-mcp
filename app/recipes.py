@@ -359,10 +359,47 @@ def looks_like_followup(question):
 # Cadena de ámbitos para ofrecer el más cercano cuando el indicador no
 # se publica en el territorio pedido: municipio -> provincia -> comunidad
 # -> España. Solo los diez municipios verificados y las cuatro ciudades.
+# Municipio -> provincia a la que pertenece (nombre oficial del INE -> valor
+# de PROVINCES). Solo se usa para subir por la cadena de ámbitos
+# (municipio -> provincia -> comunidad -> España) cuando un indicador no se
+# publica por municipio. NO significa que el municipio tenga el indicador
+# verificado: los municipios con datos verificados son solo los de
+# MUNICIPALITIES. Municipios de más de 100.000 habitantes, capitales de
+# provincia y Mérida (capital autonómica). Las variantes de nombre comunes
+# que el planificador puede devolver van al final, marcadas.
 MUNICIPALITY_PROVINCE = {
     "Ronda": "Málaga", "Madrid": "Madrid", "Marbella": "Málaga", "Sevilla": "Sevilla",
     "Málaga": "Málaga", "Barcelona": "Barcelona", "Zaragoza": "Zaragoza",
     "Vitoria-Gasteiz": "Araba/Álava", "Arriate": "Málaga", "Murcia": "Murcia",
+    "Valencia": "Valencia/València", "Palma": "Balears, Illes", "Bilbao": "Bizkaia",
+    "Barakaldo": "Bizkaia", "Alicante/Alacant": "Alicante/Alacant",
+    "Elche": "Alicante/Alacant", "Córdoba": "Córdoba", "Valladolid": "Valladolid",
+    "Vigo": "Pontevedra", "Gijón": "Asturias", "L'Hospitalet de Llobregat": "Barcelona",
+    "A Coruña": "Coruña, A", "Granada": "Granada", "Oviedo": "Asturias",
+    "Terrassa": "Barcelona", "Badalona": "Barcelona", "Cartagena": "Murcia",
+    "Jerez de la Frontera": "Cádiz", "Sabadell": "Barcelona", "Móstoles": "Madrid",
+    "Santa Cruz de Tenerife": "Santa Cruz de Tenerife", "Pamplona": "Navarra",
+    "Almería": "Almería", "Alcalá de Henares": "Madrid", "Leganés": "Madrid",
+    "Fuenlabrada": "Madrid", "Santander": "Cantabria", "Burgos": "Burgos",
+    "Castellón de la Plana": "Castellón/Castelló", "Alcorcón": "Madrid",
+    "San Cristóbal de La Laguna": "Santa Cruz de Tenerife", "Getafe": "Madrid",
+    "Salamanca": "Salamanca", "Logroño": "Rioja, La", "Huelva": "Huelva",
+    "Badajoz": "Badajoz", "León": "León", "Tarragona": "Tarragona", "Cádiz": "Cádiz",
+    "Lleida": "Lleida", "Dos Hermanas": "Sevilla", "Parla": "Madrid",
+    "Torrejón de Ardoz": "Madrid", "Mataró": "Barcelona", "Algeciras": "Cádiz",
+    "Reus": "Tarragona", "Alcobendas": "Madrid", "Santa Coloma de Gramenet": "Barcelona",
+    "Donostia/San Sebastián": "Gipuzkoa", "Jaén": "Jaén", "Ourense": "Ourense",
+    "Girona": "Girona", "Lugo": "Lugo", "Pontevedra": "Pontevedra",
+    "Santiago de Compostela": "Coruña, A", "Cáceres": "Cáceres",
+    "Guadalajara": "Guadalajara", "Toledo": "Toledo", "Palencia": "Palencia",
+    "Ciudad Real": "Ciudad Real", "Zamora": "Zamora", "Cuenca": "Cuenca",
+    "Segovia": "Segovia", "Ávila": "Ávila", "Huesca": "Huesca", "Soria": "Soria",
+    "Teruel": "Teruel", "Mérida": "Badajoz", "Rivas-Vaciamadrid": "Madrid",
+    "Roquetas de Mar": "Almería", "Las Palmas de Gran Canaria": "Palmas, Las",
+    "Telde": "Palmas, Las", "Santa Lucía de Tirajana": "Palmas, Las",
+    # Variantes de nombre comunes (no oficiales del INE).
+    "Hospitalet de Llobregat": "Barcelona", "San Sebastián": "Gipuzkoa",
+    "La Coruña": "Coruña, A", "Palma de Mallorca": "Balears, Illes",
 }
 PROVINCE_REGION = {
     "Albacete": "Castilla-La Mancha", "Alicante/Alacant": "Comunitat Valenciana",
@@ -456,9 +493,20 @@ def nearest_question(plan):
     level_word = {"municipality": "municipio", "province": "provincia",
                   "city": "ciudad", "regional": "comunidad autónoma"}.get(
                       plan.territorial_level, "territorio")
-    options = [f"la provincia de {scope.territories[0]}"
-               if scope.territorial_level == "province" else scope.territories[0]
-               for scope in scopes]
+    province_names = {
+        scope.territories[0] for scope in scopes if scope.territorial_level == "province"
+    }
+    options = []
+    for scope in scopes:
+        name = scope.territories[0]
+        if scope.territorial_level == "province":
+            options.append(f"la provincia de {name}")
+        elif scope.territorial_level == "regional" and name in province_names:
+            # Provincia y comunidad comparten nombre (Madrid, Murcia...):
+            # sin esto las dos opciones dirían lo mismo.
+            options.append(f"la Comunidad de {name}")
+        else:
+            options.append(name)
     joined = options[0] if len(options) == 1 else (
         ", ".join(options[:-1]) + " o " + options[-1])
     return (f"{label} no se publica por {level_word}. ¿Te vale {joined}?", plan)
@@ -590,6 +638,22 @@ def route(question, hint=None, previous_plan=None):
                 found, kind = regions, "regional"
             else:
                 found, kind = provinces, "province"
+        if found:
+            # La respuesta a una pregunta por el ámbito más cercano («¿Te
+            # vale la provincia de Madrid, la Comunidad de Madrid o
+            # España?») es un territorio que existe en varios ámbitos:
+            # «Madrid» solo es la provincia si la pregunta ofrecía ese
+            # ámbito primero (el más cercano); «la Comunidad de Madrid»
+            # o «la provincia de Madrid» lo dicen en la propia respuesta.
+            for scope in nearest_scopes(previous_plan):
+                if scope.territories != found:
+                    continue
+                if re.search(r"\bcomunidad\b", q) and scope.territorial_level != "regional":
+                    continue
+                if re.search(r"\bprovincias?\b", q) and scope.territorial_level != "province":
+                    continue
+                kind = scope.territorial_level
+                break
         territories = previous_plan.territories
         if found:
             territories = tuple(dict.fromkeys((*territories, *found))) if re.search(r"\b(con|tambien|ademas|frente a)\b", q) else found
