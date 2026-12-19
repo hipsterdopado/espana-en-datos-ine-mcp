@@ -20,8 +20,8 @@ from . import ine
 from .alerts import AlertCreate
 from .analysis import calculate
 from .llm import resolve_ambiguous
-from .models import AnalysisResult
-from .recipes import RECIPES, Unresolved, intent_from_plan, route
+from .models import AnalysisResult, PeriodSelection
+from .recipes import RECIPES, Unresolved, _format_date_range, intent_from_plan, route
 from .verifier import detect_indicators, verify_claim, verify_multi_indicator
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -252,6 +252,112 @@ def _with_default_warning(payload, question, intent):
     return payload
 
 
+def _indicator_label(intent):
+    """Etiqueta completa del indicador, con el desglose («... · Alimentos y
+    bebidas no alcohólicas»), como la primera parte de `interpretation`."""
+    detail = " · ".join(item.value for item in (intent.resolved.plan.breakdowns if intent.resolved else ())
+                        if item.dimension not in ("Tipo de dato", "Medidas y percentiles")
+                        or item.value not in ("Variación mensual", "Mediana"))
+    return intent.indicator_label + (f" · {detail}" if detail else "")
+
+
+def _requested_period_text(intent):
+    """El periodo pedido, en llano: «2026», «2024 y 2025» o «marzo a junio de 2024»."""
+    if intent.date_range is not None:
+        return _format_date_range(*intent.date_range, open_range=intent.open_range)
+    if intent.years:
+        if intent.open_range:
+            return f"desde {intent.years[0]}"
+        return " y ".join(map(str, intent.years))
+    return ""
+
+
+def _format_latest_period(period, frequency):
+    """El periodo del último dato, en llano: «2025» o «noviembre de 2026»."""
+    if frequency == "Anual":
+        return period[:4]
+    return _format_date_range(period, period)
+
+
+async def _latest_available(intent, trace, request):
+    """La misma consulta sin restricción de periodo: los últimos datos
+    publicados para ese indicador y territorio, o None si tampoco hay.
+
+    Solo se reintenta cuando la pregunta pedía un periodo concreto; si ya
+    pedía lo último, no hay nada que relajar. Un solo intento, sin caché:
+    es el camino de excepción del `no_data`, y cualquier fallo del
+    reintento devuelve None en vez de romper la respuesta.
+    """
+    if intent.resolved is None:
+        return None
+    if not intent.years and intent.date_range is None:
+        return None
+    if SLOTS.locked():
+        return None
+    relaxed_plan = intent.resolved.plan.model_copy(update={"period": PeriodSelection()})
+    try:
+        relaxed = intent_from_plan(relaxed_plan)
+        rows, source = await query_mcp(relaxed, trace, request)
+        return build_result(relaxed, rows, source, trace)
+    except Exception:
+        return None
+
+
+async def _no_data_result(intent, trace, warnings, request):
+    """Respuesta en llano para un `no_data`.
+
+    El texto técnico del MCP no llega nunca al usuario: la causa real suele
+    ser que el periodo pedido aún no está publicado (una tabla anual no
+    tiene 2026 hasta febrero del año siguiente), y eso se dice así. Cuando
+    existe, se ofrece el último dato publicado para ese mismo indicador y
+    territorio. El `status` se mantiene en `no_data` (las alertas lo tratan
+    como «sin dato nuevo») y el `plan` es el de la pregunta original, para
+    que un seguimiento («¿Y en 2025?») herede indicador y territorio.
+    """
+    territories = ", ".join(intent.territories)
+    requested = _requested_period_text(intent)
+    period_text = f" en {requested}" if requested else ""
+    plan = intent.resolved.plan.model_dump(mode="json") if intent.resolved else None
+    latest = await _latest_available(intent, trace, request)
+    if latest is not None and latest.get("table"):
+        table = latest["table"]
+        latest_rows = []
+        for territory in intent.territories:
+            rows = [row for row in table if row["territory"] == territory]
+            if rows:
+                latest_rows.append(max(rows, key=lambda row: row["period"]))
+        if latest_rows:
+            frequency = intent.resolved.frequency if intent.resolved else None
+            requested_end = None
+            if intent.years:
+                requested_end = max(intent.years)
+            elif intent.date_range is not None:
+                requested_end = int(intent.date_range[1][:4])
+            if requested_end is not None and all(int(row["period"][:4]) < requested_end
+                                                 for row in latest_rows):
+                headline = f"Para {territories}, el dato de {requested} aún no está publicado."
+            else:
+                headline = (f"El INE no tiene datos de {_indicator_label(intent)} "
+                            f"para {territories}{period_text}.")
+            if len(latest_rows) == 1:
+                row = latest_rows[0]
+                latest_text = (f"El último disponible es "
+                               f"{_format_latest_period(row['period'], frequency)}: "
+                               f"{number(row['value'])} {row['unit']}.")
+            else:
+                bits = " · ".join(
+                    f"{row['territory']}: {number(row['value'])} {row['unit']} "
+                    f"({_format_latest_period(row['period'], frequency)})" for row in latest_rows)
+                latest_text = f"Los últimos disponibles son: {bits}."
+            return {**latest, "status": "no_data", "answer": f"{headline} {latest_text}",
+                    "warnings": [*latest.get("warnings", []), *warnings], "plan": plan}
+    answer = (f"El INE no tiene datos de {_indicator_label(intent)} para {territories}{period_text}. "
+              "Prueba con otro periodo o territorio.")
+    return {"status": "no_data", "answer": answer, "interpretation": "", "series": [],
+            "table": [], "chart": None, "source": None, "calculations": [],
+            "trace": trace, "warnings": warnings, "plan": plan}
+
+
 async def execute_query(question: str, request: Request, context: dict | None = None,
                       plan_override: dict | None = None, reset_context: bool = False) -> dict:
     """Pipeline completo de una pregunta, reutilizable por /api/query y Telegram.
@@ -306,14 +412,24 @@ async def execute_query(question: str, request: Request, context: dict | None = 
             del CACHE[cache_key]
         if SLOTS.locked():
             raise Unresolved("busy", "El servicio está atendiendo otras consultas. Inténtalo en unos segundos.")
-        rows, source = await query_mcp(intent, trace, request)
+        try:
+            rows, source = await query_mcp(intent, trace, request)
+        except Unresolved as exc:
+            if exc.status == "no_data":
+                return await _no_data_result(intent, trace, warnings, request)
+            raise
         result = build_result(intent, rows, source, trace)
         CACHE[cache_key] = (time.monotonic() + TTL, result)
         if len(CACHE) > 128:
             CACHE.popitem(last=False)
         return _with_default_warning(result, question, intent)
     except Unresolved as exc:
-        return {"status": exc.status, "answer": str(exc), "interpretation": "", "series": [],
+        answer = str(exc)
+        if exc.status == "no_data":
+            # Red de seguridad: el texto técnico del MCP no llega nunca al
+            # usuario tal cual. El camino normal lo traduce en _no_data_result.
+            answer = "El INE no tiene datos para esa selección. Prueba con otro periodo o territorio."
+        return {"status": exc.status, "answer": answer, "interpretation": "", "series": [],
                 "table": [], "chart": None, "source": None, "calculations": [],
                 "trace": trace, "warnings": warnings,
                 "plan": previous.model_dump(mode="json") if previous is not None else None}
