@@ -1,0 +1,22 @@
+name: Keep alive
+
+# Mantiene despierto el backend en Render Free: se duerme a los 15 minutos
+# sin trafico y Telegram no espera a que despierte, asi que el primer
+# mensaje tras un rato sin uso se pierde. Este workflow no toca la app:
+# solo llama a /health cada 10 minutos. Es gratis porque Actions es
+# ilimitado en repositorios publicos.
+#
+# Ojo: si el workflow falla una vez, el siguiente intento 10 minutos
+# despues reintenta; la propia llamada fallida ya despierta el servicio.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping /health
+        run: |
+          curl --fail --silent --show-error --max-time 90 https://espana-en-datos.onrender.com/health || { sleep 30; curl --fail --silent --show-error --max-time 90 https://espana-en-datos.onrender.com/health; }
